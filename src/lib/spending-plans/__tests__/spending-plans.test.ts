@@ -67,16 +67,29 @@ describe('Quarterly Spending Plans (แผนการใช้จ่ายเ�
     plan.planInput.workUnits[0]!.rows[2]!.m3 = 156490;
 
     const mapped = mapSpendingPlanToCoreDrafts(plan);
-    expect(mapped).toHaveLength(4); // 1 memo + 3 work units
+    expect(mapped).toHaveLength(5); // 1 original memo + 1 copy memo + 3 work units
 
     const memo = mapped[0]!;
     expect(memo.docKey).toBe('memo');
     expect(memo.draft.type).toBe('internal');
     expect(memo.draft.bodyMode).toBe('structured');
+    expect(memo.draft.floatingItems).toHaveLength(0);
     expect(memo.draft.spendingPlanSource).toEqual({planId: 'sp-test-core', docKey: 'memo'});
     expect(() => documentSchema.parse(memo.draft)).not.toThrow();
 
-    const sheet0 = mapped[1]!;
+    const memoCopy = mapped[1]!;
+    expect(memoCopy.docKey).toBe('memo-copy');
+    expect(memoCopy.draft.type).toBe('internal');
+    expect(memoCopy.draft.floatingItems).toHaveLength(1);
+    expect(memoCopy.draft.floatingItems[0]).toMatchObject({
+      kind: 'text',
+      text: 'สำเนาคู่ฉบับ',
+      fontPt: 32,
+      bold: true,
+    });
+    expect(() => documentSchema.parse(memoCopy.draft)).not.toThrow();
+
+    const sheet0 = mapped[2]!;
     expect(sheet0.draft.type).toBe('other');
     expect(sheet0.draft.layout).toBe('spending-plan-quarterly');
     expect(sheet0.draft.numeralStyle).toBe('arabic');

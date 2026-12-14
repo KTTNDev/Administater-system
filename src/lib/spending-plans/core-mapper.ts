@@ -30,7 +30,7 @@ function fmtAmountArabic(n: number): string {
  * Builds the official cover memo (`บันทึกข้อความ ขอส่งรายงานแผนการใช้จ่ายเงินรวม ไตรมาสที่ ...`)
  * matching the municipality's exact uploaded template 1:1.
  */
-export function buildSpendingPlanMemoDraft(plan: SpendingPlanInput): Draft {
+export function buildSpendingPlanMemoDraft(plan: SpendingPlanInput, isCopy = false): Draft {
   const qm = getQuarterMeta(plan.quarter, plan.fiscalYearBE);
   const org = plan.organization.trim() || 'เทศบาลตำบลฉลอง';
   const div = plan.divisionName.trim() || 'กองสวัสดิการสังคม';
@@ -71,7 +71,23 @@ export function buildSpendingPlanMemoDraft(plan: SpendingPlanInput): Draft {
     firstPageTop: '15',
     signer: plan.directorName.trim(),
     position: plan.directorPosition.trim(),
-    spendingPlanSource: {planId: plan.id, docKey: 'memo'},
+    floatingItems: isCopy
+      ? [
+          {
+            kind: 'text',
+            id: '00000000-0000-4000-8000-000000000002',
+            page: 1,
+            xMm: 74,
+            yMm: 5,
+            widthMm: 66,
+            fontPt: 32,
+            bold: true,
+            color: '#0B4DB3',
+            text: 'สำเนาคู่ฉบับ',
+          },
+        ]
+      : [],
+    spendingPlanSource: {planId: plan.id, docKey: isCopy ? 'memo-copy' : 'memo'},
   });
 }
 
@@ -179,7 +195,8 @@ export function buildSpendingPlanUnitDraft(
 
 export function mapSpendingPlanToCoreDrafts(stored: StoredSpendingPlan): MappedSpendingPlanDraft[] {
   const p = stored.planInput;
-  const memo = buildSpendingPlanMemoDraft(p);
+  const memo = buildSpendingPlanMemoDraft(p, false);
+  const memoCopy = buildSpendingPlanMemoDraft(p, true);
   const units: MappedSpendingPlanDraft[] = p.workUnits.map((unit, idx) => ({
     docKey: `unit:${unit.id}`,
     kind: 'unit',
@@ -190,8 +207,14 @@ export function mapSpendingPlanToCoreDrafts(stored: StoredSpendingPlan): MappedS
     {
       docKey: 'memo',
       kind: 'memo',
-      title: `บันทึกข้อความขอส่งรายงานแผนการใช้จ่ายเงินรวม ไตรมาสที่ ${p.quarter}/${p.fiscalYearBE}`,
+      title: `บันทึกข้อความขอส่งรายงานแผนการใช้จ่ายเงินรวม ไตรมาสที่ ${p.quarter}/${p.fiscalYearBE} (ต้นฉบับ)`,
       draft: memo,
+    },
+    {
+      docKey: 'memo-copy',
+      kind: 'memo',
+      title: `บันทึกข้อความขอส่งรายงานแผนการใช้จ่ายเงินรวม ไตรมาสที่ ${p.quarter}/${p.fiscalYearBE} (สำเนาคู่ฉบับ)`,
+      draft: memoCopy,
     },
     ...units,
   ];

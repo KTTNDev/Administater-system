@@ -34,7 +34,7 @@ h1,h2{font-size:18pt;line-height:1.14;text-align:center;margin:0 0 5pt;font-weig
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:8pt}.recipient{margin:6pt 0 10pt}
 .external-top,.metadata{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-bottom:6pt}.external-date{margin-left:50%;margin-bottom:8pt}
 .paragraph{margin:0 0 var(--paragraph-gap);text-align:justify;white-space:pre-line;orphans:2;widows:2}
-.paragraph.indent{text-indent:2.5cm}.section-heading{font-size:18pt;font-weight:700;text-decoration:underline;margin:8pt 0 3pt;break-after:avoid;page-break-after:avoid}
+.paragraph.indent{text-indent:2.5cm}.section-heading{font-size:18pt;font-weight:700;text-decoration:underline;text-decoration-thickness:0.65pt;text-underline-offset:2pt;margin:8pt 0 3pt;break-after:avoid;page-break-after:avoid}
 .keep-body-tail{break-after:avoid;page-break-after:avoid;orphans:2;widows:2}
 table{width:100%;border-collapse:collapse;table-layout:fixed;margin:6pt 0;font-size:inherit}
 caption{font-weight:700;text-align:center}thead{display:table-header-group}tfoot{display:table-row-group}

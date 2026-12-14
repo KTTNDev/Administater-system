@@ -600,7 +600,7 @@ export function SpendingPlansWorkspace({
                 const p = entry.plan.planInput;
                 const q = getQuarterMeta(p.quarter, p.fiscalYearBE);
                 const totals = sumSpendingPlan(p);
-                const expectedDocs = 1 + p.workUnits.length;
+                const expectedDocs = 2 + p.workUnits.length;
                 const syncedDocs = entry.bindings.length;
                 return (
                   <div
@@ -852,8 +852,8 @@ export function SpendingPlansWorkspace({
                     <FileSpreadsheet size={14} strokeWidth={1.75} />
                   )}
                   {activeBindings.length > 0
-                    ? `ซิงก์อัปเดตทั้งชุด (${1 + activeInput.workUnits.length} ฉบับ)`
-                    : `สร้างเอกสารครบชุด (${1 + activeInput.workUnits.length} ฉบับ)`}
+                    ? `ซิงก์อัปเดตทั้งชุด (${2 + activeInput.workUnits.length} ฉบับ)`
+                    : `สร้างเอกสารครบชุด (${2 + activeInput.workUnits.length} ฉบับ)`}
                 </button>
 
                 {activeBindings.length > 0 && (
@@ -898,10 +898,12 @@ export function SpendingPlansWorkspace({
                       : undefined;
                     const docLabel =
                       b.doc_key === 'memo'
-                        ? 'บันทึกข้อความ ขอส่งรายงานแผนการใช้จ่ายเงินรวม'
-                        : matchedUnit
-                          ? `แผนการใช้จ่ายเงินรวม — ${matchedUnit.workName}`
-                          : b.draft?.subject || b.doc_key;
+                        ? 'บันทึกข้อความ ขอส่งรายงานแผนการใช้จ่ายเงินรวม (ต้นฉบับ)'
+                        : b.doc_key === 'memo-copy'
+                          ? 'บันทึกข้อความ ขอส่งรายงานแผนการใช้จ่ายเงินรวม (สำเนาคู่ฉบับ)'
+                          : matchedUnit
+                            ? `แผนการใช้จ่ายเงินรวม — ${matchedUnit.workName}`
+                            : b.draft?.subject || b.doc_key;
                     return (
                       <div
                         key={b.doc_key}
@@ -916,7 +918,7 @@ export function SpendingPlansWorkspace({
                         }}
                       >
                         <div style={{display: 'flex', alignItems: 'flex-start', gap: 7}}>
-                          {b.doc_key === 'memo' ? (
+                          {b.doc_key === 'memo' || b.doc_key === 'memo-copy' ? (
                             <FileText size={15} strokeWidth={1.75} color="#05386B" style={{flexShrink: 0, marginTop: 2}} />
                           ) : (
                             <FileSpreadsheet size={15} strokeWidth={1.75} color="#0D9488" style={{flexShrink: 0, marginTop: 2}} />

@@ -6,7 +6,7 @@ export const procurementLayoutStyles=`
 .procurement-heading h1{font-size:18pt;line-height:1.15;text-align:center;margin:0 10mm 3pt 0;font-weight:700}
 .procurement-heading>p{text-align:center;margin:0 10mm 0 0}
 .procurement-heading .center-emblem{margin-bottom:3pt}
-.procurement-document .body-subheading{text-align:left;text-decoration:underline;margin-top:6pt;margin-bottom:0;break-after:avoid}
+.procurement-document .body-subheading{text-align:left;text-decoration:underline;text-decoration-thickness:0.65pt;text-underline-offset:2pt;margin-top:6pt;margin-bottom:0;break-after:avoid}
 .procurement-document .body-text{text-indent:0;line-height:1.05;margin-top:0;margin-bottom:0}
 .procurement-document .document-table{font-size:16pt;margin:5pt 0;break-inside:auto}
 .procurement-document .document-table th,.procurement-document .document-table td{border-color:#000;background:transparent;padding:2pt 3pt}
