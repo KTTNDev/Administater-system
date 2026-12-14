@@ -127,10 +127,25 @@ async function main() {
   console.log(`✅ ${verify.stdout.trim()}`);
 
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  const installerPath = path.join(root, 'releases', 'electron', `WorkWorkWork-Setup-${pkg.version}.exe`);
+  const electronOutDir = path.join(root, 'releases', 'electron');
+  const installerPath = path.join(electronOutDir, `WorkWorkWork-Setup-${pkg.version}.exe`);
   if (fs.existsSync(installerPath)) {
     const mb = (fs.statSync(installerPath).size / (1024 * 1024)).toFixed(1);
     console.log(`\n✅ Build complete! Installer ready:\n   ${installerPath} (${mb} MB)`);
+
+    // Auto-prune older Setup .exe installers (keep only the 2 most recent versions)
+    const setups = fs
+      .readdirSync(electronOutDir)
+      .filter(f => /^WorkWorkWork-Setup-.*\.exe$/i.test(f))
+      .map(f => ({name: f, mtime: fs.statSync(path.join(electronOutDir, f)).mtimeMs}))
+      .sort((a, b) => b.mtime - a.mtime);
+    for (const old of setups.slice(2)) {
+      for (const target of [old.name, `${old.name}.blockmap`]) {
+        const fp = path.join(electronOutDir, target);
+        if (fs.existsSync(fp)) fs.rmSync(fp, {force: true});
+      }
+      console.log(`🧹 Pruned old installer: ${old.name}`);
+    }
   }
 }
 

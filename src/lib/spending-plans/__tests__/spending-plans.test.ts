@@ -93,5 +93,9 @@ describe('Quarterly Spending Plans (แผนการใช้จ่ายเ�
     expect(html).toContain('469,470');
     expect(html).toContain('นางสาววีนัส ลิมปนะวิทย์');
     expect(html).toContain('นางกุลวดี ส่งแสง');
+    // Regression guard: dotted-line expansion must never replace non-dot heading text
+    expect(html).not.toContain('/^.{20,}$/');
+    expect(html).toContain('p.body-text');
+    expect(html).toContain('!/[^.]/.test(s)');
   });
 });

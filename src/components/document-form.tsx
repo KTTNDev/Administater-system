@@ -227,7 +227,7 @@ export function DocumentForm({draft:d,savedId,allDocuments,organization,director
         {d.type!=="stamped"&&agency}
         {!["news","other","announcement"].includes(d.type)&&field("number",["regulation","rule","statement"].includes(d.type)?"ฉบับที่ (ถ้ามี)":"เลขที่หนังสือ")}
         {d.type!=="stamped"&&subject}
-        {["order","regulation","rule","announcement","statement","news"].includes(d.type)&&<label className="wide">ข้อความต่อจากเรื่อง (เหนือเส้นคั่น)<textarea rows={2} maxLength={1000} value={d.headerSubtitle} placeholder="เช่น สำหรับการจัดซื้อ... / ของส่วนราชการ... (ขึ้นบรรทัดใหม่ได้)" onChange={e=>change({headerSubtitle:e.target.value})}/></label>}
+        {(["order","regulation","rule","announcement","statement","news"].includes(d.type)||(d.type==="other"&&d.layout==="spending-plan-quarterly"))&&<label className="wide">{d.layout==="spending-plan-quarterly"?"หัวเรื่องกลางหน้ากระดาษ (5 บรรทัด ตัวหนา)":"ข้อความต่อจากเรื่อง (เหนือเส้นคั่น)"}<textarea rows={d.layout==="spending-plan-quarterly"?5:2} maxLength={1000} value={d.headerSubtitle} placeholder="เช่น สำหรับการจัดซื้อ... / ของส่วนราชการ... (ขึ้นบรรทัดใหม่ได้)" onChange={e=>change({headerSubtitle:e.target.value})}/></label>}
         {(["regulation","rule","other"].includes(d.type))&&date}
       </>}
       {directed&&<>
