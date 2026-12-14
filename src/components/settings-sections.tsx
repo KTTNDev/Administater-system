@@ -1,9 +1,9 @@
 'use client';
 import {useRef,useState,type ReactNode,type KeyboardEvent} from 'react';
-import {Building2,BookOpen,Cloud,Database,LayoutDashboard,ListChecks,ContactRound} from 'lucide-react';
+import {Building2,BookOpen,Cloud,Database,Gauge,LayoutDashboard,ListChecks,ContactRound} from 'lucide-react';
 
 export type SettingsSection={id:string;label:string;description?:string;content:ReactNode;dirty?:boolean;busy?:boolean};
-const icons:Record<string,typeof Building2>={appearance:LayoutDashboard,organization:Building2,directory:ContactRound,dictionary:BookOpen,drive:Cloud,storage:Database,readiness:ListChecks};
+const icons:Record<string,typeof Building2>={appearance:LayoutDashboard,organization:Building2,directory:ContactRound,dictionary:BookOpen,drive:Cloud,storage:Database,performance:Gauge,readiness:ListChecks};
 
 // Hide visited panels instead of unmounting them: pending input and async work
 // belong to their original form, even while the user visits another category.

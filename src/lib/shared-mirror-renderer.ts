@@ -1,6 +1,6 @@
 import 'server-only';
-import fs from 'node:fs';
-import {chromium, type Browser} from 'playwright';
+import type {Browser} from 'playwright';
+import {getEffectiveConcurrency, isLowSpecHost, launchLeanChromium} from './chromium-launcher';
 import type {Draft} from './document';
 import {renderDraftWithBrowser} from './pdf';
 import {renderWordWithBrowser} from './word';
@@ -21,13 +21,7 @@ export function createSharedMirrorRenderer(): SharedMirrorRenderer {
 
   const getBrowser = async (): Promise<Browser> => {
     if (!browserPromise) {
-      const executablePath =
-        process.env.CHROMIUM_EXECUTABLE_PATH ||
-        [
-          'C:/Program Files/Google/Chrome/Application/chrome.exe',
-          'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-        ].find(p => fs.existsSync(p));
-      browserPromise = chromium.launch({headless: true, executablePath}).then(b => {
+      browserPromise = launchLeanChromium().then(b => {
         launchedBrowser = b;
         return b;
       });
@@ -35,15 +29,25 @@ export function createSharedMirrorRenderer(): SharedMirrorRenderer {
     return browserPromise;
   };
 
+  let lowSpecChain: Promise<unknown> = Promise.resolve();
+  const runJob = <T>(fn: () => Promise<T>): Promise<T> => {
+    if (!isLowSpecHost()) return fn();
+    const next = lowSpecChain.then(fn, fn);
+    lowSpecChain = next.catch(() => {});
+    return next;
+  };
+
   return {
-    renderWord: async (draft: Draft) => {
-      const browser = await getBrowser();
-      return renderWordWithBrowser(browser, draft);
-    },
-    renderPdf: async (draft: Draft) => {
-      const browser = await getBrowser();
-      return renderDraftWithBrowser(browser, draft);
-    },
+    renderWord: async (draft: Draft) =>
+      runJob(async () => {
+        const browser = await getBrowser();
+        return renderWordWithBrowser(browser, draft);
+      }),
+    renderPdf: async (draft: Draft) =>
+      runJob(async () => {
+        const browser = await getBrowser();
+        return renderDraftWithBrowser(browser, draft);
+      }),
     close: async () => {
       if (launchedBrowser) {
         try {
@@ -64,7 +68,7 @@ export async function runWithConcurrency<T>(
   concurrency: number,
   worker: (item: T, index: number) => Promise<void>,
 ): Promise<void> {
-  const limit = Math.max(1, Math.min(concurrency, items.length || 1));
+  const limit = Math.max(1, Math.min(getEffectiveConcurrency(concurrency), items.length || 1));
   let cursor = 0;
   const runners = Array.from({length: limit}, async () => {
     while (cursor < items.length) {

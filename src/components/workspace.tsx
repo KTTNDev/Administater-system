@@ -2,6 +2,8 @@
 import {notifyCoreDraftSaved} from '@/lib/core-draft-events';
 import {isBackgroundSyncRunning} from '@/lib/sync-status-store';
 import {useSaveShortcut} from '@/lib/save-shortcut';
+import {applyPerformanceMode,isLowSpecClient} from '@/lib/low-spec-client';
+import {PerformanceSettingsCard} from './performance-settings-card';
 
 import {DocumentSourcePanel} from './document-source-panel';
 const WordImportDialog=dynamic(()=>import('./word-import-dialog').then(m=>m.WordImportDialog));
@@ -134,11 +136,13 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
   function placeSignature(id:string){setPaneMode("split");setOverlayMode(id,true);requestAnimationFrame(()=>document.querySelector(".preview-pane")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"nearest"}))}
 
   useEffect(()=>{try{const stored=localStorage.getItem("sarabun:sidebar-collapsed");if(stored!==null)setSidebarCollapsed(stored==="true");}catch{}},[]);
+  useEffect(()=>{applyPerformanceMode();},[]);
   useEffect(()=>{
+    const delay=isLowSpecClient()?10000:6000;
     const t=window.setTimeout(()=>{
       fetch('/api/settings/sqlite-backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'autoCheck'})}).catch(()=>{});
       fetch('/api/settings/line-reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'autoCheck'})}).catch(()=>{});
-    },6000);
+    },delay);
     return()=>window.clearTimeout(t);
   },[]);
   const closeMobileNav=useCallback(()=>setMobileNav(false),[]);
@@ -195,7 +199,7 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
     if(ready&&sameOverlayContent(draft,previewDraft)&&[...draft.floatingItems,...previewDraft.floatingItems].every(item=>item.page<=localPages)&&[...draft.appendixImages,...previewDraft.appendixImages].every(item=>(item.page??1)<=localPages)){
       frame.current?.contentWindow?.postMessage({source:"sarabun-overlay-sync",items:draft.floatingItems.map(({id,page,xMm,yMm,widthMm})=>({id,page,xMm,yMm,widthMm}))},"*");frame.current?.contentWindow?.postMessage({source:"sarabun-appendix-sync",items:draft.appendixImages.map(({id,page,xMm,yMm,widthMm})=>({id,page,xMm,yMm,widthMm}))},"*");return;
     }
-    setReady(false);setPreviewError(false);previewRetries.current=0;const timer=setTimeout(()=>setPreviewDraft(draft),300);return()=>clearTimeout(timer);
+    setReady(false);setPreviewError(false);previewRetries.current=0;const timer=setTimeout(()=>setPreviewDraft(draft),isLowSpecClient()?550:300);return()=>clearTimeout(timer);
   },[draft]);
   useEffect(()=>{
     if(view!=="editor"){setHtml("");return;}
@@ -374,6 +378,7 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
         {id:'directory',label:'รายการกรอกอัตโนมัติ',description:'รายชื่อหน่วยงานที่ใช้บ่อย',dirty:directoryDirty,busy:directoryBusy,content:<section className="panel settings-card organization-directory-card"><OrganizationDirectoryManager entries={directory} onChange={setDirectory} onDirty={setDirectoryDirty} onBusy={setDirectoryBusy}/></section>},
         {id:'drive',label:'Google Drive',description:'บัญชีและการเชื่อมต่อ',content:<section className="panel settings-card"><div className="section-title"><h2><Cloud size={20}/>Google Drive</h2><span className={`badge ${drive.connected?"success":"neutral"}`}>{drive.connected?"เชื่อมต่อแล้ว":"ยังไม่ได้เชื่อมต่อ"}</span></div><p>{drive.connected?drive.email:"เชื่อมต่อบัญชีหน่วยงานเพื่อจัดเก็บและสำรองไฟล์ PDF"}</p>{drive.configured?<a className="primary" href="/api/google/connect"><Cloud size={16}/>{drive.connected?"เชื่อมต่อบัญชีอีกครั้ง":"เชื่อมต่อ Google Drive"}<ArrowRight size={16}/></a>:<div className="setup-note"><strong>ยังไม่ได้ตั้งค่า Google OAuth</strong><p>กำหนดค่า <code>GOOGLE_CLIENT_ID</code> และ <code>GOOGLE_CLIENT_SECRET</code> ในไฟล์ <code>.env.local</code></p></div>}</section>},
         {id:'storage',label:'ที่เก็บและสำรองข้อมูล',description:'โฟลเดอร์ฐานข้อมูลและกู้คืน',content:<StorageSettings/>},
+        {id:'performance',label:'ประสิทธิภาพเครื่อง',description:'โหมดประหยัด RAM 4 GB / CPU ต่ำ',content:<PerformanceSettingsCard/>},
       ]}/>
     </main>}
     {view==="guide"&&<WorkspaceGuide/>}

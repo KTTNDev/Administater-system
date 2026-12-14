@@ -1,9 +1,7 @@
 import 'server-only';
-import {chromium} from 'playwright';
-import fs from 'node:fs';
+import {launchLeanChromium} from './chromium-launcher';
 export async function inventoryPdf(html:string){
- const executablePath=process.env.CHROMIUM_EXECUTABLE_PATH||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>fs.existsSync(p));
- const browser=await chromium.launch({headless:true,executablePath});
+ const browser=await launchLeanChromium();
  try{
   const page=await browser.newPage();await page.route('**/*',r=>r.abort());await page.setContent(html);await page.evaluate(()=>document.fonts.ready);
   if(await page.locator('#pages').count()){

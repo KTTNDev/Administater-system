@@ -37,6 +37,8 @@ export function db() {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const conn = new SQLiteDatabase(file);
   conn.pragma("journal_mode = WAL"); conn.pragma("busy_timeout = 5000");
+  conn.pragma("synchronous = NORMAL"); conn.pragma("temp_store = MEMORY");
+  conn.pragma("cache_size = -8000"); conn.pragma("journal_size_limit = 16777216");
   conn.exec(`CREATE TABLE IF NOT EXISTS documents (
     id TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL, drive_file_id TEXT, synced_version INTEGER
@@ -53,7 +55,19 @@ export function db() {
 }
 type Row = { id: string; data: string; version: number; created_at: string; updated_at: string; drive_file_id: string | null; synced_version: number | null; signed_scan_count: number };
 function decode(row: Row): SavedDraft { return { ...documentSchema.parse(JSON.parse(row.data)), id: row.id, version: row.version, createdAt: row.created_at, updatedAt: row.updated_at, driveFileId: row.drive_file_id, syncedVersion: row.synced_version, signedScanCount: row.signed_scan_count }; }
-export function listDrafts(): SavedDraft[] { return (db().prepare("SELECT d.*, (SELECT COUNT(*) FROM signed_scans s WHERE s.document_id=d.id) signed_scan_count FROM documents d WHERE d.deleted_at IS NULL ORDER BY d.updated_at DESC").all() as Row[]).map(decode); }
+let draftsCache: {file: string; key: string; rows: SavedDraft[]} | null = null;
+export function listDrafts(): SavedDraft[] {
+  const conn = db();
+  const file = globalDb.sarabunDbFile || '';
+  const sig = conn.prepare("SELECT COUNT(*) AS c, COALESCE(MAX(updated_at),'') AS u, COALESCE(SUM(version),0) AS v, (SELECT COUNT(*) FROM signed_scans) AS s FROM documents WHERE deleted_at IS NULL").get() as {c: number; u: string; v: number; s: number};
+  const key = `${sig.c}|${sig.u}|${sig.v}|${sig.s}`;
+  if (draftsCache && draftsCache.file === file && draftsCache.key === key) {
+    return draftsCache.rows.map(r => structuredClone(r));
+  }
+  const rows = (conn.prepare("SELECT d.*, (SELECT COUNT(*) FROM signed_scans s WHERE s.document_id=d.id) signed_scan_count FROM documents d WHERE d.deleted_at IS NULL ORDER BY d.updated_at DESC").all() as Row[]).map(decode);
+  draftsCache = {file, key, rows};
+  return rows.map(r => structuredClone(r));
+}
 export function readDraft(id: string) { const row = db().prepare("SELECT d.*, (SELECT COUNT(*) FROM signed_scans s WHERE s.document_id=d.id) signed_scan_count FROM documents d WHERE d.id = ? AND d.deleted_at IS NULL").get(id) as Row | undefined; if (!row) throw new Error("ไม่พบร่างหนังสือ หรืออยู่ในถังขยะ"); return decode(row); }
 export const normalizeNumber=(value:string)=>value.normalize('NFKC').replace(/[๐-๙]/g,digit=>String('๐๑๒๓๔๕๖๗๘๙'.indexOf(digit))).replace(/\s+/g,'').replace(/\/0+(?=\d+$)/,'/').toLocaleLowerCase('th-TH');
 const isSampleDomainCase=(inputCase:{projectTitleShort?:string;vendor?:{id?:string}})=>!!inputCase.projectTitleShort?.trim().startsWith('[ตัวอย่าง]')||inputCase.vendor?.id==='sample-vendor';

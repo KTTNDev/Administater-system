@@ -5,7 +5,27 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
 const net = require('node:net');
+const os = require('node:os');
 const path = require('node:path');
+
+// Low-spec hardware detection & Chromium memory tuning (ideal for 4 GB RAM / low-end CPUs)
+const TOTAL_RAM_GB = os.totalmem() / (1024 ** 3);
+const CPU_COUNT = os.cpus().length || 2;
+const IS_LOW_SPEC = TOTAL_RAM_GB <= 6.5 || CPU_COUNT <= 4;
+
+// Must be called before app.whenReady()
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-sync');
+app.commandLine.appendSwitch('metrics-recording-only');
+app.commandLine.appendSwitch('no-first-run');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disk-cache-size', String(32 * 1024 * 1024));
+if (IS_LOW_SPEC) {
+  app.commandLine.appendSwitch('js-flags', '--max-old-space-size=320 --optimize-for-size');
+  app.commandLine.appendSwitch('renderer-process-limit', '2');
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+  app.commandLine.appendSwitch('disable-features', 'BackForwardCache,SpareRendererForSitePerProcess');
+}
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -208,6 +228,7 @@ async function startEmbeddedServer(cfg) {
     SARABUN_DATA_DIR: cfg.dataDir,
     SARABUN_ORG_NAME: cfg.organizationName,
     SARABUN_DEPT_NAME: cfg.departmentName,
+    SARABUN_LOW_SPEC: IS_LOW_SPEC ? '1' : '0',
   };
 
   if (cfg.googleSheetsEnabled && cfg.inventorySpreadsheetId && cfg.googleServiceAccountEmail && cfg.googlePrivateKey) {
@@ -227,8 +248,14 @@ async function startEmbeddedServer(cfg) {
   let stderrBuf = '';
   let earlyExitErr = '';
   const nodeBin = resolveNodeBinary();
+  const nodeHeapMb = TOTAL_RAM_GB <= 6.5 ? 384 : TOTAL_RAM_GB <= 10 ? 512 : 768;
+  const nodeArgs = [
+    `--max-old-space-size=${nodeHeapMb}`,
+    ...(IS_LOW_SPEC ? ['--optimize-for-size'] : []),
+    serverJs,
+  ];
 
-  serverProcess = spawn(nodeBin, [serverJs], {
+  serverProcess = spawn(nodeBin, nodeArgs, {
     cwd: standaloneDir,
     env,
     stdio: 'pipe',
@@ -449,7 +476,25 @@ async function launchMainWorkspace(cfg) {
           preload: path.join(__dirname, 'main-preload.cjs'),
           contextIsolation: true,
           nodeIntegration: false,
+          backgroundThrottling: true,
+          spellcheck: false,
         },
+      });
+
+      let minimizeTrimTimer = null;
+      mainWindow.on('minimize', () => {
+        if (minimizeTrimTimer) clearTimeout(minimizeTrimTimer);
+        minimizeTrimTimer = setTimeout(() => {
+          if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isMinimized()) {
+            void mainWindow.webContents.session.clearCache().catch(() => {});
+          }
+        }, 15000);
+      });
+      mainWindow.on('restore', () => {
+        if (minimizeTrimTimer) {
+          clearTimeout(minimizeTrimTimer);
+          minimizeTrimTimer = null;
+        }
       });
 
       mainWindow.on('close', event => {

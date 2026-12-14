@@ -3,7 +3,8 @@ import {MissingOverlayPageError} from "./export-validation";
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright';
+import { type Browser, type Page } from 'playwright';
+import { launchLeanChromium } from './chromium-launcher';
 import { Document, Packer, Paragraph, TextRun, Tab, Table, TableRow, TableCell, ImageRun, AlignmentType, BorderStyle, WidthType, TableLayoutType, SectionType, LineRuleType, PageOrientation, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType, type IParagraphOptions, type ISectionOptions } from 'docx';
 import { ShapeRun } from 'docx/shapes';
 import pdfjsPackage from 'pdfjs-dist/package.json';
@@ -202,8 +203,7 @@ export async function withWordRenderer<T>(work: (render: (draft: Draft, options?
   const state: {browser: Browser | null} = {browser: null};
   const render = async (draft: Draft, options?: {highlightBlanks?: boolean; minutesPart?: MinutesPartFilter}) => {
     if (!state.browser) {
-      const executablePath=process.env.CHROMIUM_EXECUTABLE_PATH||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>fs.existsSync(p));
-      state.browser=await chromium.launch({headless:true,executablePath});
+      state.browser = await launchLeanChromium();
     }
     return renderWordWithBrowser(state.browser, draft, options);
   };
@@ -219,8 +219,7 @@ export async function renderWord(draft: Draft, options: {highlightBlanks?: boole
 // Inventory documents share the measured paper, Thai typography and editable Word writer.
 export async function renderWordHtml(html:string,title:string):Promise<Buffer>{
  const assets=documentAssets();
- const executablePath=process.env.CHROMIUM_EXECUTABLE_PATH||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>fs.existsSync(p));
- const browser=await chromium.launch({headless:true,executablePath});
+ const browser=await launchLeanChromium();
  try{
   const page=await browser.newPage();await page.route('**/*',route=>route.abort());await page.setContent(html,{waitUntil:'load'});
   await page.waitForFunction(()=>(window as unknown as {__paginationDone:boolean}).__paginationDone,undefined,{timeout:15000});

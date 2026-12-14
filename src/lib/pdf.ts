@@ -1,7 +1,7 @@
 import {MissingOverlayPageError} from "./export-validation";
 import "server-only";
-import { chromium, type Browser } from "playwright";
-import fs from "node:fs";
+import { type Browser } from "playwright";
+import { launchLeanChromium } from "./chromium-launcher";
 import type { Draft, MinutesPartFilter } from "./document";
 import { documentHtml } from "./render-document";
 import { documentAssets } from "./assets";
@@ -34,8 +34,7 @@ export async function withPdfRenderer<T>(work: (render: (draft: Draft, options?:
   const state: { browser: Browser | null } = { browser: null };
   const render = async (draft: Draft, options?: {minutesPart?: MinutesPartFilter}) => {
     if (!state.browser) {
-      const executablePath=process.env.CHROMIUM_EXECUTABLE_PATH || ["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find(p=>fs.existsSync(p));
-      state.browser=await chromium.launch({headless:true,executablePath});
+      state.browser = await launchLeanChromium();
     }
     return renderDraftWithBrowser(state.browser, draft, options);
   };

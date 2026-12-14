@@ -1,15 +1,14 @@
 import 'server-only';
-import fs from 'node:fs';
-import {chromium, type Browser, type Page} from 'playwright';
+import type {Browser, Page} from 'playwright';
+import {getEffectiveConcurrency, isLowSpecHost, launchLeanChromium} from '@/lib/chromium-launcher';
 
 const state = {browser: undefined as Browser | undefined, launch: undefined as Promise<Browser> | undefined, active: 0, queue: [] as (() => void)[], timer: undefined as NodeJS.Timeout | undefined, shutdown: false};
-const maxConcurrency = () => Math.max(1, Math.min(3, Number(process.env.PROCUREMENT_PDF_CONCURRENCY) || 3));
+const maxConcurrency = () => getEffectiveConcurrency(Number(process.env.PROCUREMENT_PDF_CONCURRENCY) || 3);
 async function browserInstance() {
   if (state.shutdown) throw new Error('ระบบกำลังปิดตัว ไม่สามารถเริ่มงานส่งออกใหม่ได้');
   if (state.browser?.isConnected()) return state.browser;
   if (!state.launch) {
-    const executablePath = process.env.CHROMIUM_EXECUTABLE_PATH || ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => fs.existsSync(p));
-    state.launch = chromium.launch({headless: true, ...(executablePath ? {executablePath} : {})}).then(browser => {
+    state.launch = launchLeanChromium().then(browser => {
       state.browser = browser;
       browser.on('disconnected', () => {if (state.browser === browser) state.browser = undefined;});
       return browser;
@@ -41,7 +40,7 @@ export async function withProcurementPage<T>(job: (page: Page) => Promise<T>): P
       if (next) next(); // transfer the occupied slot directly to the next waiter
       else state.active--;
       if (!state.active) {
-        state.timer = setTimeout(() => {void closeProcurementBrowser();}, 120000);
+        state.timer = setTimeout(() => {void closeProcurementBrowser();}, isLowSpecHost() ? 15000 : 60000);
         state.timer.unref();
       }
     }
