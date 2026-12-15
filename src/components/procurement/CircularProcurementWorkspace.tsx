@@ -20,13 +20,20 @@ import {
   Paperclip,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   ShieldCheck,
   Sparkles,
+  Table2,
   Trash2,
   Upload,
 } from 'lucide-react';
+import {
+  parseCustomTableToken,
+  serializeCustomTableToken,
+  type CustomTable,
+} from '@/lib/custom-table';
 import type {SavedDraft} from '@/lib/document';
 import {documentHtml, type DocumentAssets} from '@/lib/render-document';
 import {useSaveShortcut} from '@/lib/save-shortcut';
@@ -51,8 +58,12 @@ import {
   type StoredCircularCase,
 } from '@/lib/procurement/circulars/schema';
 import {validateCircularCase, type CircularValidationIssue} from '@/lib/procurement/circulars/validator';
-import {mapCircularCaseToCoreDrafts} from '@/lib/procurement/circulars/core-mapper';
+import {
+  buildCircularMasterItemTable,
+  mapCircularCaseToCoreDrafts,
+} from '@/lib/procurement/circulars/core-mapper';
 import type {CircularCoreBinding} from '@/lib/procurement/circulars/storage';
+import {TableBuilderModal} from '../table-builder-modal';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
 import {ChalongLoadingOverlay} from '../inventory/ChalongLoadingOverlay';
 import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
@@ -167,6 +178,7 @@ function createNewCircularRecord(master: WorkspaceMaster, type: CircularType): S
           unitPrice: type === 'W119_TABLE2' ? 50 : 120,
         },
       ],
+      customItemTableToken: '',
       vendor: structuredClone(vendor),
       dates: {
         beforeApprovalNo: '',
@@ -239,6 +251,8 @@ export function CircularProcurementWorkspace({
   const [deleteTarget, setDeleteTarget] = useState<StoredCircularCase | null>(null);
   const [uploadingChecklistId, setUploadingChecklistId] = useState<string | null>(null);
   const [customAttachLabel, setCustomAttachLabel] = useState('');
+  const [tableModalOpen, setTableModalOpen] = useState(false);
+  const [tableModalInitial, setTableModalInitial] = useState<CustomTable | null>(null);
   const [fitPreview, setFitPreview] = useState(true);
   const [previewWidth, setPreviewWidth] = useState(480);
   const [previewHeight, setPreviewHeight] = useState(1123);
@@ -1226,27 +1240,86 @@ export function CircularProcurementWorkspace({
           {/* TAB 2: ITEMS & VENDOR */}
           {tab === 'items' && (
             <section className="pw-card" style={{display: 'grid', gap: 12}}>
-              <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+              <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8}}>
                 <strong style={{fontSize: 14}}>รายการพัสดุ / ค่าใช้จ่าย</strong>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateCase(d => {
-                      d.items.push({
-                        id: crypto.randomUUID(),
-                        description: '',
-                        quantity: 1,
-                        unit: 'ชิ้น',
-                        unitPrice: 0,
-                      });
-                    })
-                  }
-                  style={{display: 'inline-flex', alignItems: 'center', gap: 5}}
-                >
-                  <Plus size={14} strokeWidth={1.75} />
-                  เพิ่มรายการ
-                </button>
+                <div style={{display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const rawTok =
+                        c.customItemTableToken?.trim() ||
+                        buildCircularMasterItemTable(c, amounts?.grandTotal ?? 0);
+                      setTableModalInitial(parseCustomTableToken(rawTok));
+                      setTableModalOpen(true);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      borderColor: c.customItemTableToken?.trim() ? '#05386B' : undefined,
+                      color: c.customItemTableToken?.trim() ? '#05386B' : undefined,
+                      fontWeight: c.customItemTableToken?.trim() ? 700 : 500,
+                    }}
+                  >
+                    <Table2 size={14} strokeWidth={1.75} />
+                    {c.customItemTableToken?.trim()
+                      ? 'แก้ไขตาราง DIY (ใช้ทุกฉบับ)'
+                      : 'ออกแบบตารางเอง (DIY ทุกฉบับ)'}
+                  </button>
+                  {c.customItemTableToken?.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateCase(d => { d.customItemTableToken = ''; });
+                        setMessage('รีเซ็ตตารางกลับเป็นแบบสร้างอัตโนมัติจากรายการแล้ว');
+                      }}
+                      style={{display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12}}
+                    >
+                      <RotateCcw size={13} strokeWidth={1.75} />
+                      ใช้ตารางอัตโนมัติ
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCase(d => {
+                        d.items.push({
+                          id: crypto.randomUUID(),
+                          description: '',
+                          quantity: 1,
+                          unit: 'ชิ้น',
+                          unitPrice: 0,
+                        });
+                      })
+                    }
+                    style={{display: 'inline-flex', alignItems: 'center', gap: 5}}
+                  >
+                    <Plus size={14} strokeWidth={1.75} />
+                    เพิ่มรายการ
+                  </button>
+                </div>
               </div>
+
+              {c.customItemTableToken?.trim() && (
+                <div
+                  style={{
+                    padding: '7px 10px',
+                    borderRadius: 7,
+                    background: '#EFF6FF',
+                    border: '1px solid #BFDBFE',
+                    color: '#1E3A8A',
+                    fontSize: 12,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <Table2 size={14} strokeWidth={1.75} style={{flexShrink: 0}} />
+                  <span>
+                    กำลังใช้ <strong>ตาราง DIY ที่ออกแบบเอง</strong> — เอกสารทุกฉบับในชุดนี้ (ข้อ 1–4 และรายงานสรุปผล) จะดึงตารางนี้ไปแสดงเหมือนกันทั้งหมด
+                  </span>
+                </div>
+              )}
 
               <div id="circ-items" style={{display: 'grid', gap: 8}}>
                 {c.items.map((item, idx) => (
@@ -2354,6 +2427,19 @@ export function CircularProcurementWorkspace({
           </section>
         </div>
       </div>
+
+      <TableBuilderModal
+        open={tableModalOpen}
+        initialTable={tableModalInitial}
+        onSave={table => {
+          updateCase(d => {
+            d.customItemTableToken = serializeCustomTableToken(table);
+          });
+          setTableModalOpen(false);
+          setMessage('บันทึกตาราง DIY เรียบร้อยแล้ว — เอกสารทุกฉบับในชุดนี้จะใช้ตารางนี้เหมือนกันทั้งหมด');
+        }}
+        onClose={() => setTableModalOpen(false)}
+      />
     </div>
   );
 }

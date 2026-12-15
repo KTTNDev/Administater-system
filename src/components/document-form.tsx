@@ -281,7 +281,8 @@ export function DocumentForm({draft:d,savedId,allDocuments,organization,director
         {d.type==="stamped"&&agency}
         {issued&&!["regulation","rule"].includes(d.type)&&date}
         {d.type==="order"&&field("orderReceivedBy","รับคำสั่ง (เฉพาะกรณีมีอำนาจรับคำสั่ง)",{wide:true})}
-        {signed&&<>{field("signer","ชื่อ–นามสกุลผู้ลงนาม",{required:true,wide:true})}{field("position","ตำแหน่ง",{textarea:true,required:true,wide:true})}</>}
+        {signed&&<label className="check-label wide"><input type="checkbox" checked={d.hideSignature} onChange={e=>change({hideSignature:e.target.checked})}/>ลบ / ซ่อนส่วนลงนามและผู้เสนออัตโนมัติ (วางกล่องข้อความอิสระเอง)</label>}
+        {signed&&!d.hideSignature&&<>{field("signer","ชื่อ–นามสกุลผู้ลงนาม",{required:true,wide:true})}{field("position","ตำแหน่ง",{textarea:true,required:true,wide:true})}</>}
         {(external||d.type==="stamped")&&<><div className="field-divider wide">ส่วนราชการเจ้าของเรื่อง</div>{contact}{external&&field("copies","สำเนาส่ง (ถ้ามี)",{wide:true,textarea:true})}{external&&field("footerMotto","คำขวัญท้ายหนังสือ (ถ้ามี)",{wide:true,placeholder:"เช่น ภูเก็ตสามัคคี ร่วมใจภักดิ์ รักษ์สถาบันพระมหากษัตริย์"})}</>}
         {d.type==="certificate"&&<><label className="check-label wide"><input type="checkbox" checked={d.certificatePhotoArea} onChange={e=>change({certificatePhotoArea:e.target.checked})}/>เพิ่มพื้นที่รูปถ่ายและผู้ได้รับการรับรอง</label>{d.certificatePhotoArea&&field("certificateRecipient","ชื่อผู้ได้รับการรับรอง",{wide:true})}</>}
         {d.type==="other"&&!d.otherShowSignatures&&<p className="compact-hint wide">แบบนี้ไม่มีส่วนลงนามตายตัว เพิ่มข้อความที่ต้องการไว้ในเนื้อหาได้</p>}

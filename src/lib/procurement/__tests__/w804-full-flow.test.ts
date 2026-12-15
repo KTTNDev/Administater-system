@@ -190,9 +190,18 @@ describe('W804 Full 7-Doc Advance Loan Flow (FIRST LIGHT BAND CAMP 2026)', () =>
     expect(byId.get('C804-LOAN')?.signer).toBe('นางกุลวดี ส่งแสง');
     expect(byId.get('C804-LOAN')?.opinions).toEqual([]);
 
-    // C804-2 (Step 3): Summary report signed by BUYER citing purchase report 1530
+    // C804-2 (Step 3): Summary report signed by BUYER citing purchase report 1530 & using SAME table as C804-1!
     expect(byId.get('C804-2')?.background).toContain('ภก ๕๒๙๐๖/๑๕๓๐');
     expect(byId.get('C804-2')?.signer).toBe('นายปฐมพงษ์ ไกรสันติ');
+    const c1Table = byId.get('C804-1')?.facts.match(/\[\[TABLE:[\s\S]+?\]\]/)?.[0];
+    const c2Table = byId.get('C804-2')?.facts.match(/\[\[TABLE:[\s\S]+?\]\]/)?.[0];
+    expect(c1Table).toBeTruthy();
+    expect(c2Table).toBe(c1Table);
+
+    // C804-LOAN & C804-3: Borderless budget ledger table tabbed in (widthPct: 84, align: right, bordered: false)
+    expect(byId.get('C804-LOAN')?.background).toContain('"bordered":false');
+    expect(byId.get('C804-LOAN')?.background).toContain('"widthPct":84');
+    expect(byId.get('C804-3')?.background).toContain('"bordered":false');
 
     // C804-3 (Step 4): Loan clearance citing borrower & contract B00019/70, signed by director
     expect(byId.get('C804-3')?.facts).toContain('B๐๐๐๑๙/๗๐');

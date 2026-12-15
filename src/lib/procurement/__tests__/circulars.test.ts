@@ -42,6 +42,7 @@ function baseCircularInput(overrides: Partial<CircularCaseInput> = {}): Circular
     items: [
       {id: 'i1', description: 'กระดาษถ่ายเอกสาร A4 80 แกรม', quantity: 20, unit: 'รีม', unitPrice: 120},
     ],
+    customItemTableToken: '',
     vendor: {
       id: 'v1',
       shopName: 'ร้านภูเก็ตเครื่องเขียน จำกัด',

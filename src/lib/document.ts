@@ -120,6 +120,7 @@ export const documentSchema = z.object({
   })).max(50).default([]),
   contentBlocks:z.array(z.object({kind:z.enum(['paragraph','heading','line','budget-money','budget-detail','budget-spec']),label:z.string().max(100).default(''),text:z.string().max(10000)})).max(500).default([]),
   signer: text, position: text,
+  hideSignature: z.boolean().default(false),
   numeralStyle: z.enum(["original", "thai", "arabic"]).default("original"),
   copyMark: z.enum(["none", "สำเนา", "สำเนาคู่ฉบับ"]).default("none"),
   productionMark: z.boolean().default(false), drafter: text, typist: text, checker: text,
@@ -294,7 +295,7 @@ export function documentChecks(d:Draft):DocumentCheck[]{
  if(d.confidentiality!=='ปกติ')check('header','เลขที่ชุดต้องไม่เกินจำนวนชุดทั้งหมด',d.secretSetNumber<=d.secretSetTotal);
  if(['external','internal','stamped','memorandum'].includes(d.type))check('header','ระบุผู้รับหนังสือ',d.recipient.trim());
  if(['external','internal','stamped','order','certificate'].includes(d.type))check('header',NUMBER_REQUIRED_ISSUE,d.number.trim());
- if((!d.procurementSource||['internal','memorandum','external','order','announcement'].includes(d.type)||d.layout==='procurement-inspection'||d.layout==='procurement-photos')&&(!['stamped','news','statement','minutes','other'].includes(d.type)||d.type==='other'&&d.otherShowSignatures)){
+ if(!d.hideSignature&&(!d.procurementSource||['internal','memorandum','external','order','announcement'].includes(d.type)||d.layout==='procurement-inspection'||d.layout==='procurement-photos')&&(!['stamped','news','statement','minutes','other'].includes(d.type)||d.type==='other'&&d.otherShowSignatures)){
   check('signing','ระบุชื่อผู้ลงนาม',d.signer.trim());check('signing','ระบุตำแหน่งผู้ลงนาม',d.position.trim());
  }
  if(d.type==='external'){

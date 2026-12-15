@@ -179,39 +179,55 @@ function buildItemsCustomTable(input: CircularCaseInput, grandTotal: number): st
   });
 }
 
+export function buildCircularMasterItemTable(
+  input: CircularCaseInput,
+  grandTotal: number,
+): string {
+  if (input.customItemTableToken?.trim()) {
+    return input.customItemTableToken.trim();
+  }
+  return input.circularType === 'W804'
+    ? buildW804Item4ColTable(input, grandTotal)
+    : buildItemsCustomTable(input, grandTotal);
+}
+
 function buildBudgetLedgerCustomTable(
   input: CircularCaseInput,
   amounts: ReturnType<typeof computeCircularAmounts>,
 ): string {
-  const optMoney = (n: number) => (n > 0 ? `${fmtMoney(n)} บาท` : '-');
+  const optMoney = (n: number) => (n > 0 ? `${fmtMoneyDash(n)} บาท` : '- บาท');
   const rows: CustomTableCell[][] = [
     [
-      {text: 'ตั้งไว้', align: 'left', bold: true},
-      {text: `${fmtMoney(input.budgetLine.allocatedAmount)} บาท`, align: 'right'},
-      {text: 'โอนเพิ่ม', align: 'left', bold: true},
+      {text: 'ตั้งไว้', align: 'left'},
+      {text: `${fmtMoneyDash(input.budgetLine.allocatedAmount)} บาท`, align: 'right'},
+      {text: '', align: 'center'},
+      {text: 'โอนเพิ่ม', align: 'left'},
       {text: optMoney(input.budgetLine.transferInAmount), align: 'right'},
     ],
     [
-      {text: 'โอนลด', align: 'left', bold: true},
+      {text: 'โอนลด', align: 'left'},
       {text: optMoney(input.budgetLine.transferOutAmount), align: 'right'},
-      {text: 'รวมเป็นเงิน', align: 'left', bold: true},
-      {text: `${fmtMoney(amounts.budgetAvailable)} บาท`, align: 'right', bold: true},
+      {text: '', align: 'center'},
+      {text: 'รวมเป็นเงิน', align: 'left'},
+      {text: `${fmtMoneyDash(amounts.budgetAvailable)} บาท`, align: 'right'},
     ],
     [
-      {text: 'เบิกจ่ายแล้ว', align: 'left', bold: true},
+      {text: 'เบิกจ่ายแล้ว', align: 'left'},
       {text: optMoney(input.budgetSpentBefore), align: 'right'},
-      {text: 'คงเหลือ', align: 'left', bold: true},
-      {text: `${fmtMoney(amounts.budgetRemainingBefore)} บาท`, align: 'right', bold: true},
+      {text: '', align: 'center'},
+      {text: 'คงเหลือ', align: 'left'},
+      {text: `${fmtMoneyDash(amounts.budgetRemainingBefore)} บาท`, align: 'right'},
     ],
   ];
+  // ไม่มีเส้นตาราง (bordered: false) และบีบระยะขอบซ้ายเข้ามา ~2.5 ซม. (widthPct: 84, align: 'right')
   return serializeCustomTableToken({
-    widthPct: 100,
-    align: 'center',
-    fontPt: 15,
+    widthPct: 84,
+    align: 'right',
+    fontPt: 16,
     compact: true,
-    bordered: true,
+    bordered: false,
     headerRow: false,
-    colWidths: [18, 32, 18, 32],
+    colWidths: [19, 27, 8, 20, 26],
     rows,
   });
 }
@@ -309,8 +325,8 @@ export function mapCircularCaseToCoreDrafts(
   const assignedPos = input.assignedOfficerPosition.trim() || personPosition(officer);
   const borrowerName = input.borrowerName?.trim() || assignedName;
   const borrowerPos = input.borrowerPosition?.trim() || assignedPos;
-  const tableToken = buildItemsCustomTable(input, amounts.grandTotal);
-  const w804Item4ColTable = buildW804Item4ColTable(input, amounts.grandTotal);
+  const tableToken = buildCircularMasterItemTable(input, amounts.grandTotal);
+  const w804Item4ColTable = tableToken;
   const budgetDesc = `${input.budgetLine.planName} ${input.budgetLine.workName} ${input.budgetLine.categoryGroup} ประเภท${input.budgetLine.categoryType} ประจำปีงบประมาณ พ.ศ. ${toThaiDigits(input.budgetLine.fiscalYearBE)}`;
   const projectBudgetClause = input.projectFullName?.trim()
     ? ` ${input.projectFullName.trim()} ประจำปีงบประมาณ พ.ศ.${input.budgetLine.fiscalYearBE}`
@@ -597,7 +613,6 @@ export function mapCircularCaseToCoreDrafts(
       });
     } else if (docId === 'C804-2') {
       const isLoan = input.paymentMode === 'ADVANCE_LOAN';
-      const w804SummaryTable = buildW804SummaryTable(input, amounts.grandTotal);
       const subject = isLoan
         ? `รายงานสรุปผลการ${actionVerb} และส่งใช้เงินยืม`
         : `รายงานสรุปผลการ${actionVerb}`;
@@ -632,7 +647,7 @@ export function mapCircularCaseToCoreDrafts(
           ),
           facts: [
             `บัดนี้ ข้าพเจ้าได้ดำเนินการ${actionVerb}พัสดุเสร็จสิ้นแล้ว จึงขอรายงานสรุปผลการ${actionVerb}ในครั้งนี้ ดังรายละเอียดดังต่อไปนี้`,
-            w804SummaryTable,
+            w804Item4ColTable,
           ].join('\n\n'),
           legalBasis: toThaiDigits(
             `หนังสือคณะกรรมการวินิจฉัยปัญหาการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ ด่วนที่สุด ที่ กค (กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน พ.ศ. 2568 เรื่อง แนวทางปฏิบัติสำหรับหลักการ${actionVerb}วงเงินไม่เกิน 50,000 บาท`,

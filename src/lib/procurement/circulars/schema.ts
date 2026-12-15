@@ -85,6 +85,8 @@ export const CircularCaseInputSchema = z.object({
   budgetLine: BudgetLineSchema,
   budgetSpentBefore: z.number().finite().nonnegative().default(0),
   items: z.array(LineItemSchema).min(1, 'ต้องมีอย่างน้อย 1 รายการ').max(200),
+  // ตารางรายการแบบ DIY ที่ผู้ใช้สร้าง/ปรับเองใน TableBuilderModal เพื่อใช้อ้างอิงเหมือนกันเป๊ะทุกฉบับ
+  customItemTableToken: z.string().max(120000).default(''),
   vendor: CircularVendorLiteSchema,
   dates: CircularDatesSchema,
   signatories: SignatoryChainSchema,
