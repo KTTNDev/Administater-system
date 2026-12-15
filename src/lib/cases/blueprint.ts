@@ -1,5 +1,7 @@
-import {documentSchema, type Draft, type SavedDraft} from '../document';
+import {documentSchema, newDraft, type Draft, type SavedDraft} from '../document';
+import {template, type DocumentType} from '../templates';
 import {CaseBlueprintSchema, CaseFolderSchema} from './schema';
+import {applyTemplatizeRulesToDraft, mergeVariablesFromRules, type TemplatizeRule} from './templatizer';
 import type {CaseBlueprint, CaseBlueprintItem, CaseFolder, CaseItem} from './types';
 
 function scrubCoreDraftForReuse(
@@ -62,23 +64,42 @@ function remapRefTokens(draft: Draft, docIdMap: ReadonlyMap<string, string>): Dr
 export function saveAsBlueprint(
   folder: CaseFolder,
   draftsById: ReadonlyMap<string, SavedDraft | Draft>,
-  options: {title?: string; description?: string; clearVariableValues?: boolean} = {},
+  options: {
+    title?: string;
+    description?: string;
+    clearVariableValues?: boolean;
+    templatizeRules?: readonly TemplatizeRule[];
+  } = {},
 ): CaseBlueprint {
   const now = new Date().toISOString();
   const clearVars = options.clearVariableValues ?? true;
+  const rules = options.templatizeRules ?? [];
   const items: CaseBlueprintItem[] = [];
+
+  // Map old Core documentId -> stable blueprint itemId so {{ref:oldDocId:...}} becomes {{ref:itemId:...}}
+  const docIdToItemId = new Map<string, string>();
+  for (const item of folder.items) {
+    if (item.kind === 'CORE_DOCUMENT') {
+      docIdToItemId.set(item.documentId, item.id);
+    }
+  }
 
   for (const item of folder.items) {
     if (item.kind === 'CORE_DOCUMENT') {
       const sourceDraft = draftsById.get(item.documentId);
       if (!sourceDraft) continue;
+      let templateDraft = scrubCoreDraftForReuse(sourceDraft);
+      if (rules.length > 0) {
+        templateDraft = applyTemplatizeRulesToDraft(templateDraft, rules, item.id);
+      }
+      templateDraft = remapRefTokens(templateDraft, docIdToItemId);
       items.push({
         kind: 'CORE_DOCUMENT',
         id: item.id,
         stageId: item.stageId,
         order: item.order,
         copies: item.copies,
-        draftTemplate: scrubCoreDraftForReuse(sourceDraft),
+        draftTemplate: templateDraft,
       });
     } else if (item.kind === 'EXTERNAL_FILE_SLOT') {
       items.push({
@@ -96,16 +117,15 @@ export function saveAsBlueprint(
     }
   }
 
+  const variables = mergeVariablesFromRules(folder.variables, rules, clearVars);
+
   return CaseBlueprintSchema.parse({
     id: globalThis.crypto.randomUUID(),
     title: (options.title?.trim() || `${folder.title} (แม่แบบ)`).slice(0, 300),
     category: folder.category,
     description: options.description ?? folder.description,
     stages: structuredClone(folder.stages),
-    variables: folder.variables.map(v => ({
-      ...structuredClone(v),
-      value: clearVars ? '' : v.value,
-    })),
+    variables,
     items,
     createdAt: now,
     updatedAt: now,
@@ -113,6 +133,7 @@ export function saveAsBlueprint(
 }
 
 export type CreateCoreDraftFn = (draft: Draft) => SavedDraft;
+export type UpdateCoreDraftFn = (draft: Draft, id: string, version: number) => SavedDraft;
 
 /**
  * Safe Clone for Core-Native CaseFolders:
@@ -129,6 +150,9 @@ export function cloneCaseFolderSafely(
     title?: string;
     fiscalYearBE?: number;
     clearVariableValues?: boolean;
+    selectedItemIds?: readonly string[];
+    variableValues?: Record<string, string>;
+    updateCoreDraft?: UpdateCoreDraftFn;
   } = {},
 ): {folder: CaseFolder; createdDrafts: SavedDraft[]} {
   const now = new Date().toISOString();
@@ -148,7 +172,13 @@ export function cloneCaseFolderSafely(
     scrubbed: Draft;
   }> = [];
 
+  const selectedSet =
+    options.selectedItemIds && options.selectedItemIds.length > 0
+      ? new Set(options.selectedItemIds)
+      : null;
+
   for (const item of source.items) {
+    if (selectedSet && !selectedSet.has(item.id)) continue;
     if (item.kind === 'CORE_DOCUMENT') {
       const orig = draftsById.get(item.documentId);
       if (!orig) continue;
@@ -190,12 +220,19 @@ export function cloneCaseFolderSafely(
     });
   }
 
-  // Remap @ref tokens inside created drafts in-memory (callers with update fn can persist if needed)
+  // Remap @ref tokens inside created drafts (and persist when updateCoreDraft is provided)
   for (let i = 0; i < createdDrafts.length; i++) {
-    createdDrafts[i] = {...createdDrafts[i], ...remapRefTokens(createdDrafts[i], oldToNewDocId)};
+    const before = createdDrafts[i]!;
+    const remapped = remapRefTokens(before, oldToNewDocId);
+    if (JSON.stringify(remapped) !== JSON.stringify(before)) {
+      createdDrafts[i] = options.updateCoreDraft
+        ? options.updateCoreDraft(remapped, before.id, before.version)
+        : {...before, ...remapped};
+    }
   }
 
   for (const item of source.items) {
+    if (selectedSet && !selectedSet.has(item.id)) continue;
     if (item.kind === 'EXTERNAL_FILE_SLOT') {
       newItems.push({
         ...structuredClone(item),
@@ -224,7 +261,12 @@ export function cloneCaseFolderSafely(
     stages: structuredClone(source.stages),
     variables: source.variables.map(v => ({
       ...structuredClone(v),
-      value: clearVars ? '' : v.value,
+      value:
+        options.variableValues && v.key in options.variableValues
+          ? options.variableValues[v.key]!
+          : clearVars
+            ? ''
+            : v.value,
     })),
     items: newItems,
     blueprintSourceId: source.blueprintSourceId,
@@ -242,7 +284,22 @@ export function cloneCaseFolderSafely(
 export function instantiateCaseFolderFromBlueprint(
   blueprint: CaseBlueprint,
   createCoreDraft: CreateCoreDraftFn,
-  options: {title?: string; fiscalYearBE?: number} = {},
+  options: {
+    title?: string;
+    fiscalYearBE?: number;
+    selectedItemIds?: readonly string[];
+    variableValues?: Record<string, string>;
+    extraDocs?: ReadonlyArray<{templateId: DocumentType; subject: string; stageId?: string}>;
+    orgDefaults?: {
+      name?: string;
+      department?: string;
+      address?: string;
+      phone?: string;
+      signerName?: string;
+      signerPosition?: string;
+    };
+    updateCoreDraft?: UpdateCoreDraftFn;
+  } = {},
 ): {folder: CaseFolder; createdDrafts: SavedDraft[]} {
   const now = new Date().toISOString();
   const newFolderId = globalThis.crypto.randomUUID();
@@ -250,11 +307,17 @@ export function instantiateCaseFolderFromBlueprint(
     options.title?.trim() || blueprint.title.replace(/\s*\(แม่แบบ\)\s*$/, '')
   ).slice(0, 300);
   const defaultFy = new Date().getFullYear() + 543 + (new Date().getMonth() >= 9 ? 1 : 0);
+  const selectedSet =
+    options.selectedItemIds && options.selectedItemIds.length > 0
+      ? new Set(options.selectedItemIds)
+      : null;
 
   const createdDrafts: SavedDraft[] = [];
   const items: CaseItem[] = [];
+  const oldToNewDocId = new Map<string, string>();
 
   for (const bpItem of blueprint.items) {
+    if (selectedSet && !selectedSet.has(bpItem.id)) continue;
     if (bpItem.kind === 'CORE_DOCUMENT') {
       const newItemId = `item-${globalThis.crypto.randomUUID().slice(0, 8)}`;
       const draft = scrubCoreDraftForReuse(bpItem.draftTemplate, {
@@ -264,6 +327,7 @@ export function instantiateCaseFolderFromBlueprint(
         folderName: newTitle,
       });
       const saved = createCoreDraft(draft);
+      oldToNewDocId.set(bpItem.id, saved.id);
       createdDrafts.push(saved);
       items.push({
         kind: 'CORE_DOCUMENT',
@@ -289,6 +353,59 @@ export function instantiateCaseFolderFromBlueprint(
     }
   }
 
+  // Mix in any extra Core documents requested for this specific round
+  if (options.extraDocs && options.extraDocs.length > 0) {
+    const defaultStageId = blueprint.stages[0]?.id ?? 'stage-1';
+    const org = options.orgDefaults;
+    for (const extra of options.extraDocs) {
+      const targetStage = extra.stageId && blueprint.stages.some(s => s.id === extra.stageId)
+        ? extra.stageId
+        : defaultStageId;
+      const newItemId = `item-${globalThis.crypto.randomUUID().slice(0, 8)}`;
+      const base = newDraft(extra.templateId);
+      const subject = extra.subject.trim() || `${template(extra.templateId).name} (${newTitle})`;
+      const draft = documentSchema.parse({
+        ...base,
+        type: extra.templateId,
+        subject,
+        organization: org?.name || base.organization,
+        department: org?.department || base.department,
+        address: org?.address || base.address,
+        phone: org?.phone || base.phone,
+        signer: org?.signerName || base.signer,
+        position: org?.signerPosition || base.position,
+        caseFolderSource: {
+          caseId: newFolderId,
+          itemId: newItemId,
+          stageId: targetStage,
+          folderName: newTitle,
+          docLabel: subject,
+        },
+      });
+      const saved = createCoreDraft(draft);
+      createdDrafts.push(saved);
+      items.push({
+        kind: 'CORE_DOCUMENT',
+        id: newItemId,
+        stageId: targetStage,
+        order: items.filter(i => i.stageId === targetStage).length,
+        documentId: saved.id,
+        copies: 1,
+      });
+    }
+  }
+
+  // Remap cross-document {{ref:bpItemId:...}} tokens to the newly created Core draft IDs
+  for (let i = 0; i < createdDrafts.length; i++) {
+    const before = createdDrafts[i]!;
+    const remapped = remapRefTokens(before, oldToNewDocId);
+    if (JSON.stringify(remapped) !== JSON.stringify(before)) {
+      createdDrafts[i] = options.updateCoreDraft
+        ? options.updateCoreDraft(remapped, before.id, before.version)
+        : {...before, ...remapped};
+    }
+  }
+
   const folder = CaseFolderSchema.parse({
     id: newFolderId,
     title: newTitle,
@@ -297,7 +414,13 @@ export function instantiateCaseFolderFromBlueprint(
     category: blueprint.category,
     description: blueprint.description,
     stages: structuredClone(blueprint.stages),
-    variables: structuredClone(blueprint.variables),
+    variables: blueprint.variables.map(v => ({
+      ...structuredClone(v),
+      value:
+        options.variableValues && v.key in options.variableValues
+          ? options.variableValues[v.key]!
+          : v.value,
+    })),
     items,
     blueprintSourceId: blueprint.id,
     createdAt: now,

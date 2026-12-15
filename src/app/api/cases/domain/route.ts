@@ -17,8 +17,12 @@ import {
   instantiateCaseFolderFromBlueprint,
   saveAsBlueprint,
 } from '@/lib/cases/blueprint';
+import {
+  applyTemplatizeRulesToDraft,
+  mergeVariablesFromRules,
+} from '@/lib/cases/templatizer';
 import {CaseConflictError} from '@/lib/cases/repository';
-import {CaseFolderSchema} from '@/lib/cases/schema';
+import {CaseFolderSchema, CaseVariableKindSchema} from '@/lib/cases/schema';
 import {
   ensureCasesMigrated,
   loadAllCoreDraftsMap,
@@ -113,6 +117,19 @@ export async function GET() {
   }
 }
 
+const TemplatizeRuleSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(['var', 'ref']),
+  findText: z.string().trim().min(1).max(400),
+  replaceToken: z.string().trim().min(1).max(200),
+  varKey: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).optional(),
+  varLabel: z.string().trim().max(120).optional(),
+  varKind: CaseVariableKindSchema.optional(),
+  refItemId: z.string().optional(),
+  refDocTitle: z.string().optional(),
+  enabled: z.boolean().default(true),
+});
+
 const ActionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('upsertFolder'),
@@ -164,6 +181,8 @@ const ActionSchema = z.discriminatedUnion('action', [
     name: z.string().optional(),
     description: z.string().optional(),
     clearVariableValues: z.boolean().default(true),
+    rules: z.array(TemplatizeRuleSchema).max(60).optional(),
+    alsoApplyToFolder: z.boolean().default(false),
   }),
   z.object({
     action: z.literal('deleteBlueprint'),
@@ -176,6 +195,18 @@ const ActionSchema = z.discriminatedUnion('action', [
     blueprintId: z.string().min(1),
     title: z.string().trim().min(1),
     fiscalYearBE: z.number().int().min(2400).max(2742),
+    selectedItemIds: z.array(z.string().min(1)).optional(),
+    variableValues: z.record(z.string(), z.string()).optional(),
+    extraDocs: z
+      .array(
+        z.object({
+          templateId: DocumentTypeSchema,
+          subject: z.string().max(300).default(''),
+          stageId: z.string().optional(),
+        }),
+      )
+      .max(20)
+      .optional(),
   }),
   z.object({
     action: z.literal('safeClone'),
@@ -183,6 +214,8 @@ const ActionSchema = z.discriminatedUnion('action', [
     folderId: z.string().min(1),
     title: z.string().optional(),
     fiscalYearBE: z.number().int().min(2400).max(2742).optional(),
+    selectedItemIds: z.array(z.string().min(1)).optional(),
+    variableValues: z.record(z.string(), z.string()).optional(),
   }),
 ]);
 
@@ -398,12 +431,31 @@ export async function POST(request: Request) {
         const folder = current.data.folders.find(f => f.id === cmd.folderId);
         if (!folder) throw new Error('ไม่พบแฟ้มงานต้นฉบับสำหรับบันทึกเป็นแม่แบบ');
         const draftsMap = loadAllCoreDraftsMap();
+        const rules = cmd.rules ?? [];
         const bp = saveAsBlueprint(folder, draftsMap, {
           title: cmd.name,
           description: cmd.description,
           clearVariableValues: cmd.clearVariableValues,
+          templatizeRules: rules,
         });
         sqliteCaseRepository.upsertBlueprint(bp);
+        if (cmd.alsoApplyToFolder && rules.some(r => r.enabled)) {
+          const nextVars = mergeVariablesFromRules(folder.variables, rules, false);
+          for (const item of folder.items) {
+            if (item.kind !== 'CORE_DOCUMENT') continue;
+            const orig = draftsMap.get(item.documentId);
+            if (!orig) continue;
+            const nextDraft = applyTemplatizeRulesToDraft(orig, rules, item.id);
+            if (JSON.stringify(nextDraft) !== JSON.stringify(orig)) {
+              writeDraft(nextDraft, orig.id, orig.version);
+            }
+          }
+          sqliteCaseRepository.upsertFolder({
+            ...folder,
+            variables: nextVars,
+            updatedAt: new Date().toISOString(),
+          });
+        }
         createdId = bp.id;
         break;
       }
@@ -415,10 +467,22 @@ export async function POST(request: Request) {
         const current = sqliteCaseRepository.load();
         const bp = current.data.blueprints.find(b => b.id === cmd.blueprintId);
         if (!bp) throw new Error('ไม่พบแม่แบบแฟ้มงานที่เลือก');
+        const org = readCoreOrganizationDefaults();
         const created = instantiateCaseFolderFromBlueprint(
           bp,
           draft => writeDraft(draft),
-          {title: cmd.title, fiscalYearBE: cmd.fiscalYearBE},
+          {
+            title: cmd.title,
+            fiscalYearBE: cmd.fiscalYearBE,
+            selectedItemIds: cmd.selectedItemIds,
+            variableValues: cmd.variableValues,
+            extraDocs: cmd.extraDocs?.map(doc => ({
+              ...doc,
+              templateId: (doc.templateId === 'stamp' ? 'stamped' : doc.templateId) as DocumentType,
+            })),
+            orgDefaults: org,
+            updateCoreDraft: (draft, id, version) => writeDraft(draft, id, version),
+          },
         );
         sqliteCaseRepository.upsertFolder(created.folder);
         createdId = created.folder.id;
@@ -436,6 +500,9 @@ export async function POST(request: Request) {
           {
             title: cmd.title,
             fiscalYearBE: cmd.fiscalYearBE,
+            selectedItemIds: cmd.selectedItemIds,
+            variableValues: cmd.variableValues,
+            updateCoreDraft: (draft, id, version) => writeDraft(draft, id, version),
           },
         );
         sqliteCaseRepository.upsertFolder(cloned.folder);

@@ -69,6 +69,8 @@ export function CaseFolderListPage({
   const [showNewModal, setShowNewModal] = useState(false);
   const [showMirrorModal, setShowMirrorModal] = useState(false);
   const [newModalParentId, setNewModalParentId] = useState<string | undefined>(undefined);
+  const [newModalMode, setNewModalMode] = useState<'blank' | 'blueprint' | 'clone'>('blank');
+  const [newModalCloneFolderId, setNewModalCloneFolderId] = useState<string | undefined>(undefined);
   const [expandedParents, setExpandedParents] = useState<Record<string, boolean>>({});
   const [showQuickWord, setShowQuickWord] = useState(false);
   const [deleteFolderTarget, setDeleteFolderTarget] = useState<{id: string; title: string} | null>(null);
@@ -243,6 +245,9 @@ export function CaseFolderListPage({
     blueprintId: string;
     title: string;
     fiscalYearBE: number;
+    selectedItemIds?: string[];
+    variableValues?: Record<string, string>;
+    extraDocs?: Array<{templateId: DocumentType; subject: string; stageId?: string}>;
   }) {
     const next = await runAction(
       {action: 'instantiateBlueprint', ...input},
@@ -251,10 +256,16 @@ export function CaseFolderListPage({
     if (next.createdId) setActiveFolderId(next.createdId);
   }
 
-  async function handleSafeClone(input: {folderId: string; title?: string; fiscalYearBE?: number}) {
+  async function handleSafeClone(input: {
+    folderId: string;
+    title?: string;
+    fiscalYearBE?: number;
+    selectedItemIds?: string[];
+    variableValues?: Record<string, string>;
+  }) {
     const next = await runAction(
       {action: 'safeClone', ...input},
-      'ทำ Safe Clone สำเร็จ (สร้างร่าง Core ใหม่และล้างเลขที่หนังสือ วันที่ และไฟล์แนบเดิมเรียบร้อย)',
+      'คัดลอกแฟ้มงานเรียบร้อย (ล้างเลขที่หนังสือ วันที่ และไฟล์แนบเดิมแล้ว)',
     );
     if (next.createdId) setActiveFolderId(next.createdId);
   }
@@ -348,8 +359,20 @@ export function CaseFolderListPage({
           });
           return {itemId: next.createdId, document: next.createdDocument};
         }}
-        onSaveBlueprint={async (folderId, name) => {
-          await runAction({action: 'saveBlueprint', folderId, name, clearVariableValues: true});
+        onSaveBlueprint={async (folderId, input) => {
+          if (typeof input === 'string') {
+            await runAction({action: 'saveBlueprint', folderId, name: input, clearVariableValues: true});
+          } else {
+            await runAction({
+              action: 'saveBlueprint',
+              folderId,
+              name: input.name,
+              description: input.description,
+              clearVariableValues: input.clearVariableValues,
+              rules: input.rules,
+              alsoApplyToFolder: input.alsoApplyToFolder,
+            });
+          }
         }}
         onSafeClone={async folderId => {
           await handleSafeClone({folderId});
@@ -697,7 +720,12 @@ export function CaseFolderListPage({
                             className="cf-btn cf-btn-xs"
                             disabled={busy}
                             title="คัดลอกแฟ้ม"
-                            onClick={() => void handleSafeClone({folderId: folder.id})}
+                            onClick={() => {
+                              setNewModalParentId(undefined);
+                              setNewModalMode('clone');
+                              setNewModalCloneFolderId(folder.id);
+                              setShowNewModal(true);
+                            }}
                           >
                             <Copy size={13} />
                             คัดลอกแฟ้ม
@@ -727,7 +755,10 @@ export function CaseFolderListPage({
         <NewCaseFromBlueprintModal
           blueprints={blueprints}
           existingFolders={folders}
+          draftsById={payload?.draftsById}
           initialParentFolderId={newModalParentId}
+          initialMode={newModalMode}
+          initialCloneFolderId={newModalCloneFolderId}
           busy={busy}
           onCreateBlank={handleCreateBlank}
           onCreateFromBlueprint={handleCreateFromBlueprint}
@@ -735,6 +766,8 @@ export function CaseFolderListPage({
           onClose={() => {
             setShowNewModal(false);
             setNewModalParentId(undefined);
+            setNewModalMode('blank');
+            setNewModalCloneFolderId(undefined);
           }}
         />
       )}

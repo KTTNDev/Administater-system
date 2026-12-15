@@ -14,11 +14,13 @@ import {
   Plus,
   Search,
   Sparkles,
+  Variable,
   X,
 } from 'lucide-react';
 import type {Draft, SavedDraft} from '@/lib/document';
 import {template} from '@/lib/templates';
-import type {CaseFolder} from '@/lib/cases/types';
+import {makeUniqueVarKey} from '@/lib/cases/templatizer';
+import type {CaseFolder, CaseVariableKind} from '@/lib/cases/types';
 import {
   createBlankCaseFolder,
   currentFiscalYearBE,
@@ -72,8 +74,17 @@ export function CoreDocumentCasePanel({
   const [newStageTitle, setNewStageTitle] = useState('รอบที่ 1 ขออนุมัติโครงการและคำสั่ง');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [varPopoverOpen, setVarPopoverOpen] = useState(false);
+  const [refPopoverOpen, setRefPopoverOpen] = useState(false);
+  const [newVarLabel, setNewVarLabel] = useState('');
+  const [newVarValue, setNewVarValue] = useState('');
+  const [newVarKind, setNewVarKind] = useState<CaseVariableKind>('text');
+  const [savingVar, setSavingVar] = useState(false);
+  const [insertNotice, setInsertNotice] = useState('');
   const lastFocusedRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const lastSelectionRef = useRef<{start: number; end: number; text: string} | null>(null);
   const pickerRef = useRef<HTMLDivElement | null>(null);
+  const tokenBarRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -107,18 +118,48 @@ export function CoreDocumentCasePanel({
     void loadFolders();
   }, [loadFolders]);
 
-  // Track last focused text input/textarea inside DocumentForm so variable/@ref insert lands at cursor
   useEffect(() => {
-    const onFocusIn = (e: FocusEvent) => {
-      const el = e.target;
+    if (!varPopoverOpen && !refPopoverOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (tokenBarRef.current && !tokenBarRef.current.contains(e.target as Node)) {
+        setVarPopoverOpen(false);
+        setRefPopoverOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setVarPopoverOpen(false);
+        setRefPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [varPopoverOpen, refPopoverOpen]);
+
+  // Track last focused text input/textarea & selection inside DocumentForm so variable/@ref insert lands at cursor
+  useEffect(() => {
+    const captureElement = (el: EventTarget | null) => {
       if (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.type === 'text')) {
         if (!el.closest('[data-case-panel="true"]')) {
           lastFocusedRef.current = el;
+          const start = el.selectionStart ?? el.value.length;
+          const end = el.selectionEnd ?? el.value.length;
+          lastSelectionRef.current = {start, end, text: el.value.slice(start, end)};
         }
       }
     };
+    const onFocusIn = (e: FocusEvent) => captureElement(e.target);
+    const onSelectionChange = () => captureElement(document.activeElement);
     document.addEventListener('focusin', onFocusIn);
-    return () => document.removeEventListener('focusin', onFocusIn);
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('selectionchange', onSelectionChange);
+    };
   }, []);
 
   const selectedCaseId = draft.caseFolderSource?.caseId ?? '';
@@ -154,11 +195,19 @@ export function CoreDocumentCasePanel({
     [siblingDocs, savedId],
   );
 
-  function insertToken(token: string) {
+  function flashInsertNotice(label: string) {
+    setInsertNotice(label);
+    window.setTimeout(() => {
+      setInsertNotice(prev => (prev === label ? '' : prev));
+    }, 2600);
+  }
+
+  function insertToken(token: string, displayLabel?: string) {
     const el = lastFocusedRef.current;
     if (el && el.isConnected && !el.disabled && !el.readOnly) {
-      const start = el.selectionStart ?? el.value.length;
-      const end = el.selectionEnd ?? el.value.length;
+      const sel = lastSelectionRef.current;
+      const start = sel ? Math.min(sel.start, el.value.length) : (el.selectionStart ?? el.value.length);
+      const end = sel ? Math.min(sel.end, el.value.length) : (el.selectionEnd ?? el.value.length);
       const next = el.value.slice(0, start) + token + el.value.slice(end);
       // Trigger React controlled input change via native setter
       const proto =
@@ -170,7 +219,10 @@ export function CoreDocumentCasePanel({
         setter.call(el, next);
         el.dispatchEvent(new Event('input', {bubbles: true}));
         el.focus();
-        el.setSelectionRange(start + token.length, start + token.length);
+        const caret = start + token.length;
+        el.setSelectionRange(caret, caret);
+        lastSelectionRef.current = {start: caret, end: caret, text: ''};
+        flashInsertNotice(displayLabel ? `แทรก ${displayLabel} แล้ว` : `แทรก ${token} แล้ว`);
         return;
       }
     }
@@ -184,6 +236,67 @@ export function CoreDocumentCasePanel({
     } else {
       const sep = draft.body && !draft.body.endsWith('\n') && !draft.body.endsWith(' ') ? ' ' : '';
       onChange({body: `${draft.body}${sep}${token}`});
+    }
+    flashInsertNotice(displayLabel ? `แทรก ${displayLabel} แล้ว` : `แทรก ${token} แล้ว`);
+  }
+
+  function suggestKeyFromThaiLabel(label: string, usedKeys: Set<string>): string {
+    const l = label.trim();
+    const map: Array<[RegExp, string]> = [
+      [/โครงการ|เรื่อง/, 'projectName'],
+      [/งบประมาณ|วงเงิน|จำนวนเงิน|ราคา/, 'budgetAmount'],
+      [/วันที่|กำหนดการ/, 'eventDate'],
+      [/สถานที่|ห้อง/, 'venue'],
+      [/วิทยากร/, 'speakerName'],
+      [/ผู้รับผิดชอบ|เจ้าหน้าที่/, 'officerName'],
+      [/ปีงบ/, 'fiscalYear'],
+      [/จำนวน|คน|ราย/, 'quantity'],
+    ];
+    for (const [re, base] of map) {
+      if (re.test(l)) return makeUniqueVarKey(base, usedKeys);
+    }
+    return makeUniqueVarKey(l.replace(/[^A-Za-z0-9_]/g, '') || 'caseField', usedKeys);
+  }
+
+  async function handleQuickAddVariable() {
+    if (!activeFolder || !newVarLabel.trim()) return;
+    setSavingVar(true);
+    setError('');
+    try {
+      const usedKeys = new Set(activeFolder.variables.map(v => v.key));
+      const key = suggestKeyFromThaiLabel(newVarLabel, usedKeys);
+      const updatedFolder: CaseFolder = {
+        ...activeFolder,
+        variables: [
+          ...activeFolder.variables,
+          {
+            key,
+            label: newVarLabel.trim(),
+            value: newVarValue.trim(),
+            kind: newVarKind,
+          },
+        ],
+        updatedAt: new Date().toISOString(),
+      };
+      const res = await postCaseAction({
+        action: 'upsertFolder',
+        expectedVersion: version,
+        folder: updatedFolder,
+      });
+      setFolders(res.record.data.folders);
+      setVersion(res.record.version);
+      const savedFolder = res.record.data.folders.find(f => f.id === activeFolder.id) ?? updatedFolder;
+      onCaseFolderLoaded?.(savedFolder);
+      setVarPopoverOpen(false);
+      const label = newVarLabel.trim();
+      setNewVarLabel('');
+      setNewVarValue('');
+      setNewVarKind('text');
+      insertToken(`{{var.${key}}}`, label);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'เพิ่มตัวแปรไม่สำเร็จ');
+    } finally {
+      setSavingVar(false);
     }
   }
 
@@ -858,9 +971,10 @@ export function CoreDocumentCasePanel({
         </div>
       )}
 
-      {/* Case Context Toolbar: Insert Shared Variables & Live @ref Citations */}
+      {/* Case Context Toolbar: One-Click Variable & Live @ref Citation Inserter */}
       {activeFolder && (
         <div
+          ref={tokenBarRef}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -869,61 +983,487 @@ export function CoreDocumentCasePanel({
             paddingTop: 6,
             borderTop: '1px dashed #93c5fd',
             fontSize: '0.8rem',
+            position: 'relative',
           }}
         >
-          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, margin: 0}}>
-            <Sparkles size={13} style={{color: '#2563eb'}} />
-            <select
-              aria-label="แทรกตัวแปรแฟ้ม"
-              value=""
-              onChange={e => {
-                if (e.target.value) insertToken(`{{var.${e.target.value}}}`);
+          {/* Variable Inserter Popover */}
+          <div style={{position: 'relative'}}>
+            <button
+              type="button"
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => {
+                const nextOpen = !varPopoverOpen;
+                setVarPopoverOpen(nextOpen);
+                setRefPopoverOpen(false);
+                if (nextOpen && lastSelectionRef.current?.text.trim()) {
+                  setNewVarValue(lastSelectionRef.current.text.trim());
+                }
               }}
               style={{
-                padding: '4px 8px',
-                borderRadius: 6,
-                border: '1px solid #93c5fd',
-                background: '#fff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '5px 10px',
+                borderRadius: 7,
+                border: `1px solid ${varPopoverOpen ? '#2563eb' : '#93c5fd'}`,
+                background: varPopoverOpen ? '#dbeafe' : '#ffffff',
+                color: '#1e3a8a',
                 fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
-              <option value="">+ แทรกตัวแปรแฟ้ม ({activeFolder.variables.length})</option>
-              {activeFolder.variables.map(v => (
-                <option key={v.key} value={v.key}>
-                  {v.label} ({`{{var.${v.key}}}`}) {v.value ? `= ${v.value}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+              <Variable size={14} strokeWidth={1.75} />
+              <span>แทรกตัวแปรแฟ้ม ({activeFolder.variables.length})</span>
+              <ChevronDown size={13} strokeWidth={1.75} />
+            </button>
 
-          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, margin: 0}}>
-            <Link2 size={13} style={{color: '#7c3aed'}} />
-            <select
-              aria-label="อ้างอิงเอกสารในแฟ้ม"
-              value=""
-              onChange={e => {
-                if (e.target.value) insertToken(e.target.value);
-              }}
-              style={{
-                padding: '4px 8px',
-                borderRadius: 6,
-                border: '1px solid #c4b5fd',
-                background: '#fff',
-                fontSize: '0.8rem',
-              }}
-            >
-              <option value="">
-                @ อ้างอิงเอกสารในแฟ้ม ({siblingDocs.filter(s => s.doc.id !== savedId).length})
-              </option>
-              {siblingDocs
-                .filter(s => s.doc.id !== savedId)
-                .map(({doc}) => (
-                  <option key={doc.id} value={`{{ref:${doc.id}:full}}`}>
-                    อ้างเต็ม: {doc.subject || template(doc.type).name} ({doc.number || 'รอเลข'})
-                  </option>
-                ))}
-            </select>
-          </label>
+            {varPopoverOpen && (
+              <div
+                role="dialog"
+                aria-label="แทรกตัวแปรแฟ้ม"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 4px)',
+                  left: 0,
+                  width: 'min(92vw, 370px)',
+                  zIndex: 85,
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: 10,
+                  boxShadow: '0 14px 36px rgba(15, 23, 42, 0.16)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    padding: '8px 10px',
+                    background: '#f2f4f7',
+                    borderBottom: '1px solid #e2e8f0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <strong style={{fontSize: '0.8rem', color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: 5}}>
+                    <Sparkles size={13} strokeWidth={1.75} color="#2563eb" />
+                    คลิกเพื่อแทรกที่ตำแหน่งเคอร์เซอร์
+                  </strong>
+                  <button
+                    type="button"
+                    aria-label="ปิดหน้าต่างตัวแปร"
+                    onClick={() => setVarPopoverOpen(false)}
+                    style={{border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', padding: 2}}
+                  >
+                    <X size={14} strokeWidth={1.75} />
+                  </button>
+                </div>
+
+                <div style={{maxHeight: 210, overflowY: 'auto', padding: 6, display: 'flex', flexDirection: 'column', gap: 4}}>
+                  {activeFolder.variables.length === 0 ? (
+                    <div style={{padding: '10px 8px', fontSize: '0.78rem', color: '#64748b', textAlign: 'center'}}>
+                      ยังไม่มีตัวแปรในแฟ้มนี้ เพิ่มได้ทันทีด้านล่าง
+                    </div>
+                  ) : (
+                    activeFolder.variables.map(v => (
+                      <button
+                        key={v.key}
+                        type="button"
+                        onMouseDown={e => e.preventDefault()}
+                        onClick={() => {
+                          insertToken(`{{var.${v.key}}}`, v.label);
+                          setVarPopoverOpen(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '6px 8px',
+                          borderRadius: 7,
+                          border: '1px solid #e2e8f0',
+                          background: '#f8fafc',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <div style={{minWidth: 0, flex: 1}}>
+                          <div style={{fontSize: '0.8rem', fontWeight: 600, color: '#0f172a'}}>
+                            {v.label}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '0.74rem',
+                              color: v.value ? '#334155' : '#b45309',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {v.value || 'ยังไม่กรอกค่า'}
+                          </div>
+                        </div>
+                        <code
+                          style={{
+                            fontSize: '0.7rem',
+                            color: '#1d4ed8',
+                            background: '#eff6ff',
+                            padding: '2px 6px',
+                            borderRadius: 5,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {`{{var.${v.key}}}`}
+                        </code>
+                      </button>
+                    ))
+                  )}
+                </div>
+
+                {/* Inline Quick-Create Variable */}
+                <div
+                  style={{
+                    padding: 8,
+                    borderTop: '1px solid #e2e8f0',
+                    background: '#f2f4f7',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{fontSize: '0.76rem', fontWeight: 600, color: '#334155'}}>
+                    สร้างตัวแปรใหม่แล้วแทรกทันที
+                  </div>
+                  <div style={{display: 'flex', gap: 5}}>
+                    <input
+                      type="text"
+                      aria-label="ชื่อตัวแปรใหม่"
+                      value={newVarLabel}
+                      onChange={e => setNewVarLabel(e.target.value)}
+                      placeholder="ชื่อตัวแปร เช่น สถานที่จัดงาน"
+                      style={{
+                        flex: 1,
+                        padding: '5px 8px',
+                        borderRadius: 6,
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        fontSize: '0.78rem',
+                      }}
+                    />
+                    <select
+                      aria-label="ชนิดตัวแปรใหม่"
+                      value={newVarKind}
+                      onChange={e => setNewVarKind(e.target.value as CaseVariableKind)}
+                      style={{
+                        padding: '5px 6px',
+                        borderRadius: 6,
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        fontSize: '0.76rem',
+                      }}
+                    >
+                      <option value="text">ข้อความ</option>
+                      <option value="money">จำนวนเงิน</option>
+                      <option value="date">วันที่</option>
+                      <option value="number">ตัวเลข</option>
+                    </select>
+                  </div>
+                  <div style={{display: 'flex', gap: 5}}>
+                    <input
+                      type={newVarKind === 'date' ? 'date' : 'text'}
+                      aria-label="ค่าของตัวแปรใหม่"
+                      value={newVarValue}
+                      onChange={e => setNewVarValue(e.target.value)}
+                      placeholder="ค่าเริ่มต้นของแฟ้มนี้ (เว้นว่างได้)"
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleQuickAddVariable();
+                        }
+                      }}
+                      style={{
+                        flex: 1,
+                        padding: '5px 8px',
+                        borderRadius: 6,
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        fontSize: '0.78rem',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={savingVar || !newVarLabel.trim()}
+                      onClick={() => void handleQuickAddVariable()}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '5px 10px',
+                        borderRadius: 6,
+                        border: 'none',
+                        background: '#05386B',
+                        color: '#ffffff',
+                        fontSize: '0.76rem',
+                        fontWeight: 600,
+                        cursor: savingVar || !newVarLabel.trim() ? 'not-allowed' : 'pointer',
+                        opacity: savingVar || !newVarLabel.trim() ? 0.5 : 1,
+                      }}
+                    >
+                      <Plus size={13} strokeWidth={2} />
+                      {savingVar ? 'บันทึก…' : 'เพิ่มและแทรก'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Cross-Document Reference Inserter Popover */}
+          <div style={{position: 'relative'}}>
+            {(() => {
+              const otherDocs = siblingDocs.filter(s => s.doc.id !== savedId);
+              const externalSlots = activeFolder.items.filter(i => i.kind === 'EXTERNAL_FILE_SLOT');
+              const totalRefTargets = otherDocs.length + externalSlots.length;
+              return (
+                <>
+                  <button
+                    type="button"
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => {
+                      setRefPopoverOpen(prev => !prev);
+                      setVarPopoverOpen(false);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      padding: '5px 10px',
+                      borderRadius: 7,
+                      border: `1px solid ${refPopoverOpen ? '#7c3aed' : '#c4b5fd'}`,
+                      background: refPopoverOpen ? '#ede9fe' : '#ffffff',
+                      color: '#5b21b6',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    <Link2 size={14} strokeWidth={1.75} />
+                    <span>อ้างถึงฉบับอื่นในแฟ้ม ({totalRefTargets})</span>
+                    <ChevronDown size={13} strokeWidth={1.75} />
+                  </button>
+
+                  {refPopoverOpen && (
+                    <div
+                      role="dialog"
+                      aria-label="อ้างถึงเอกสารฉบับอื่นในแฟ้ม"
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 4px)',
+                        left: 0,
+                        width: 'min(94vw, 440px)',
+                        zIndex: 85,
+                        background: '#ffffff',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: 10,
+                        boxShadow: '0 14px 36px rgba(15, 23, 42, 0.16)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          padding: '8px 10px',
+                          background: '#f2f4f7',
+                          borderBottom: '1px solid #e2e8f0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <strong style={{fontSize: '0.8rem', color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: 5}}>
+                          <Link2 size={13} strokeWidth={1.75} color="#7c3aed" />
+                          อ้างถึงเลขหนังสืออัตโนมัติ (อัปเดตตามฉบับจริง)
+                        </strong>
+                        <button
+                          type="button"
+                          aria-label="ปิดหน้าต่างอ้างอิง"
+                          onClick={() => setRefPopoverOpen(false)}
+                          style={{border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', padding: 2}}
+                        >
+                          <X size={14} strokeWidth={1.75} />
+                        </button>
+                      </div>
+
+                      <div style={{maxHeight: 280, overflowY: 'auto', padding: 6, display: 'flex', flexDirection: 'column', gap: 5}}>
+                        {totalRefTargets === 0 ? (
+                          <div style={{padding: '12px 8px', fontSize: '0.78rem', color: '#64748b', textAlign: 'center'}}>
+                            ยังไม่มีเอกสารฉบับอื่นในแฟ้มนี้
+                          </div>
+                        ) : (
+                          <>
+                            {otherDocs.map(({doc}) => (
+                              <div
+                                key={doc.id}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: 8,
+                                  padding: '7px 8px',
+                                  borderRadius: 7,
+                                  border: '1px solid #e2e8f0',
+                                  background: '#f8fafc',
+                                }}
+                              >
+                                <div style={{minWidth: 0, flex: 1}}>
+                                  <div
+                                    style={{
+                                      fontSize: '0.8rem',
+                                      fontWeight: 600,
+                                      color: '#0f172a',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {doc.subject || template(doc.type).name}
+                                  </div>
+                                  <div style={{fontSize: '0.72rem', color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                                    {template(doc.type).name} · เลขที่ {doc.number || 'รอออกเลข'}
+                                    {doc.date ? ` · ${doc.date}` : ''}
+                                  </div>
+                                </div>
+                                <div style={{display: 'flex', gap: 4, flexShrink: 0}}>
+                                  <button
+                                    type="button"
+                                    onMouseDown={e => e.preventDefault()}
+                                    onClick={() => {
+                                      insertToken(`{{ref:${doc.id}:full}}`, `อ้างเต็ม (${doc.subject || template(doc.type).name})`);
+                                      setRefPopoverOpen(false);
+                                    }}
+                                    style={{
+                                      padding: '4px 8px',
+                                      borderRadius: 6,
+                                      border: '1px solid #c4b5fd',
+                                      background: '#f5f3ff',
+                                      color: '#5b21b6',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    อ้างเต็ม
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onMouseDown={e => e.preventDefault()}
+                                    onClick={() => {
+                                      insertToken(`{{ref:${doc.id}:short}}`, `เลขที่ (${doc.number || 'รอออกเลข'})`);
+                                      setRefPopoverOpen(false);
+                                    }}
+                                    style={{
+                                      padding: '4px 8px',
+                                      borderRadius: 6,
+                                      border: '1px solid #cbd5e1',
+                                      background: '#ffffff',
+                                      color: '#334155',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    เฉพาะเลขที่
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+
+                            {externalSlots.map(slot => (
+                              <div
+                                key={slot.id}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: 8,
+                                  padding: '7px 8px',
+                                  borderRadius: 7,
+                                  border: '1px solid #e2e8f0',
+                                  background: '#f8fafc',
+                                }}
+                              >
+                                <div style={{minWidth: 0, flex: 1}}>
+                                  <div
+                                    style={{
+                                      fontSize: '0.8rem',
+                                      fontWeight: 600,
+                                      color: '#0f172a',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {slot.title}
+                                  </div>
+                                  <div style={{fontSize: '0.72rem', color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                                    เอกสารภายนอก · เลขที่ {slot.externalDocNo || 'รอระบุ'}
+                                  </div>
+                                </div>
+                                <div style={{display: 'flex', gap: 4, flexShrink: 0}}>
+                                  <button
+                                    type="button"
+                                    onMouseDown={e => e.preventDefault()}
+                                    onClick={() => {
+                                      insertToken(`{{ref:${slot.id}:full}}`, `อ้างเต็ม (${slot.title})`);
+                                      setRefPopoverOpen(false);
+                                    }}
+                                    style={{
+                                      padding: '4px 8px',
+                                      borderRadius: 6,
+                                      border: '1px solid #c4b5fd',
+                                      background: '#f5f3ff',
+                                      color: '#5b21b6',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    อ้างเต็ม
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onMouseDown={e => e.preventDefault()}
+                                    onClick={() => {
+                                      insertToken(`{{ref:${slot.id}:short}}`, `เลขที่ (${slot.title})`);
+                                      setRefPopoverOpen(false);
+                                    }}
+                                    style={{
+                                      padding: '4px 8px',
+                                      borderRadius: 6,
+                                      border: '1px solid #cbd5e1',
+                                      background: '#ffffff',
+                                      color: '#334155',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    เฉพาะเลขที่
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
 
           {activeFolder.stages.length > 1 && (
             <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, margin: 0}}>
@@ -956,6 +1496,26 @@ export function CoreDocumentCasePanel({
                   ))}
               </select>
             </label>
+          )}
+
+          {insertNotice && (
+            <span
+              role="status"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '3px 8px',
+                borderRadius: 999,
+                background: '#dcfce7',
+                color: '#166534',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+              }}
+            >
+              <Check size={12} strokeWidth={2.2} />
+              {insertNotice}
+            </span>
           )}
         </div>
       )}

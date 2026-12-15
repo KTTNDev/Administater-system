@@ -40,6 +40,57 @@ const memoNumber = (prefix: string, runningNo: string) =>
 const memoNumberRef = (prefix: string, runningNo: string) =>
   runningNo ? toThaiDigits(`${prefix}/${runningNo}`) : `${toThaiDigits(prefix)}/........`;
 
+const fmtMoneyCompact = (n: number) =>
+  toThaiDigits(
+    Number.isInteger(n)
+      ? n.toLocaleString('en-US')
+      : n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}),
+  );
+
+const fmtMoneyDash = (n: number) =>
+  Number.isInteger(n) ? `${toThaiDigits(n.toLocaleString('en-US'))}.-` : fmtMoney(n);
+
+function buildW804SummaryTable(input: CircularCaseInput, grandTotal: number): string {
+  const header: CustomTableCell[] = [
+    {text: 'ที่', align: 'center', bold: true},
+    {text: 'รายการ', align: 'center', bold: true},
+    {text: 'จำนวน', align: 'center', bold: true},
+    {text: 'หน่วย', align: 'center', bold: true},
+    {text: 'ราคากลาง', align: 'center', bold: true},
+    {text: 'จำนวนเงิน\nรวมเป็น(บาท)', align: 'center', bold: true},
+  ];
+  const rows: CustomTableCell[][] = input.items.map((item, idx) => {
+    const lineTotal = Math.round(item.quantity * item.unitPrice * 100) / 100;
+    const desc = item.description.replace(/\r?\n/g, ' ').trim();
+    return [
+      {text: toThaiDigits(idx + 1), align: 'center'},
+      {text: toThaiDigits(desc), align: 'left'},
+      {text: fmtQty(item.quantity), align: 'center'},
+      {text: toThaiDigits(item.unit), align: 'center'},
+      {text: fmtMoneyCompact(item.unitPrice), align: 'center'},
+      {text: fmtMoneyDash(lineTotal), align: 'center'},
+    ];
+  });
+  rows.push([
+    {text: `รวม (${toThaiBahtText(grandTotal)})`, align: 'center', bold: true, colSpan: 5},
+    {text: '', hidden: true},
+    {text: '', hidden: true},
+    {text: '', hidden: true},
+    {text: '', hidden: true},
+    {text: fmtMoney(grandTotal), align: 'center', bold: true},
+  ]);
+  return serializeCustomTableToken({
+    widthPct: 100,
+    align: 'center',
+    fontPt: 15,
+    compact: true,
+    bordered: true,
+    headerRow: true,
+    colWidths: [7, 37, 11, 13, 14, 18],
+    rows: [header, ...rows],
+  });
+}
+
 function buildItemsCustomTable(input: CircularCaseInput, grandTotal: number): string {
   const header: CustomTableCell[] = [
     {text: 'ลำดับ', align: 'center', bold: true},
@@ -280,29 +331,54 @@ export function mapCircularCaseToCoreDrafts(
         }),
       });
     } else if (docId === 'C804-2') {
-      const maxReportIso = input.dates.executionDate ? addWorkingDays(input.dates.executionDate, 5) : '';
-      const subject = `รายงานสรุปผลการจัดซื้อ${input.title} ตามแนวทางปฏิบัติหนังสือ ว 804`;
+      const isLoan = input.paymentMode === 'ADVANCE_LOAN';
+      const w804SummaryTable = buildW804SummaryTable(input, amounts.grandTotal);
+      const subject = isLoan
+        ? `รายงานสรุปผลการ${actionVerb} และส่งใช้เงินยืม`
+        : `รายงานสรุปผลการ${actionVerb}`;
+      const requestActionLabel =
+        input.actionKind === 'HIRE'
+          ? 'รายงานขอจ้าง'
+          : input.actionKind === 'RENT'
+            ? 'รายงานขอเช่า'
+            : 'รายงานขอซื้อ';
+      const purposeClause = input.purposeText.trim()
+        ? input.purposeText.trim().startsWith('เพื่อ')
+          ? input.purposeText.trim()
+          : `เพื่อดำเนิน${input.purposeText.trim()}`
+        : `เพื่อดำเนินการ${actionVerb}${input.title}`;
       mapped.push({
         docId,
         stage: 'AFTER',
-        title: 'รายงานสรุปผลการจัดซื้อ ภายใน 5 วันทำการ (ว 804)',
+        title: isLoan
+          ? 'รายงานสรุปผลการจัดซื้อ และส่งใช้เงินยืม (ว 804)'
+          : 'รายงานสรุปผลการจัดซื้อ ภายใน 5 วันทำการ (ว 804)',
         draft: makeInternalMemo(input, agency, {
           docId,
           subject,
           runningNo: input.dates.afterReportNo,
           date: input.dates.afterReportDate,
-          background: `ตามบันทึกข้อความที่ ${memoNumberRef(agency.codes.internalMemoPrefix, input.dates.beforeApprovalNo)} ลงวันที่ ${safeDateThai(input.dates.beforeApprovalDate)} ได้อนุมัติจัดซื้อ${input.title} และมอบหมายให้ข้าพเจ้าดำเนินการจัดซื้อตาม${def.officialRef} นั้น`,
+          background: toThaiDigits(
+            `ตามที่ได้รับมอบหมายให้ข้าพเจ้า ${assignedName} ตำแหน่ง ${assignedPos} ตามบันทึกข้อความ${agency.divisionName} ${agency.municipalityName} ที่ ${memoNumberRef(agency.codes.internalMemoPrefix, input.dates.beforeApprovalNo)} ลงวันที่ ${safeDateThai(input.dates.beforeApprovalDate)} เรื่อง ${requestActionLabel}${input.title} ตามนัยหนังสือ ที่ กค (กวจ) 0405.2/ว 804 เป็นผู้รับผิดชอบเพื่อไปดำเนินการในการ${actionVerb}พัสดุวงเงินไม่เกิน 50,000 บาท ตามหนังสือคณะกรรมการวินิจฉัยปัญหาการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ ด่วนที่สุด ที่ กค (กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน พ.ศ. 2568 ${purposeClause} ประจำปีงบประมาณ ${input.budgetLine.fiscalYearBE} ค่า${actionVerb}${input.title} จำนวน ${input.items.length} รายการ เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) นั้น`,
+          ),
           facts: [
-            toThaiDigits(`ข้าพเจ้าได้ดำเนินการจัดซื้อพัสดุดังกล่าวเมื่อวันที่ ${safeDateThai(input.dates.executionDate)} จาก ${vendorName}${input.vendor.address ? ` ที่อยู่ ${input.vendor.address}` : ''}${input.vendor.taxId ? ` เลขประจำตัวผู้เสียภาษี ${toThaiDigits(input.vendor.taxId)}` : ''} ซึ่งเป็นผู้ประกอบการที่มีอาชีพขายพัสดุและประกาศราคาสาธารณะในราคาที่เหมาะสม โดยมีรายการดังนี้`),
-            tableToken,
-            toThaiDigits(`ข้าพเจ้าได้ตรวจรับพัสดุไว้ครบถ้วนถูกต้องแล้ว และได้บันทึกข้อความ "ได้รับมอบพัสดุไว้ครบถ้วนถูกต้องแล้ว" พร้อมลงลายมือชื่อกำกับไว้ใน${receiptRef} เรียบร้อยแล้ว`),
+            `บัดนี้ ข้าพเจ้าได้ดำเนินการ${actionVerb}พัสดุเสร็จสิ้นแล้ว จึงขอรายงานสรุปผลการ${actionVerb}ในครั้งนี้ ดังรายละเอียดดังต่อไปนี้`,
+            w804SummaryTable,
           ].join('\n\n'),
-          consideration: `จึงขอรายงานสรุปผลการจัดซื้อต่อหัวหน้าหน่วยงานของรัฐภายใน 5 วันทำการนับถัดจากวันที่ดำเนินการจัดซื้อ${maxReportIso ? ` (ครบกำหนด 5 วันทำการวันที่ ${formatThaiDate(maxReportIso)})` : ''} เพื่อดำเนินการเบิกจ่ายเงิน/ส่งใช้เงินยืม พร้อมรวบรวมประกาศผลผู้ชนะรายไตรมาสในระบบ e-GP ต่อไป`,
-          proposal: 'จึงเรียนมาเพื่อโปรดทราบและพิจารณาเห็นชอบ',
+          legalBasis: toThaiDigits(
+            `หนังสือคณะกรรมการวินิจฉัยปัญหาการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ ด่วนที่สุด ที่ กค (กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน พ.ศ. 2568 เรื่อง แนวทางปฏิบัติสำหรับหลักการ${actionVerb}วงเงินไม่เกิน 50,000 บาท`,
+          ),
+          consideration: [
+            'จึงเรียนมาเพื่อโปรดพิจารณา',
+            `๑. รับทราบรายงานสรุปผลการ${actionVerb}`,
+            isLoan
+              ? `๒. อนุมัติส่งใช้เงินยืมในการ${actionVerb}ครั้งนี้`
+              : `๒. อนุมัติเบิกจ่ายเงินในการ${actionVerb}ครั้งนี้`,
+          ].join('\n'),
+          proposal: '',
           signerName: assignedName,
           signerPosition: assignedPos,
-          opinions: buildReviewOpinions(input, 'ทราบ / เห็นชอบ'),
-          attachments: `1. ${receiptRef} (พร้อมข้อความและลายมือชื่อตรวจรับพัสดุ) จำนวน 1 ฉบับ`,
+          opinions: [],
         }),
       });
     } else if (docId === 'C804-3') {

@@ -23,12 +23,15 @@ import {
   Pencil,
   RefreshCw,
   Save,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Upload,
   X,
 } from 'lucide-react';
 import {CaseAiAuditModal} from './modals/CaseAiAuditModal';
+import {ConsistencyAuditModal} from './modals/ConsistencyAuditModal';
+import {auditCaseConsistency} from '@/lib/cases/consistency';
 import {CORE_DRAFT_SAVED} from '@/lib/core-draft-events';
 import {useGlobalSyncStatus} from '@/lib/sync-status-store';
 import {useSaveShortcut} from '@/lib/save-shortcut';
@@ -63,6 +66,10 @@ import {RoadmapSidebar} from './roadmap/RoadmapSidebar';
 import {LinkModuleModal} from './editor/LinkModuleModal';
 import {ExportCaseModal} from './modals/ExportCaseModal';
 import {CloneExistingDocModal} from './modals/CloneExistingDocModal';
+import {
+  SaveBlueprintTemplatizerModal,
+  type SaveBlueprintWithRulesInput,
+} from './modals/SaveBlueprintTemplatizerModal';
 
 const PdfPreview = dynamic(
   () => import('@/components/pdf-preview').then(m => m.PdfPreview),
@@ -106,7 +113,10 @@ interface Props {
     stageId: string,
     documentId: string,
   ) => Promise<{itemId?: string; document?: SavedDraft}>;
-  onSaveBlueprint: (folderId: string, name: string) => Promise<void>;
+  onSaveBlueprint: (
+    folderId: string,
+    input: string | SaveBlueprintWithRulesInput,
+  ) => Promise<void>;
   onSafeClone: (folderId: string) => Promise<void>;
   onImportedFolder: (newFolderId: string) => Promise<void>;
   onOpenDocument?: (draft: SavedDraft) => boolean | void;
@@ -158,6 +168,7 @@ export function CaseFolderWorkspace({
   const [previewPages, setPreviewPages] = useState<number>(0);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewZoom, setPreviewZoom] = useState(80);
+  const [saveBlueprintOpen, setSaveBlueprintOpen] = useState(false);
   const [highlightBlanks, setHighlightBlanks] = useState(true);
   const [showHintsPanel, setShowHintsPanel] = useState(false);
   const [showVarsBar, setShowVarsBar] = useState(false);
@@ -170,6 +181,7 @@ export function CaseFolderWorkspace({
   const [titleDraft, setTitleDraft] = useState(initialFolder.title);
   const [exportOpen, setExportOpen] = useState(false);
   const [aiAuditOpen, setAiAuditOpen] = useState(false);
+  const [consistencyOpen, setConsistencyOpen] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -271,6 +283,10 @@ export function CaseFolderWorkspace({
     [folder, draftsById, linkedSummaries],
   );
   const validationIssues = serverIssues ?? localIssues;
+  const consistencyReport = useMemo(
+    () => auditCaseConsistency(folder, draftsById),
+    [folder, draftsById],
+  );
 
   // Core A4 Preview (debounced 200ms) — renders directly through Core `documentHtml`
   useEffect(() => {
@@ -562,8 +578,7 @@ export function CaseFolderWorkspace({
     setError('');
     try {
       await ensureSaved();
-      await onSaveBlueprint(folder.id, `${folder.title} (แม่แบบ)`);
-      setNotice('บันทึกแฟ้มงานนี้เป็นแม่แบบ (Blueprint) เรียบร้อยแล้ว');
+      setSaveBlueprintOpen(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'บันทึกแม่แบบไม่สำเร็จ');
     }
@@ -838,6 +853,34 @@ export function CaseFolderWorkspace({
           >
             <Copy size={13} />
             คัดลอก
+          </button>
+
+          <button
+            type="button"
+            className="cf-btn cf-btn-xs"
+            disabled={isBusy}
+            onClick={() => setConsistencyOpen(true)}
+            title="ตรวจความสอดคล้องทั้งแฟ้มทันที (ตัวแปร เลขอ้างอิง ปี พ.ศ. วันที่ ยอดเงิน)"
+            style={{
+              borderColor:
+                consistencyReport.errorCount > 0
+                  ? '#dc2626'
+                  : consistencyReport.warningCount > 0
+                    ? '#d97706'
+                    : '#15803d',
+              color:
+                consistencyReport.errorCount > 0
+                  ? '#b91c1c'
+                  : consistencyReport.warningCount > 0
+                    ? '#b45309'
+                    : '#15803d',
+              fontWeight: 700,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            <ShieldCheck size={13} strokeWidth={1.75} />
+            ตรวจความสอดคล้อง
+            {consistencyReport.issues.length > 0 ? ` (${consistencyReport.issues.length})` : ''}
           </button>
 
           <button
@@ -1569,6 +1612,39 @@ export function CaseFolderWorkspace({
                 }
               : undefined
           }
+        />
+      )}
+
+      {consistencyOpen && (
+        <ConsistencyAuditModal
+          folderTitle={folder.title}
+          report={consistencyReport}
+          onJumpToItem={itemId => setSelectedItemId(itemId)}
+          onOpenVariables={() => setShowVarsBar(true)}
+          onOpenCoreDocument={
+            onOpenDocument
+              ? docId => {
+                  const found = draftsById.get(docId);
+                  if (found) onOpenDocument(found);
+                }
+              : undefined
+          }
+          onClose={() => setConsistencyOpen(false)}
+        />
+      )}
+
+      {saveBlueprintOpen && (
+        <SaveBlueprintTemplatizerModal
+          folder={folder}
+          draftsById={draftsById}
+          busy={isBusy}
+          onSave={async input => {
+            await onSaveBlueprint(folder.id, input);
+            setNotice(
+              `บันทึกแม่แบบ “${input.name}” เรียบร้อยแล้ว (${input.rules.filter(r => r.enabled).length} ตัวแปรเชื่อมโยง)`,
+            );
+          }}
+          onClose={() => setSaveBlueprintOpen(false)}
         />
       )}
     </div>
