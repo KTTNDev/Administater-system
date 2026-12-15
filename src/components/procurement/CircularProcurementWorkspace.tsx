@@ -34,6 +34,15 @@ import {
   serializeCustomTableToken,
   type CustomTable,
 } from '@/lib/custom-table';
+import {BudgetTaxonomyField} from '@/components/budget-taxonomy-field';
+import {
+  categoryOptionGroups,
+  planOptionGroups,
+  shouldResetTypeForCategory,
+  shouldResetWorkForPlan,
+  typeOptionGroups,
+  workOptionGroups,
+} from '@/lib/budget-taxonomy';
 import type {SavedDraft} from '@/lib/document';
 import {documentHtml, type DocumentAssets} from '@/lib/render-document';
 import {useSaveShortcut} from '@/lib/save-shortcut';
@@ -115,8 +124,8 @@ function createNewCircularRecord(master: WorkspaceMaster, type: CircularType): S
     fiscalYearBE: new Date().getFullYear() + 543,
     planName: 'แผนงานสังคมสงเคราะห์',
     workName: 'งานสวัสดิการสังคมและสังคมสงเคราะห์',
-    categoryGroup: 'งบดำเนินงาน',
-    categoryType: 'ค่าวัสดุสำนักงาน',
+    categoryGroup: 'ค่าวัสดุ',
+    categoryType: 'วัสดุสำนักงาน',
     allocatedAmount: 100000,
     transferInAmount: 0,
     transferOutAmount: 0,
@@ -1185,40 +1194,153 @@ export function CircularProcurementWorkspace({
                 </>
               )}
 
-              <div style={{display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 10}}>
-                <label className="pw-field">
-                  <span>รายการงบประมาณที่ใช้เบิกจ่าย</span>
-                  <select
-                    value={c.budgetLine.id}
-                    onChange={e => {
-                      const found = master.budgetLines.find(b => b.id === e.target.value);
-                      if (found) updateCase(d => { d.budgetLine = structuredClone(found); });
-                    }}
-                  >
-                    {!master.budgetLines.some(b => b.id === c.budgetLine.id) && (
-                      <option value={c.budgetLine.id}>
-                        {c.budgetLine.categoryType} ({c.budgetLine.fiscalYearBE})
-                      </option>
-                    )}
-                    {master.budgetLines.map(b => (
-                      <option key={b.id} value={b.id}>
-                        {b.categoryType} · งบ {(b.allocatedAmount + b.transferInAmount - b.transferOutAmount).toLocaleString('en-US')} บาท (ปี {b.fiscalYearBE})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 8,
+                  border: '1px solid var(--border, #D0D7DE)',
+                  background: 'var(--surface, #F2F4F7)',
+                  display: 'grid',
+                  gap: 10,
+                }}
+              >
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8}}>
+                  <strong style={{fontSize: 13}}>งบประมาณที่ใช้เบิกจ่าย (ชุดข้อความมาตรฐาน อปท.)</strong>
+                  {master.budgetLines.length > 0 && (
+                    <select
+                      aria-label="เลือกจากคลังงบประมาณที่บันทึกไว้"
+                      value={master.budgetLines.some(b => b.id === c.budgetLine.id) ? c.budgetLine.id : ''}
+                      onChange={e => {
+                        const found = master.budgetLines.find(b => b.id === e.target.value);
+                        if (found) updateCase(d => { d.budgetLine = structuredClone(found); });
+                      }}
+                      style={{maxWidth: 280, fontSize: 12}}
+                    >
+                      <option value="">เลือกจากคลังงบประมาณที่บันทึกไว้…</option>
+                      {master.budgetLines.map(b => (
+                        <option key={b.id} value={b.id}>
+                          {b.categoryType} · {(b.allocatedAmount + b.transferInAmount - b.transferOutAmount).toLocaleString('en-US')} บาท (ปี {b.fiscalYearBE})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
 
-                <label className="pw-field">
-                  <span>เบิกจ่ายแล้วก่อนรายการนี้ (บาท)</span>
-                  <input
-                    id="circ-budgetSpentBefore"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={c.budgetSpentBefore}
-                    onChange={e => updateCase(d => { d.budgetSpentBefore = Math.max(0, Number(e.target.value) || 0); })}
+                <div style={{display: 'grid', gridTemplateColumns: '120px 1fr 1fr', gap: 8}}>
+                  <label className="pw-field">
+                    <span>ปีงบประมาณ พ.ศ.</span>
+                    <input
+                      type="number"
+                      min={2560}
+                      max={2650}
+                      value={c.budgetLine.fiscalYearBE}
+                      onChange={e => updateCase(d => { d.budgetLine.fiscalYearBE = Number(e.target.value) || 2570; })}
+                    />
+                  </label>
+                  <BudgetTaxonomyField
+                    className="pw-field"
+                    id="circ-budgetLine.planName"
+                    name="budgetLine.planName"
+                    label="แผนงาน"
+                    value={c.budgetLine.planName}
+                    placeholder="เลือกหรือพิมพ์แผนงาน"
+                    groups={planOptionGroups()}
+                    onChange={v => updateCase(d => { d.budgetLine.planName = v; })}
+                    onSelect={v =>
+                      updateCase(d => {
+                        d.budgetLine.planName = v;
+                        if (shouldResetWorkForPlan(v, d.budgetLine.workName)) {
+                          d.budgetLine.workName = '';
+                        }
+                      })
+                    }
                   />
-                </label>
+                  <BudgetTaxonomyField
+                    className="pw-field"
+                    id="circ-budgetLine.workName"
+                    name="budgetLine.workName"
+                    label="งาน"
+                    value={c.budgetLine.workName}
+                    placeholder="เลือกหรือพิมพ์งานตามแผนงาน"
+                    groups={workOptionGroups(c.budgetLine.planName)}
+                    onChange={v => updateCase(d => { d.budgetLine.workName = v; })}
+                  />
+                </div>
+
+                <div style={{display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 8}}>
+                  <BudgetTaxonomyField
+                    className="pw-field"
+                    id="circ-budgetLine.categoryGroup"
+                    name="budgetLine.categoryGroup"
+                    label="หมวดรายจ่าย"
+                    value={c.budgetLine.categoryGroup}
+                    placeholder="เลือกหมวดรายจ่าย (เช่น ค่าวัสดุ / ค่าใช้สอย / ค่าครุภัณฑ์)"
+                    groups={categoryOptionGroups()}
+                    onChange={v => updateCase(d => { d.budgetLine.categoryGroup = v; })}
+                    onSelect={v =>
+                      updateCase(d => {
+                        d.budgetLine.categoryGroup = v;
+                        if (shouldResetTypeForCategory(v, d.budgetLine.categoryType)) {
+                          d.budgetLine.categoryType = '';
+                        }
+                      })
+                    }
+                  />
+                  <BudgetTaxonomyField
+                    className="pw-field"
+                    id="circ-budgetLine.categoryType"
+                    name="budgetLine.categoryType"
+                    label="ประเภทรายจ่าย"
+                    value={c.budgetLine.categoryType}
+                    placeholder="เลือกประเภทรายจ่าย (เช่น วัสดุสำนักงาน / รายจ่ายเกี่ยวเนื่องฯ)"
+                    groups={typeOptionGroups(c.budgetLine.categoryGroup)}
+                    onChange={v => updateCase(d => { d.budgetLine.categoryType = v; })}
+                  />
+                </div>
+
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8}}>
+                  <label className="pw-field">
+                    <span>งบตั้งไว้ (บาท)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={c.budgetLine.allocatedAmount}
+                      onChange={e => updateCase(d => { d.budgetLine.allocatedAmount = Math.max(0, Number(e.target.value) || 0); })}
+                    />
+                  </label>
+                  <label className="pw-field">
+                    <span>โอนเพิ่ม (บาท)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={c.budgetLine.transferInAmount}
+                      onChange={e => updateCase(d => { d.budgetLine.transferInAmount = Math.max(0, Number(e.target.value) || 0); })}
+                    />
+                  </label>
+                  <label className="pw-field">
+                    <span>โอนลด (บาท)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={c.budgetLine.transferOutAmount}
+                      onChange={e => updateCase(d => { d.budgetLine.transferOutAmount = Math.max(0, Number(e.target.value) || 0); })}
+                    />
+                  </label>
+                  <label className="pw-field">
+                    <span>เบิกจ่ายแล้ว (บาท)</span>
+                    <input
+                      id="circ-budgetSpentBefore"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={c.budgetSpentBefore}
+                      onChange={e => updateCase(d => { d.budgetSpentBefore = Math.max(0, Number(e.target.value) || 0); })}
+                    />
+                  </label>
+                </div>
               </div>
 
               {amounts && (
