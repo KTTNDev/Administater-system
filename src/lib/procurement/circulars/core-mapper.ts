@@ -81,6 +81,43 @@ function buildItemsCustomTable(input: CircularCaseInput, grandTotal: number): st
   });
 }
 
+function buildBudgetLedgerCustomTable(
+  input: CircularCaseInput,
+  amounts: ReturnType<typeof computeCircularAmounts>,
+): string {
+  const optMoney = (n: number) => (n > 0 ? `${fmtMoney(n)} บาท` : '-');
+  const rows: CustomTableCell[][] = [
+    [
+      {text: 'ตั้งไว้', align: 'left', bold: true},
+      {text: `${fmtMoney(input.budgetLine.allocatedAmount)} บาท`, align: 'right'},
+      {text: 'โอนเพิ่ม', align: 'left', bold: true},
+      {text: optMoney(input.budgetLine.transferInAmount), align: 'right'},
+    ],
+    [
+      {text: 'โอนลด', align: 'left', bold: true},
+      {text: optMoney(input.budgetLine.transferOutAmount), align: 'right'},
+      {text: 'รวมเป็นเงิน', align: 'left', bold: true},
+      {text: `${fmtMoney(amounts.budgetAvailable)} บาท`, align: 'right', bold: true},
+    ],
+    [
+      {text: 'เบิกจ่ายแล้ว', align: 'left', bold: true},
+      {text: optMoney(input.budgetSpentBefore), align: 'right'},
+      {text: 'คงเหลือ', align: 'left', bold: true},
+      {text: `${fmtMoney(amounts.budgetRemainingBefore)} บาท`, align: 'right', bold: true},
+    ],
+  ];
+  return serializeCustomTableToken({
+    widthPct: 100,
+    align: 'center',
+    fontPt: 15,
+    compact: true,
+    bordered: true,
+    headerRow: false,
+    colWidths: [18, 32, 18, 32],
+    rows,
+  });
+}
+
 function buildReviewOpinions(input: CircularCaseInput, approvalPrompt = 'อนุมัติ / เห็นชอบ'): Draft['opinions'] {
   const {divisionDirector, municipalClerk, mayor} = input.signatories;
   return [
@@ -146,7 +183,7 @@ function makeInternalMemo(
     body: '',
     bodyMode: 'structured',
     sectionHeadings: true,
-    background: toThaiDigits(opts.background),
+    background: opts.background.includes('[[TABLE:') ? opts.background : toThaiDigits(opts.background),
     facts: opts.facts,
     legalBasis: opts.legalBasis ? toThaiDigits(opts.legalBasis) : '',
     consideration: opts.consideration ? toThaiDigits(opts.consideration) : '',
@@ -270,9 +307,11 @@ export function mapCircularCaseToCoreDrafts(
       });
     } else if (docId === 'C804-3') {
       const isLoan = input.paymentMode === 'ADVANCE_LOAN';
+      const director = input.signatories.divisionDirector;
+      const budgetLedgerTable = buildBudgetLedgerCustomTable(input, amounts);
       const subject = isLoan
-        ? `ขออนุมัติส่งหลักฐานล้างเงินยืมและเบิกจ่ายค่าจัดซื้อ${input.title} (ว 804)`
-        : `ขออนุมัติเบิกจ่ายเงินค่าจัดซื้อ${input.title} ตามแนวทางปฏิบัติหนังสือ ว 804`;
+        ? `ขออนุมัติส่งใช้คืนเงินยืมและเบิกจ่ายเงินค่าจัดซื้อ${input.title}`
+        : `ขออนุมัติเบิกจ่ายเงินค่าจัดซื้อ${input.title}`;
       mapped.push({
         docId,
         stage: 'AFTER',
@@ -282,16 +321,21 @@ export function mapCircularCaseToCoreDrafts(
           subject,
           runningNo: input.dates.disbursementNo,
           date: input.dates.disbursementDate,
-          background: `ตามที่ได้รับอนุมัติจัดซื้อ${input.title} ตามบันทึกข้อความที่ ${memoNumberRef(agency.codes.internalMemoPrefix, input.dates.beforeApprovalNo)} ลงวันที่ ${safeDateThai(input.dates.beforeApprovalDate)} และได้รายงานสรุปผลการจัดซื้อตามบันทึกข้อความที่ ${memoNumberRef(agency.codes.internalMemoPrefix, input.dates.afterReportNo)} ลงวันที่ ${safeDateThai(input.dates.afterReportDate)} ครบถ้วนถูกต้องแล้วนั้น`,
-          facts: [
-            tableToken,
-            toThaiDigits(`ขอเบิกจ่ายจาก ${budgetDesc} ยอดรวมทั้งสิ้น ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)})${input.vendor.isVatRegistered ? ` (รวมภาษีมูลค่าเพิ่ม 7% จำนวน ${fmtMoney(amounts.vatAmount)} บาท)` : ''} ${isLoan ? `เพื่อส่งใช้คืนเงินยืมทดรองราชการ${input.dates.loanContractNo ? ` ตามสัญญายืมเงินเลขที่ ${input.dates.loanContractNo}` : ''}` : `จ่ายให้แก่ ${vendorName}`}`),
+          background: [
+            toThaiDigits(
+              `ตามเทศบัญญัติงบประมาณรายจ่ายประจำปี พ.ศ. ${input.budgetLine.fiscalYearBE} ${agency.divisionName} ${input.budgetLine.planName} ${input.budgetLine.workName} ${input.budgetLine.categoryGroup} ประเภท${input.budgetLine.categoryType} ตั้งไว้ ${fmtMoney(amounts.budgetAvailable)} บาท (${toThaiBahtText(amounts.budgetAvailable)}) นั้น`,
+            ),
+            budgetLedgerTable,
           ].join('\n\n'),
-          consideration: `เห็นควรอนุมัติเบิกจ่ายเงินจำนวน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) และแจ้งกองคลังดำเนินการต่อไป ทั้งนี้ เจ้าหน้าที่พัสดุจะรวบรวมรายการนี้เพื่อประกาศผลผู้ชนะการจัดซื้อจัดจ้างรายไตรมาสในระบบ e-GP ตามหนังสือ ว 509 ต่อไป`,
-          proposal: 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติเบิกจ่ายตามเสนอ',
-          signerName: officer.fullName,
-          signerPosition: personPosition(officer),
-          opinions: buildReviewOpinions(input, 'อนุมัติเบิกจ่ายตามเสนอ'),
+          facts: toThaiDigits(
+            isLoan
+              ? `เห็นควรอนุมัติส่งใช้คืนเงินยืม${input.dates.loanContractNo ? ` ตามสัญญายืมเงินเลขที่ ${input.dates.loanContractNo}` : ''} และเบิกจ่ายค่าจัดซื้อ${input.title} จำนวน ${input.items.length} รายการ (ตามหนังสือ ว 804) ให้แก่ ${vendorName} เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) ตามระเบียบฯ ต่อไป`
+              : `เห็นควรเบิกจ่ายค่าจัดซื้อ${input.title} จำนวน ${input.items.length} รายการ (ตามหนังสือ ว 804) ให้แก่ ${vendorName} เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) ตามระเบียบฯ ต่อไป`,
+          ),
+          proposal: 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และโปรดลงนามในฎีกาที่แนบมาด้วยแล้ว',
+          signerName: director.fullName,
+          signerPosition: personPosition(director),
+          opinions: [],
           attachments: `1. บันทึกขออนุมัติจัดซื้อ (ว 804) จำนวน 1 ชุด\n2. รายงานสรุปผลการจัดซื้อ (ว 804) จำนวน 1 ชุด\n3. ${receiptRef} พร้อมข้อความตรวจรับ จำนวน 1 ฉบับ`,
         }),
       });

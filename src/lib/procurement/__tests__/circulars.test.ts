@@ -103,6 +103,14 @@ describe('Procurement Circulars (ว 804 & ว 119 Table 1 / Table 2)', () => {
     });
     const loanDrafts = mapCircularCaseToCoreDrafts(loanInput, defaultAgency);
     expect(loanDrafts.map(d => d.docId)).toEqual(['C804-1', 'C804-LOAN', 'C804-2', 'C804-3']);
+    const c804Disburse = loanDrafts.find(d => d.docId === 'C804-3')!.draft;
+    expect(c804Disburse.background).toContain('ตามเทศบัญญัติงบประมาณรายจ่ายประจำปี พ.ศ.');
+    expect(c804Disburse.background).toContain('[[TABLE:');
+    expect(c804Disburse.background).toContain('รวมเป็นเงิน');
+    expect(c804Disburse.facts).toContain('เห็นควรอนุมัติส่งใช้คืนเงินยืม');
+    expect(c804Disburse.proposal).toBe('จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และโปรดลงนามในฎีกาที่แนบมาด้วยแล้ว');
+    expect(c804Disburse.signer).toBe(loanInput.signatories.divisionDirector.fullName);
+    expect(c804Disburse.opinions).toEqual([]);
 
     // Blank running numbers must emit empty string `number` so Core writeDraftBatch never rejects duplicates
     const unnumberedInput = baseCircularInput({
