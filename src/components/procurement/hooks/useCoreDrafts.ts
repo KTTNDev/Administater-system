@@ -39,23 +39,44 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
   }
   async function saveSet(){await perform(async(id,version)=>{
     let rows=await api(id);const existing=rows.length>0;
+    const editedRows=rows.filter(r=>r.editedInCore);
+    const untouchedCount=rows.length-editedRows.length;
+    let skipEditedInCore=false;
     if(existing){
-      const ok=await appConfirm({
-        title:'ยืนยันการซิงก์เนื้อหาชุดร่างเอกสารใหม่',
-        description:'ระบบจะอัปเดตหัวหนังสือ เนื้อหา รายการสินค้า และชื่อผู้ลงนามในชุดร่างเอกสารจัดซื้อจัดจ้างจากข้อมูลกลางล่าสุดของโครงการนี้',
-        warnings:[
-          'ข้อความในหัวหนังสือหรือเนื้อหาที่คุณเคยแก้ไขเองใน Editor จะถูกเขียนทับด้วยข้อมูลกลางล่าสุด',
-          'ลายเซ็นอิเล็กทรอนิกส์ กล่องข้อความ (Text Box) รูปภาพ และไฟล์แนบเดิมจะยังคงอยู่ครบถ้วน',
-        ],
-        variant:'warning',
-        confirmLabel:'อัปเดตเนื้อหาชุดร่าง',
-        cancelLabel:'ยกเลิก',
-      });
-      if(!ok)return;
+      if(editedRows.length>0&&untouchedCount>0){
+        skipEditedInCore=true;
+        const ok=await appConfirm({
+          title:'อัปเดตเฉพาะฉบับที่ยังไม่ได้แก้ไขในหน้าเขียน',
+          description:`ตรวจพบ ${editedRows.length} ฉบับที่คุณแก้ไขไว้เองในหน้าเขียนหนังสือ ระบบจะข้ามฉบับเหล่านี้ให้อัตโนมัติเพื่อไม่ให้ข้อมูลที่แก้ไว้หาย และอัปเดตเฉพาะอีก ${untouchedCount} ฉบับที่เหลือ`,
+          warnings:[
+            `ฉบับที่ระบบจะเก็บไว้ไม่เขียนทับ (${editedRows.length} ฉบับ): ${editedRows.map(r=>r.draft?.subject?.slice(0,36)||r.doc_id).join(', ')}`,
+            'ลายเซ็นอิเล็กทรอนิกส์ กล่องข้อความ (Text Box) รูปภาพ และไฟล์แนบเดิมจะยังคงอยู่ครบถ้วน',
+          ],
+          variant:'warning',
+          confirmLabel:`อัปเดตเฉพาะ ${untouchedCount} ฉบับที่ยังไม่แก้เอง`,
+          cancelLabel:'ยกเลิก',
+        });
+        if(!ok)return;
+      }else{
+        const ok=await appConfirm({
+          title:'ยืนยันการซิงก์เนื้อหาชุดร่างเอกสารใหม่',
+          description:'ระบบจะอัปเดตหัวหนังสือ เนื้อหา รายการสินค้า และชื่อผู้ลงนามในชุดร่างเอกสารจัดซื้อจัดจ้างจากข้อมูลกลางล่าสุดของโครงการนี้',
+          warnings:[
+            editedRows.length>0
+              ?`ทั้ง ${editedRows.length} ฉบับเคยถูกแก้ไขไว้ในหน้าเขียนแล้ว หากยืนยันจะเขียนทับด้วยข้อมูลจากฟอร์ม`
+              :'ข้อความในหัวหนังสือหรือเนื้อหาที่คุณเคยแก้ไขเองใน Editor จะถูกเขียนทับด้วยข้อมูลกลางล่าสุด',
+            'ลายเซ็นอิเล็กทรอนิกส์ กล่องข้อความ (Text Box) รูปภาพ และไฟล์แนบเดิมจะยังคงอยู่ครบถ้วน',
+          ],
+          variant:'warning',
+          confirmLabel:'อัปเดตเนื้อหาชุดร่าง',
+          cancelLabel:'ยกเลิก',
+        });
+        if(!ok)return;
+      }
     }
     if(rows.length<15)rows=await api(id,{caseId:id,caseVersion:version,mode:'create'});
-    if(existing)rows=await api(id,{caseId:id,caseVersion:version,mode:'sync',expectedVersions:Object.fromEntries(rows.filter(row=>row.draft).map(row=>[row.doc_id,row.draft!.version]))});
-    publish(rows);setMessage(existing?'อัปเดตเนื้อหาแล้ว โดยเก็บลายเซ็น Text Box รูปภาพ และไฟล์แนบเดิมไว้':'เชื่อมร่างครบ 15 ฉบับแล้ว เปิดแก้ไขได้ในระบบร่างหนังสือ');
+    if(existing)rows=await api(id,{caseId:id,caseVersion:version,mode:'sync',skipEditedInCore,expectedVersions:Object.fromEntries(rows.filter(row=>row.draft).map(row=>[row.doc_id,row.draft!.version]))});
+    publish(rows);setMessage(existing?(skipEditedInCore?`อัปเดตเฉพาะ ${untouchedCount} ฉบับที่ยังไม่แก้เองแล้ว (ปกป้อง ${editedRows.length} ฉบับที่แก้ในหน้าเขียนไว้ครบ)`:'อัปเดตเนื้อหาแล้ว โดยเก็บลายเซ็น Text Box รูปภาพ และไฟล์แนบเดิมไว้'):'เชื่อมร่างครบ 15 ฉบับแล้ว เปิดแก้ไขได้ในระบบร่างหนังสือ');
     const warnings=[...new Set(rows.flatMap(row=>row.localFileWarning?[row.localFileWarning]:[]))];
     if(warnings.length)setError('บันทึกฐานข้อมูลแล้ว แต่ทำสำเนาไฟล์ในเครื่องไม่ครบ: '+warnings.join('; '));
   });}

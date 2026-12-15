@@ -17,7 +17,9 @@ export interface CircularCoreBinding {
   doc_id: CircularCoreDocId;
   draft_id: string;
   source_version: number;
+  synced_draft_version: number | null;
   synced_at: string;
+  editedInCore: boolean;
   draft: SavedDraft | null;
 }
 
@@ -37,10 +39,17 @@ function ensureTables() {
       doc_id TEXT NOT NULL,
       draft_id TEXT NOT NULL,
       source_version INTEGER NOT NULL,
+      synced_draft_version INTEGER,
       synced_at TEXT NOT NULL,
       UNIQUE(case_id, doc_id)
     );
   `);
+  const cols = conn
+    .prepare('PRAGMA table_info(procurement_circular_core_drafts)')
+    .all() as Array<{name: string}>;
+  if (!cols.some(c => c.name === 'synced_draft_version')) {
+    conn.exec('ALTER TABLE procurement_circular_core_drafts ADD COLUMN synced_draft_version INTEGER');
+  }
   return conn;
 }
 
@@ -106,13 +115,14 @@ export function deleteCircularCase(caseId: string): boolean {
 export function listCircularCoreBindings(caseId: string): CircularCoreBinding[] {
   const conn = ensureTables();
   const rows = conn
-    .prepare('SELECT id, case_id, doc_id, draft_id, source_version, synced_at FROM procurement_circular_core_drafts WHERE case_id=? ORDER BY synced_at ASC')
+    .prepare('SELECT id, case_id, doc_id, draft_id, source_version, synced_draft_version, synced_at FROM procurement_circular_core_drafts WHERE case_id=? ORDER BY synced_at ASC')
     .all(caseId) as Array<{
       id: string;
       case_id: string;
       doc_id: CircularCoreDocId;
       draft_id: string;
       source_version: number;
+      synced_draft_version: number | null;
       synced_at: string;
     }>;
 
@@ -121,7 +131,13 @@ export function listCircularCoreBindings(caseId: string): CircularCoreBinding[] 
     if (conn.prepare('SELECT id FROM documents WHERE id=? AND deleted_at IS NULL').get(row.draft_id)) {
       draft = readDraft(row.draft_id);
     }
-    return {...row, draft};
+    const syncedVer = row.synced_draft_version ?? null;
+    // If synced_draft_version is known, any draft.version > syncedVer means edited in Core Editor.
+    // For legacy rows (synced_draft_version IS NULL), draft.version > 1 is a safe heuristic.
+    const editedInCore = Boolean(
+      draft && (syncedVer !== null ? draft.version > syncedVer : draft.version > 1),
+    );
+    return {...row, synced_draft_version: syncedVer, editedInCore, draft};
   });
 }
 
@@ -151,6 +167,10 @@ export function bindCircularCoreDrafts(
   caseId: string,
   caseVersion: number,
   mode: 'create' | 'sync',
+  options: {
+    docIds?: readonly CircularCoreDocId[];
+    skipEditedInCore?: boolean;
+  } = {},
 ): CircularCoreBinding[] {
   const conn = ensureTables();
   const record = getCircularCase(caseId);
@@ -160,12 +180,21 @@ export function bindCircularCoreDrafts(
   const mapped = mapCircularCaseToCoreDrafts(record.caseInput, record.agency);
   const existingLinks = listCircularCoreBindings(caseId);
   const byDoc = new Map(existingLinks.map(l => [l.doc_id, l]));
+  const selectedSet = options.docIds ? new Set(options.docIds) : null;
 
-  if (existingLinks.some(l => !l.draft && mapped.some(m => m.docId === l.doc_id))) {
+  const targetMapped = selectedSet ? mapped.filter(m => selectedSet.has(m.docId)) : mapped;
+
+  if (existingLinks.some(l => !l.draft && targetMapped.some(m => m.docId === l.doc_id))) {
     throw new Error('มีร่างเอกสารที่ผูกไว้อยู่ในถังขยะ กรุณากู้คืนร่างเดิมก่อนสร้างหรืออัปเดต');
   }
 
-  const work = mapped.filter(item => mode === 'sync' || !byDoc.has(item.docId));
+  const work = targetMapped.filter(item => {
+    const linked = byDoc.get(item.docId);
+    if (!linked) return true;
+    if (mode !== 'sync') return false;
+    if (options.skipEditedInCore && linked.editedInCore) return false;
+    return true;
+  });
   if (!work.length) return existingLinks;
 
   writeDraftBatch(
@@ -186,15 +215,15 @@ export function bindCircularCoreDrafts(
         if (old) {
           conn
             .prepare(
-              'UPDATE procurement_circular_core_drafts SET source_version=?, synced_at=? WHERE id=? AND draft_id=?',
+              'UPDATE procurement_circular_core_drafts SET source_version=?, synced_draft_version=?, synced_at=? WHERE id=? AND draft_id=?',
             )
-            .run(caseVersion, now, old.id, old.draft_id);
+            .run(caseVersion, saved[i].version, now, old.id, old.draft_id);
         } else {
           conn
             .prepare(
-              'INSERT INTO procurement_circular_core_drafts (id, case_id, doc_id, draft_id, source_version, synced_at) VALUES (?, ?, ?, ?, ?, ?)',
+              'INSERT INTO procurement_circular_core_drafts (id, case_id, doc_id, draft_id, source_version, synced_draft_version, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
             )
-            .run(randomUUID(), caseId, item.docId, saved[i].id, caseVersion, now);
+            .run(randomUUID(), caseId, item.docId, saved[i].id, caseVersion, saved[i].version, now);
         }
       }
     },

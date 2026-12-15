@@ -262,6 +262,9 @@ function buildReviewOpinions(input: CircularCaseInput, approvalPrompt = 'อน�
   ];
 }
 
+const mayorRecipient = (mayor: Person, agency: AgencyConfig) =>
+  mayor.actingTarget?.trim() || `นายก${agency.municipalityName}`;
+
 function makeInternalMemo(
   input: CircularCaseInput,
   agency: AgencyConfig,
@@ -292,7 +295,7 @@ function makeInternalMemo(
     address: agency.externalAddressLine,
     phone: agency.phoneDisplay,
     salutation: 'เรียน',
-    recipient: input.signatories.mayor.position || `นายก${agency.municipalityName}`,
+    recipient: mayorRecipient(input.signatories.mayor, agency),
     attachments: opts.attachments ? toThaiDigits(opts.attachments) : '',
     body: '',
     bodyMode: 'structured',
@@ -546,7 +549,7 @@ export function mapCircularCaseToCoreDrafts(
           address: agency.externalAddressLine,
           phone: agency.phoneDisplay,
           salutation: 'เรียน',
-          recipient: mayor.position || `นายก${agency.municipalityName}`,
+          recipient: mayorRecipient(mayor, agency),
           body: reqBody,
           bodyMode: 'free',
           numeralStyle: 'thai',

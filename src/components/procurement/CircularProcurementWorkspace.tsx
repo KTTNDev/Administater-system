@@ -64,6 +64,8 @@ import {
 } from '@/lib/procurement/circulars/core-mapper';
 import type {CircularCoreBinding} from '@/lib/procurement/circulars/storage';
 import {TableBuilderModal} from '../table-builder-modal';
+import {SelectiveCoreSyncModal} from './SelectiveCoreSyncModal';
+import {appConfirm} from '../ui/AppDialogProvider';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
 import {ChalongLoadingOverlay} from '../inventory/ChalongLoadingOverlay';
 import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
@@ -253,6 +255,7 @@ export function CircularProcurementWorkspace({
   const [customAttachLabel, setCustomAttachLabel] = useState('');
   const [tableModalOpen, setTableModalOpen] = useState(false);
   const [tableModalInitial, setTableModalInitial] = useState<CustomTable | null>(null);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [fitPreview, setFitPreview] = useState(true);
   const [previewWidth, setPreviewWidth] = useState(480);
   const [previewHeight, setPreviewHeight] = useState(1123);
@@ -427,10 +430,10 @@ export function CircularProcurementWorkspace({
     await saveCurrent();
   }, Boolean(record));
 
-  async function createOrSyncCoreDrafts(mode: 'create' | 'sync') {
+  async function createOrSyncCoreDrafts(mode: 'create' | 'sync', docIds?: CircularCoreDocId[]) {
     if (!record) return;
     if (!compliance?.eligible) {
-      setError('ยังมีข้อแจ้งเตือนสำคัญที่ยังไม่ผ่านเงื่อนไขระเบียบ กรุณาแก้ไขก่อนสร้างชุดเอกสาร Core');
+      setError('ยังมีข้อแจ้งเตือนสำคัญที่ยังไม่ผ่านเงื่อนไขระเบียบ กรุณาแก้ไขก่อนสร้างชุดเอกสาร');
       return;
     }
     setBindingBusy(true);
@@ -443,9 +446,14 @@ export function CircularProcurementWorkspace({
         {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({caseId: saved.caseInput.id, caseVersion: saved.version, mode}),
+          body: JSON.stringify({
+            caseId: saved.caseInput.id,
+            caseVersion: saved.version,
+            mode,
+            ...(docIds ? {docIds} : {}),
+          }),
         },
-        mode === 'create' ? 'สร้างชุดร่างเอกสาร Core ไม่สำเร็จ' : 'อัปเดตเนื้อหาร่างเอกสารไม่สำเร็จ',
+        mode === 'create' ? 'สร้างชุดร่างเอกสารไม่สำเร็จ' : 'อัปเดตเนื้อหาร่างเอกสารไม่สำเร็จ',
       );
       setLinks(nextLinks);
       const savedDrafts = nextLinks.map(l => l.draft).filter((d): d is SavedDraft => Boolean(d));
@@ -453,7 +461,9 @@ export function CircularProcurementWorkspace({
       setMessage(
         mode === 'create'
           ? `สร้างชุดร่างเอกสารในระบบเรียบร้อยแล้ว (${savedDrafts.length} ฉบับ) สามารถเปิดแก้ไขและส่งออก PDF / Word ได้ทันที`
-          : `อัปเดตเนื้อหาชุดร่างเอกสารครบทั้ง ${savedDrafts.length} ฉบับเรียบร้อยแล้ว`,
+          : docIds
+            ? `อัปเดตเนื้อหาเฉพาะ ${docIds.length} ฉบับที่เลือกเรียบร้อยแล้ว (ฉบับอื่นที่แก้ไขไว้ยังคงอยู่ครบ)`
+            : `อัปเดตเนื้อหาชุดร่างเอกสารครบทั้ง ${savedDrafts.length} ฉบับเรียบร้อยแล้ว`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -976,17 +986,23 @@ export function CircularProcurementWorkspace({
             type="button"
             className="pw-primary"
             disabled={saving || bindingBusy || !compliance?.eligible}
-            onClick={() => void createOrSyncCoreDrafts(allLinked ? 'sync' : 'create')}
+            onClick={() => {
+              if (links.length > 0) {
+                setSyncModalOpen(true);
+              } else {
+                void createOrSyncCoreDrafts('create');
+              }
+            }}
             style={{display: 'inline-flex', alignItems: 'center', gap: 6}}
           >
             {bindingBusy ? (
               <LoaderCircle size={14} className="spin" />
-            ) : allLinked ? (
+            ) : links.length > 0 ? (
               <RefreshCw size={14} strokeWidth={1.75} />
             ) : (
               <FileCheck2 size={14} strokeWidth={1.75} />
             )}
-            {allLinked ? `อัปเดตเนื้อหาชุดเอกสาร (${mappedDrafts.length} ฉบับ)` : `สร้างชุดเอกสาร (${mappedDrafts.length} ฉบับ)`}
+            {links.length > 0 ? `เลือกอัปเดตชุดเอกสาร (${mappedDrafts.length} ฉบับ)` : `สร้างชุดเอกสาร (${mappedDrafts.length} ฉบับ)`}
           </button>
         </div>
       </div>
@@ -2336,7 +2352,18 @@ export function CircularProcurementWorkspace({
                     onClick={() => setSelectedDocId(m.docId)}
                     style={{fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5}}
                   >
-                    <span style={{width: 6, height: 6, borderRadius: 999, background: linked ? '#10B981' : sm.dot}} />
+                    <span
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: 999,
+                        background: linked
+                          ? linked.editedInCore
+                            ? '#D97706'
+                            : '#10B981'
+                          : sm.dot,
+                      }}
+                    />
                     {idx + 1}. {m.title.replace(/\s*\([^)]+\)\s*$/, '')}
                   </button>
                 );
@@ -2345,12 +2372,54 @@ export function CircularProcurementWorkspace({
 
             {activeMapped && (
               <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10}}>
-                <div style={{fontSize: 12, opacity: 0.8}}>
-                  {activeBinding?.draft
-                    ? `บันทึกในระบบร่างหนังสือแล้ว (รุ่น ${activeBinding.draft.version})`
-                    : 'ตัวอย่างสดก่อนสร้างร่าง — กด "สร้างชุดเอกสาร" ด้านบนเพื่อบันทึกและส่งออก'}
+                <div style={{fontSize: 12, opacity: 0.85, display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+                  {activeBinding?.draft ? (
+                    <>
+                      <span>บันทึกในระบบร่างหนังสือแล้ว (รุ่น {activeBinding.draft.version})</span>
+                      {activeBinding.editedInCore && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: '1px 7px',
+                            borderRadius: 999,
+                            background: '#FEF3C7',
+                            color: '#92400E',
+                          }}
+                        >
+                          แก้ไขในหน้าเขียนแล้ว
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    'ตัวอย่างสดก่อนสร้างร่าง — กด "สร้างชุดเอกสาร" ด้านบนเพื่อบันทึกและส่งออก'
+                  )}
                 </div>
                 <div style={{display: 'flex', gap: 6, flexWrap: 'wrap'}}>
+                  {activeBinding?.draft && (
+                    <button
+                      type="button"
+                      disabled={bindingBusy || saving || !compliance?.eligible}
+                      onClick={async () => {
+                        if (activeBinding.editedInCore) {
+                          const ok = await appConfirm({
+                            title: 'อัปเดตเฉพาะฉบับนี้?',
+                            itemName: activeMapped.title,
+                            description: 'ฉบับนี้เคยถูกแก้ไขไว้ในหน้าเขียนหนังสือแล้ว หากอัปเดตเฉพาะฉบับนี้ เนื้อหาจะถูกเขียนทับด้วยข้อมูลจากฟอร์ม (ฉบับอื่นในชุดจะไม่ถูกแตะต้อง)',
+                            variant: 'warning',
+                            confirmLabel: 'อัปเดตเฉพาะฉบับนี้',
+                            cancelLabel: 'ยกเลิก',
+                          });
+                          if (!ok) return;
+                        }
+                        await createOrSyncCoreDrafts('sync', [activeMapped.docId]);
+                      }}
+                      style={{fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5}}
+                    >
+                      <RefreshCw size={12.5} strokeWidth={1.75} />
+                      อัปเดตเฉพาะฉบับนี้
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="pw-primary"
@@ -2439,6 +2508,27 @@ export function CircularProcurementWorkspace({
           setMessage('บันทึกตาราง DIY เรียบร้อยแล้ว — เอกสารทุกฉบับในชุดนี้จะใช้ตารางนี้เหมือนกันทั้งหมด');
         }}
         onClose={() => setTableModalOpen(false)}
+      />
+
+      <SelectiveCoreSyncModal
+        open={syncModalOpen}
+        busy={bindingBusy || saving}
+        items={mappedDrafts.map((m, idx) => {
+          const linked = links.find(l => l.doc_id === m.docId && l.draft);
+          return {
+            docId: m.docId,
+            index: idx + 1,
+            title: m.title,
+            linked: Boolean(linked),
+            editedInCore: Boolean(linked?.editedInCore),
+            draftVersion: linked?.draft?.version,
+          };
+        })}
+        onConfirm={async selectedIds => {
+          await createOrSyncCoreDrafts('sync', selectedIds as CircularCoreDocId[]);
+          setSyncModalOpen(false);
+        }}
+        onClose={() => setSyncModalOpen(false)}
       />
     </div>
   );

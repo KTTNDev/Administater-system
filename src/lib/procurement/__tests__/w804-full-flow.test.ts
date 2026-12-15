@@ -165,6 +165,11 @@ describe('W804 Full 7-Doc Advance Loan Flow (FIRST LIGHT BAND CAMP 2026)', () =>
 
     const byId = new Map(drafts.map(d => [d.docId, d.draft]));
 
+    // Every internal memo must address นายกเทศมนตรีตำบลฉลอง (actingTarget), NOT รองนายกเทศมนตรี!
+    for (const id of ['C804-1', 'C804-REQ', 'C804-LOAN', 'C804-2', 'C804-3'] as const) {
+      expect(byId.get(id)?.recipient).toBe('นายกเทศมนตรีตำบลฉลอง');
+    }
+
     // C804-1: Approval memo with 4-col table & 4 consideration items
     expect(byId.get('C804-1')?.number).toBe('ภก ๕๒๙๐๖/๑๕๒๘');
     expect(byId.get('C804-1')?.facts).toContain('[[TABLE:');

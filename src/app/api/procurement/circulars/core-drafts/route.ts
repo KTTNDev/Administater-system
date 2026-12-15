@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {requireUser} from '@/lib/auth';
 import {guardExportRequest, readExportJson, exportFailure, PRIVATE_HEADERS} from '@/lib/procurement/exporters/api';
 import {ConflictError} from '@/lib/procurement/storage/sqlite';
+import {CIRCULAR_CORE_DOC_IDS} from '@/lib/procurement/circulars/regulations';
 import {
   bindCircularCoreDrafts,
   listCircularCoreBindings,
@@ -31,9 +32,14 @@ export async function POST(request: Request) {
         caseId: z.string().min(1).max(200),
         caseVersion: z.number().int().positive(),
         mode: z.enum(['create', 'sync']),
+        docIds: z.array(z.enum(CIRCULAR_CORE_DOC_IDS)).max(20).optional(),
+        skipEditedInCore: z.boolean().optional(),
       })
       .parse(await readExportJson(request));
-    const links = bindCircularCoreDrafts(body.caseId, body.caseVersion, body.mode);
+    const links = bindCircularCoreDrafts(body.caseId, body.caseVersion, body.mode, {
+      docIds: body.docIds,
+      skipEditedInCore: body.skipEditedInCore,
+    });
     return Response.json(links, {headers: PRIVATE_HEADERS});
   } catch (e) {
     if (e instanceof ConflictError) {
