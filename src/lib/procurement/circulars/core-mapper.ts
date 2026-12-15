@@ -50,6 +50,53 @@ const fmtMoneyCompact = (n: number) =>
 const fmtMoneyDash = (n: number) =>
   Number.isInteger(n) ? `${toThaiDigits(n.toLocaleString('en-US'))}.-` : fmtMoney(n);
 
+function buildW804Item4ColTable(input: CircularCaseInput, grandTotal: number): string {
+  const heading = (input.tableHeadingLabel?.trim() || `รายการ${input.title}`).trim();
+  const titleBanner: CustomTableCell[] = [
+    {
+      text: toThaiDigits(`${heading} จำนวน ${input.items.length} รายการ`),
+      align: 'left',
+      bold: true,
+      colSpan: 4,
+    },
+    {text: '', hidden: true},
+    {text: '', hidden: true},
+    {text: '', hidden: true},
+  ];
+  const header: CustomTableCell[] = [
+    {text: 'รายการ', align: 'left', bold: true},
+    {text: 'จำนวน(หน่วย)', align: 'left', bold: true},
+    {text: 'ราคา(บาท)', align: 'left', bold: true},
+    {text: 'รวม', align: 'left', bold: true},
+  ];
+  const rows: CustomTableCell[][] = input.items.map((item, idx) => {
+    const lineTotal = Math.round(item.quantity * item.unitPrice * 100) / 100;
+    const desc = item.description.replace(/\r?\n/g, ' ').trim();
+    return [
+      {text: toThaiDigits(`${idx + 1}.${desc}`), align: 'left'},
+      {text: `${fmtQty(item.quantity)} ${toThaiDigits(item.unit)}`, align: 'left'},
+      {text: fmtMoneyDash(item.unitPrice), align: 'left'},
+      {text: fmtMoneyDash(lineTotal), align: 'left'},
+    ];
+  });
+  rows.push([
+    {text: 'เป็นเงินจำนวนทั้งสิ้น', align: 'right', bold: true, colSpan: 3},
+    {text: '', hidden: true},
+    {text: '', hidden: true},
+    {text: fmtMoneyDash(grandTotal), align: 'left', bold: true},
+  ]);
+  return serializeCustomTableToken({
+    widthPct: 100,
+    align: 'center',
+    fontPt: 15,
+    compact: true,
+    bordered: true,
+    headerRow: true,
+    colWidths: [52, 18, 15, 15],
+    rows: [titleBanner, header, ...rows],
+  });
+}
+
 function buildW804SummaryTable(input: CircularCaseInput, grandTotal: number): string {
   const header: CustomTableCell[] = [
     {text: 'ที่', align: 'center', bold: true},
@@ -256,10 +303,33 @@ export function mapCircularCaseToCoreDrafts(
   const amounts = computeCircularAmounts(input);
   const requiredIds = getRequiredCoreDocIds(input.circularType, input.paymentMode);
   const officer = input.signatories.procurementOfficer;
+  const director = input.signatories.divisionDirector;
+  const mayor = input.signatories.mayor;
   const assignedName = input.assignedOfficerName.trim() || officer.fullName;
   const assignedPos = input.assignedOfficerPosition.trim() || personPosition(officer);
+  const borrowerName = input.borrowerName?.trim() || assignedName;
+  const borrowerPos = input.borrowerPosition?.trim() || assignedPos;
   const tableToken = buildItemsCustomTable(input, amounts.grandTotal);
+  const w804Item4ColTable = buildW804Item4ColTable(input, amounts.grandTotal);
   const budgetDesc = `${input.budgetLine.planName} ${input.budgetLine.workName} ${input.budgetLine.categoryGroup} ประเภท${input.budgetLine.categoryType} ประจำปีงบประมาณ พ.ศ. ${toThaiDigits(input.budgetLine.fiscalYearBE)}`;
+  const projectBudgetClause = input.projectFullName?.trim()
+    ? ` ${input.projectFullName.trim()} ประจำปีงบประมาณ พ.ศ.${input.budgetLine.fiscalYearBE}`
+    : '';
+  const scheduleClause = input.eventScheduleText?.trim()
+    ? ` ${input.eventScheduleText.trim()}`
+    : '';
+  const budgetBreakdownText = [
+    `ตั้งไว้ ${fmtMoneyDash(input.budgetLine.allocatedAmount)} บาท (${toThaiBahtText(input.budgetLine.allocatedAmount)})`,
+    input.budgetLine.transferInAmount > 0
+      ? `โอนเพิ่มครั้งที่ 1 จำนวน ${fmtMoneyDash(input.budgetLine.transferInAmount)} บาท (${toThaiBahtText(input.budgetLine.transferInAmount)})`
+      : '',
+    input.budgetLine.transferOutAmount > 0
+      ? `โอนลดจำนวน ${fmtMoneyDash(input.budgetLine.transferOutAmount)} บาท (${toThaiBahtText(input.budgetLine.transferOutAmount)})`
+      : '',
+    `รวมทั้งสิ้นเป็นเงิน ${fmtMoneyDash(amounts.budgetAvailable)} บาท (${toThaiBahtText(amounts.budgetAvailable)})`,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const expenseMeta = def.items.find(i => i.code === input.expenseItemCode);
   const vendorName = input.vendor.shopName.trim() || 'ผู้ประกอบการที่มีอาชีพขายพัสดุและประกาศราคาสาธารณะทั่วไป';
   const receiptLabel = input.vendor.isVatRegistered ? 'ใบกำกับภาษีแบบเต็มรูป' : 'ใบเสร็จรับเงิน/ใบรับ';
@@ -280,30 +350,225 @@ export function mapCircularCaseToCoreDrafts(
 
   for (const docId of requiredIds) {
     if (docId === 'C804-1') {
-      const subject = `ขออนุมัติจัดซื้อ${input.title} โดยวิธีปฏิบัติตามหนังสือ ว 804 (วงเงินไม่เกิน 50,000 บาท) และมอบหมายผู้ดำเนินการ`;
+      const isLoan = input.paymentMode === 'ADVANCE_LOAN';
+      const subject = isLoan
+        ? `ขออนุมัติจัดซื้อพัสดุวงเงินไม่เกิน 50,000 บาท ตามนัยหนังสือ ที่ กค(กวจ) 0405.2/ว 804 และขออนุมัติยืมเงิน สำหรับ${actionVerb}${input.title}`
+        : `ขออนุมัติจัดซื้อพัสดุวงเงินไม่เกิน 50,000 บาท ตามนัยหนังสือ ที่ กค(กวจ) 0405.2/ว 804 สำหรับ${actionVerb}${input.title}`;
       mapped.push({
         docId,
         stage: 'BEFORE',
-        title: 'บันทึกขออนุมัติจัดซื้อและมอบหมายผู้ดำเนินการ (ว 804)',
+        title: isLoan
+          ? 'บันทึกขออนุมัติจัดซื้อพัสดุและขออนุมัติยืมเงิน (ว 804)'
+          : 'บันทึกขออนุมัติจัดซื้อและมอบหมายผู้ดำเนินการ (ว 804)',
         draft: makeInternalMemo(input, agency, {
           docId,
           subject,
           runningNo: input.dates.beforeApprovalNo,
           date: input.dates.beforeApprovalDate,
-          background: `ด้วย ${agency.divisionName} ${agency.municipalityName} มีความจำเป็นต้องจัดซื้อ${input.title} ${input.purposeText} เพื่อให้การปฏิบัติราชการเป็นไปด้วยความเรียบร้อยและทันต่อความต้องการใช้งาน`,
+          background: toThaiDigits(
+            `ตามที่ ${agency.divisionName} ${agency.municipalityName} มีความจำเป็นต้อง${actionVerb}${input.title}${scheduleClause} โดยดำเนินการ${actionVerb}ที่มีวงเงินไม่เกิน 50,000.- บาท ตามหนังสือกรมบัญชีกลาง ด่วนที่สุด ที่ กค (กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน 2568 โดยเบิกจ่ายจากงบประมาณรายจ่ายประจำปีงบประมาณ พ.ศ.${input.budgetLine.fiscalYearBE} ${input.budgetLine.planName} ${input.budgetLine.workName} ${input.budgetLine.categoryGroup} ${input.budgetLine.categoryType}${projectBudgetClause} ${budgetBreakdownText} นั้น`,
+          ),
           facts: [
-            tableToken,
-            toThaiDigits(`เบิกจ่ายจากงบประมาณรายจ่าย ${budgetDesc} ยอดงบประมาณคงเหลือก่อนรายการนี้ ${fmtMoney(amounts.budgetRemainingBefore)} บาท คงเหลือหลังรายการนี้ ${fmtMoney(amounts.budgetRemainingAfter)} บาท โดยถือเอาวงเงินงบประมาณจำนวน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) เป็นราคากลาง`),
+            toThaiDigits(
+              `เพื่อให้ดำเนินงานดังกล่าวเป็นไปด้วยความเรียบร้อย และบรรลุตามวัตถุประสงค์ของโครงการ ${agency.municipalityName} จึงมีความประสงค์จะ${actionVerb}${input.title} วงเงินขออนุมัติในครั้งนี้ เป็นเงินจำนวนทั้งสิ้น ${fmtMoneyDash(amounts.grandTotal)} (${toThaiBahtText(amounts.grandTotal)}) โดยมีรายการดังต่อไปนี้`,
+            ),
+            w804Item4ColTable,
+            'รายจ่ายดังกล่าวเสนอขอแต่งตั้งเจ้าหน้าที่กำหนดร่างขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุและกำหนดราคากลาง ตามคำสั่งที่แนบท้ายบันทึกนี้',
           ].join('\n\n'),
-          legalBasis: `ตาม${def.officialRef} (${def.effectiveDateTh}) กำหนดให้การจัดซื้อครั้งหนึ่งวงเงินไม่เกิน 50,000 บาท ได้รับยกเว้นไม่ต้องปฏิบัติตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ข้อ 22 วรรคหนึ่ง ข้อ 79 วรรคหนึ่ง และข้อ 175 (1) โดยให้จัดทำรายงานขอซื้อเสนอหัวหน้าหน่วยงานของรัฐอนุมัติก่อนดำเนินการ และถือว่าวงเงินงบประมาณเป็นราคากลาง`,
-          consideration: `เห็นควรอนุมัติจัดซื้อ${input.title} ในวงเงินไม่เกิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) ตามแนวทางปฏิบัติหนังสือ ว 804 และมอบหมายให้ ${assignedName} ตำแหน่ง ${assignedPos} เป็นผู้ดำเนินการจัดซื้อจากผู้ประกอบการที่มีอาชีพขายพัสดุดังกล่าวและประกาศราคาสาธารณะทั่วไป พร้อมเป็นผู้ตรวจรับพัสดุด้วยตนเองโดยเขียนข้อความ "ได้รับมอบพัสดุไว้ครบถ้วนถูกต้องแล้ว" ลงในหลักฐานการชำระเงิน และรายงานสรุปผลภายใน 5 วันทำการนับถัดจากวันที่จัดซื้อ`,
-          proposal: 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติและมอบหมายตามเสนอ',
+          legalBasis: toThaiDigits(
+            [
+              '1.ระเบียบกระทรวงมหาดไทยว่าด้วยการเบิกค่าใช้จ่ายในการบริหารงานขององค์กรปกครองส่วนท้องถิ่น พ.ศ. 2562',
+              '2.หนังสือคณะกรรมการวินิจฉัยปัญหาการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ ด่วนที่สุด ที่ กค (กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน 2568 เรื่อง แนวทางปฏิบัติสำหรับการจัดซื้อวงเงินไม่เกิน 50,000 บาท',
+            ].join('\n'),
+          ),
+          consideration: toThaiDigits(
+            [
+              'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ',
+              `1.อนุมัติให้ดำเนินการ${actionVerb}รายการดังกล่าวข้างต้น`,
+              '2.ลงนามในคำสั่งแต่งตั้งเจ้าหน้าที่กำหนดร่างขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุและกำหนดราคากลาง',
+              ...(isLoan
+                ? [
+                    '3.อนุมัติให้ยืมเงินเพื่อเป็นค่าใช้จ่ายตามรายการดังกล่าวข้างต้น',
+                    '4.อนุมัติมอบหมายให้ผู้รับผิดชอบจัดซื้อพัสดุตาม ว 804',
+                  ]
+                : ['3.อนุมัติมอบหมายให้ผู้รับผิดชอบจัดซื้อพัสดุตาม ว 804']),
+            ].join('\n'),
+          ),
+          proposal: '',
           signerName: officer.fullName,
           signerPosition: personPosition(officer),
-          opinions: buildReviewOpinions(input, 'อนุมัติและมอบหมายตามเสนอ'),
+          opinions: buildReviewOpinions(input, 'อนุมัติตามเสนอ'),
         }),
       });
-    } else if (docId === 'C804-LOAN' || docId === 'C119T1-LOAN' || docId === 'C119T2-LOAN') {
+    } else if (docId === 'C804-ORDER') {
+      const orderSubject =
+        'แต่งตั้งเจ้าหน้าที่กำหนดร่างขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุและกำหนดราคากลาง';
+      const orderBody = [
+        toThaiDigits(
+          `ด้วย ${agency.divisionName} ${agency.municipalityName} มีความประสงค์จะ${actionVerb}${input.title} โดยวิธีเฉพาะเจาะจง ดังนี้`,
+        ),
+        w804Item4ColTable,
+        toThaiDigits(
+          `เพื่อให้การดำเนินการดังกล่าวเป็นไปด้วยความเรียบร้อย ถูกต้อง เหมาะสม เป็นไปตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ข้อ 21 และอาศัยอำนาจตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ข้อ 6 จึงแต่งตั้งผู้จัดทำร่างขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุและกำหนดราคากลาง ดังนี้`,
+        ),
+        toThaiDigits(`${assignedName} ตำแหน่ง ${assignedPos}`),
+        'อำนาจและหน้าที่',
+        toThaiDigits(
+          'ให้จัดทำร่างขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุและกำหนดราคากลาง ของพัสดุที่จะซื้อหรือจ้างให้แล้วเสร็จภายใน 5 วัน รวมทั้งกำหนดหลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอและราคากลางอ้างอิง',
+        ),
+      ].join('\n\n');
+      mapped.push({
+        docId,
+        stage: 'BEFORE',
+        title: 'คำสั่งแต่งตั้งเจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ และราคากลาง (ว 804)',
+        draft: documentSchema.parse({
+          type: 'order',
+          subject: toThaiDigits(orderSubject),
+          number: input.dates.orderNo ? toThaiDigits(input.dates.orderNo) : '',
+          date: input.dates.orderDate || input.dates.beforeApprovalDate || '',
+          circularSource: {caseId: input.id, docId},
+          organization: agency.municipalityName,
+          department: [agency.sectionName, agency.divisionName].filter(Boolean).join(' '),
+          address: agency.externalAddressLine,
+          phone: agency.phoneDisplay,
+          body: orderBody,
+          bodyMode: 'free',
+          numeralStyle: 'thai',
+          signer: mayor.fullName,
+          position: personPosition(mayor),
+          opinions: [],
+        }),
+      });
+    } else if (docId === 'C804-TOR') {
+      const objectives =
+        input.torObjectives && input.torObjectives.length > 0
+          ? input.torObjectives.map((obj, idx) => toThaiDigits(`2.${idx + 1} ${obj}`))
+          : [
+              toThaiDigits(`2.1 เพื่อจัดหา${input.title} ให้ครบถ้วนและเพียงพอต่อการใช้งานตามวัตถุประสงค์ของโครงการ`),
+              '2.2 เพื่อให้การดำเนินงานของโครงการเป็นไปด้วยความเรียบร้อยและบรรลุวัตถุประสงค์',
+            ];
+      const torBody = [
+        '## ๑. ความเป็นมา',
+        toThaiDigits(
+          `ตามที่${agency.divisionName} ${agency.municipalityName} มีความจำเป็นต้องดำเนินงาน${input.purposeText}${scheduleClause}`,
+        ),
+        toThaiDigits(
+          `ดังนั้น เพื่อให้การดำเนินงานเป็นไปด้วยความเรียบร้อย และบรรลุตามวัตถุประสงค์ จึงมีความจำเป็นต้องดำเนินการ${actionVerb}${input.title}`,
+        ),
+        '## ๒. วัตถุประสงค์',
+        ...objectives,
+        '## ๓. คุณสมบัติของผู้ยื่นราคา',
+        '๓.๑ ผู้ประสงค์จะเสนอราคาต้องเป็นผู้ประกอบการที่มีคุณสมบัติตรงตามเงื่อนไขที่เทศบาลกำหนดและผู้ประสงค์จะเสนอราคาจะต้องมีอาชีพเกี่ยวข้องกับลักษณะงานที่เทศบาลต้องการ',
+        '๓.๒ ไม่เป็นบุคคลซึ่งถูกระบุชื่อไว้ในบัญชีรายชื่อผู้ทิ้งงานและได้แจ้งเวียนชื่อให้เป็นผู้ทิ้งงานของหน่วยงานของรัฐในระบบเครือข่ายสารสนเทศของกรมบัญชีกลาง ซึ่งรวมถึงนิติบุคคลที่ผู้ทิ้งงานเป็นหุ้นส่วนผู้จัดการ กรรมการผู้จัดการ ผู้บริหารผู้มีอำนาจในการดำเนินกิจการของนิติบุคคลนั้นด้วย',
+        '๓.๓ ผู้ประสงค์จะเสนอราคาต้องไม่เป็นผู้มีผลประโยชน์ร่วมกันกับผู้ประสงค์จะเสนอราคารายอื่นหรือไม่เป็นผู้กระทำการอันเป็นการขัดขวางการแข่งขันราคาอย่างเป็นธรรม',
+        '## ๔. รายละเอียดคุณลักษณะเฉพาะและเงื่อนไขของงาน',
+        w804Item4ColTable,
+        '## ๕. หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ',
+        'ใช้เกณฑ์พิจารณาถึงประโยชน์ของหน่วยงานของรัฐและวัตถุประสงค์ของการใช้งานเป็นสำคัญโดยการคำนึงถึงเกณฑ์ราคา',
+      ].join('\n\n');
+      mapped.push({
+        docId,
+        stage: 'BEFORE',
+        title: 'ขอบเขตของงาน / รายละเอียดคุณลักษณะเฉพาะของพัสดุ (TOR ว 804)',
+        draft: documentSchema.parse({
+          type: 'other',
+          subject: 'ขอบเขตของงาน/รายละเอียดคุณลักษณะเฉพาะของพัสดุที่จะซื้อ',
+          organization: toThaiDigits(`${actionVerb}${input.title}`),
+          department: [agency.sectionName, agency.divisionName].filter(Boolean).join(' '),
+          date: '',
+          circularSource: {caseId: input.id, docId},
+          body: torBody,
+          bodyMode: 'free',
+          otherShowSignatures: true,
+          numeralStyle: 'thai',
+          signer: assignedName,
+          position: `${assignedPos}\nเจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ`,
+          opinions: [],
+        }),
+      });
+    } else if (docId === 'C804-REQ') {
+      const reqSubject = `รายงานขอซื้อ${input.title} ตามหนังสือ กค (กวจ) 0405.2/ว 804`;
+      const reqBody = [
+        toThaiDigits(
+          `${agency.divisionName} ${agency.municipalityName} มีความจำเป็นต้อง${actionVerb}${input.title} โดยดำเนินการ${actionVerb}ที่มีวงเงินไม่เกิน 50,000.- บาท ตามหนังสือกรมบัญชีกลาง ด่วนที่สุด ที่ กค (กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน 2568 ซึ่งมีรายละเอียดดังต่อไปนี้`,
+        ),
+        '## ๑. รายละเอียดคุณลักษณะเฉพาะของพัสดุที่จะซื้อ และราคากลาง',
+        toThaiDigits(
+          `${actionVerb}${input.title} ตามรายละเอียดคุณลักษณะเฉพาะ (TOR) และบัญชีประมาณการราคากลาง ดังนี้`,
+        ),
+        w804Item4ColTable,
+        '## ๒. งบประมาณ',
+        toThaiDigits(
+          `วงเงินในการ${actionVerb}ครั้งนี้ไม่เกิน ${fmtMoneyDash(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) รวมภาษีมูลค่าเพิ่ม ค่าขนส่ง และค่าใช้จ่ายอื่นๆ ทั้งหมดแล้วโดยเบิกจ่ายจากงบประมาณรายจ่ายประจำปีงบประมาณ พ.ศ.${input.budgetLine.fiscalYearBE} ${input.budgetLine.planName} ${input.budgetLine.workName} ${input.budgetLine.categoryGroup} ${input.budgetLine.categoryType}${projectBudgetClause} ${budgetBreakdownText}`,
+        ),
+        '## ๓. ราคากลาง',
+        toThaiDigits(
+          `ราคากลางของพัสดุที่จะซื้อ จำนวน ${input.items.length} รายการ เป็นเงินทั้งสิ้น ${fmtMoneyCompact(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) โดยสืบราคาจากท้องตลาด และร้านค้าในพื้นที่ เพื่อใช้เป็นราคากลางในการจัดซื้อตามหนังสือ กค(กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน 2568`,
+        ),
+        '## ๔. ข้อเสนอเพื่อพิจารณา',
+        toThaiDigits(
+          `1.เห็นชอบให้${actionVerb}${input.title} เป็นเงินทั้งสิ้น ${fmtMoneyDash(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) เป็นไปตามหนังสือ กค(กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน 2568`,
+        ),
+        toThaiDigits(
+          `2.อนุมัติให้ ${assignedName} ตำแหน่ง ${assignedPos} ดำเนินการ${actionVerb}${input.title} ตามรายละเอียดข้างต้น`,
+        ),
+        '๓.มอบหมายเจ้าหน้าที่พัสดุดำเนินการตามระเบียบและกฎหมายที่เกี่ยวข้องต่อไป',
+        'จึงเรียนมาเพื่อโปรดพิจารณา',
+      ].join('\n\n');
+      mapped.push({
+        docId,
+        stage: 'BEFORE',
+        title: 'บันทึกข้อความรายงานขอซื้อพัสดุ (ว 804)',
+        draft: documentSchema.parse({
+          type: 'internal',
+          subject: toThaiDigits(reqSubject),
+          number: memoNumber(agency.codes.internalMemoPrefix, input.dates.purchaseReportNo),
+          date: input.dates.purchaseReportDate || input.dates.beforeApprovalDate || '',
+          circularSource: {caseId: input.id, docId},
+          organization: agency.municipalityName,
+          department: [agency.sectionName, agency.divisionName].filter(Boolean).join(' '),
+          address: agency.externalAddressLine,
+          phone: agency.phoneDisplay,
+          salutation: 'เรียน',
+          recipient: mayor.position || `นายก${agency.municipalityName}`,
+          body: reqBody,
+          bodyMode: 'free',
+          numeralStyle: 'thai',
+          firstPageTop: '15',
+          signer: officer.fullName,
+          position: personPosition(officer),
+          opinions: buildReviewOpinions(input, 'เห็นชอบและอนุมัติตามเสนอ'),
+        }),
+      });
+    } else if (docId === 'C804-LOAN') {
+      const budgetLedgerTable = buildBudgetLedgerCustomTable(input, amounts);
+      const subject = `ขออนุมัติเบิกเงินยืม${input.title}`;
+      mapped.push({
+        docId,
+        stage: 'BEFORE',
+        title: 'บันทึกขออนุมัติเบิกเงินยืม (ว 804)',
+        draft: makeInternalMemo(input, agency, {
+          docId,
+          subject,
+          runningNo: input.dates.loanRequestNo,
+          date: input.dates.loanRequestDate,
+          background: [
+            toThaiDigits(
+              `ตามเทศบัญญัติงบประมาณรายจ่ายประจำปี ${input.budgetLine.fiscalYearBE} ได้ตั้งงบประมาณรายจ่ายประจำปีงบประมาณ พ.ศ. ${input.budgetLine.fiscalYearBE} ${agency.divisionName} ${input.budgetLine.planName} ${input.budgetLine.workName} ${input.budgetLine.categoryGroup} ${input.budgetLine.categoryType}${projectBudgetClause}`,
+            ),
+            budgetLedgerTable,
+          ].join('\n\n'),
+          facts: toThaiDigits(
+            `เห็นควรอนุมัติเบิกเงินยืมเพื่อใช้ในการ${actionVerb}${input.title}${scheduleClause} โดยขอทำสัญญายืมในนาม ${borrowerName} ตำแหน่ง ${borrowerPos} เป็นเงิน ${fmtMoneyDash(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) ตามระเบียบฯ ต่อไป`,
+          ),
+          consideration: 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และโปรดลงนามในฎีกาที่แนบมาด้วยแล้ว',
+          proposal: '',
+          signerName: director.fullName,
+          signerPosition: personPosition(director),
+          opinions: [],
+        }),
+      });
+    } else if (docId === 'C119T1-LOAN' || docId === 'C119T2-LOAN') {
       const dueLoanIso = input.dates.executionDate
         ? addWorkingDays(input.dates.executionDate, input.dates.loanClearanceDays || 15)
         : '';
@@ -320,12 +585,12 @@ export function mapCircularCaseToCoreDrafts(
           background: `ตามที่ ${agency.divisionName} มีความจำเป็นต้อง${actionVerb}${input.title} ${input.purposeText} ภายใต้แนวทางปฏิบัติตาม${def.officialRef}`,
           facts: [
             tableToken,
-            toThaiDigits(`ทั้งนี้ ขอเบิกยืมเงินงบประมาณจาก ${budgetDesc} เป็นจำนวนเงินทั้งสิ้น ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) โดยมี ${assignedName} ตำแหน่ง ${assignedPos} เป็นผู้ยืมเงิน${input.dates.loanContractNo ? ` (อ้างอิงเลขที่สัญญายืมเงิน ${input.dates.loanContractNo})` : ''}`),
+            toThaiDigits(`ทั้งนี้ ขอเบิกยืมเงินงบประมาณจาก ${budgetDesc} เป็นจำนวนเงินทั้งสิ้น ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) โดยมี ${borrowerName} ตำแหน่ง ${borrowerPos} เป็นผู้ยืมเงิน${input.dates.loanContractNo ? ` (อ้างอิงเลขที่สัญญายืมเงิน ${input.dates.loanContractNo})` : ''}`),
           ].join('\n\n'),
           consideration: `เมื่อดำเนินการเสร็จสิ้นแล้ว ผู้ยืมจะรีบนำหลักฐานการจ่ายเงินที่ถูกต้องพร้อมเงินเหลือจ่าย (ถ้ามี) มาส่งใช้คืนเงินยืมภายใน ${toThaiDigits(input.dates.loanClearanceDays || 15)} วันทำการ${dueLoanIso ? ` (ไม่เกินวันที่ ${formatThaiDate(dueLoanIso)})` : ''}`,
           proposal: 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติยืมเงินทดรองราชการดังกล่าว',
-          signerName: assignedName,
-          signerPosition: assignedPos,
+          signerName: borrowerName,
+          signerPosition: borrowerPos,
           opinions: buildReviewOpinions(input, 'อนุมัติให้ยืมเงินตามเสนอ'),
           attachments: '1. สัญญายืมเงิน จำนวน 1 ชุด\n2. บันทึกอนุมัติหลักการ/ขอซื้อ จำนวน 1 ชุด',
         }),
@@ -342,11 +607,15 @@ export function mapCircularCaseToCoreDrafts(
           : input.actionKind === 'RENT'
             ? 'รายงานขอเช่า'
             : 'รายงานขอซื้อ';
-      const purposeClause = input.purposeText.trim()
-        ? input.purposeText.trim().startsWith('เพื่อ')
-          ? input.purposeText.trim()
-          : `เพื่อดำเนิน${input.purposeText.trim()}`
-        : `เพื่อดำเนินการ${actionVerb}${input.title}`;
+      const refReqNo = input.dates.purchaseReportNo || input.dates.beforeApprovalNo;
+      const refReqDate = input.dates.purchaseReportDate || input.dates.beforeApprovalDate;
+      const purposeClause = input.projectFullName?.trim()
+        ? `เพื่อดำเนิน${input.projectFullName.trim()}`
+        : input.purposeText.trim()
+          ? input.purposeText.trim().startsWith('เพื่อ')
+            ? input.purposeText.trim()
+            : `เพื่อดำเนิน${input.purposeText.trim()}`
+          : `เพื่อดำเนินการ${actionVerb}${input.title}`;
       mapped.push({
         docId,
         stage: 'AFTER',
@@ -359,7 +628,7 @@ export function mapCircularCaseToCoreDrafts(
           runningNo: input.dates.afterReportNo,
           date: input.dates.afterReportDate,
           background: toThaiDigits(
-            `ตามที่ได้รับมอบหมายให้ข้าพเจ้า ${assignedName} ตำแหน่ง ${assignedPos} ตามบันทึกข้อความ${agency.divisionName} ${agency.municipalityName} ที่ ${memoNumberRef(agency.codes.internalMemoPrefix, input.dates.beforeApprovalNo)} ลงวันที่ ${safeDateThai(input.dates.beforeApprovalDate)} เรื่อง ${requestActionLabel}${input.title} ตามนัยหนังสือ ที่ กค (กวจ) 0405.2/ว 804 เป็นผู้รับผิดชอบเพื่อไปดำเนินการในการ${actionVerb}พัสดุวงเงินไม่เกิน 50,000 บาท ตามหนังสือคณะกรรมการวินิจฉัยปัญหาการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ ด่วนที่สุด ที่ กค (กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน พ.ศ. 2568 ${purposeClause} ประจำปีงบประมาณ ${input.budgetLine.fiscalYearBE} ค่า${actionVerb}${input.title} จำนวน ${input.items.length} รายการ เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) นั้น`,
+            `ตามที่ได้รับมอบหมายให้ข้าพเจ้า ${assignedName} ตำแหน่ง ${assignedPos} ตามบันทึกข้อความ${agency.divisionName} ${agency.municipalityName} ที่ ${memoNumberRef(agency.codes.internalMemoPrefix, refReqNo)} ลงวันที่ ${safeDateThai(refReqDate)} เรื่อง ${requestActionLabel}${input.title} ตามนัยหนังสือ ที่ กค (กวจ) 0405.2/ว 804 เป็นผู้รับผิดชอบเพื่อไปดำเนินการในการ${actionVerb}พัสดุวงเงินไม่เกิน 50,000 บาท ตามหนังสือคณะกรรมการวินิจฉัยปัญหาการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ ด่วนที่สุด ที่ กค (กวจ) 0405.2/ว 804 ลงวันที่ 12 พฤศจิกายน พ.ศ. 2568 ${purposeClause} ประจำปีงบประมาณ ${input.budgetLine.fiscalYearBE} ค่า${actionVerb}${input.title} จำนวน ${input.items.length} รายการ เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) นั้น`,
           ),
           facts: [
             `บัดนี้ ข้าพเจ้าได้ดำเนินการ${actionVerb}พัสดุเสร็จสิ้นแล้ว จึงขอรายงานสรุปผลการ${actionVerb}ในครั้งนี้ ดังรายละเอียดดังต่อไปนี้`,
@@ -383,11 +652,16 @@ export function mapCircularCaseToCoreDrafts(
       });
     } else if (docId === 'C804-3') {
       const isLoan = input.paymentMode === 'ADVANCE_LOAN';
-      const director = input.signatories.divisionDirector;
       const budgetLedgerTable = buildBudgetLedgerCustomTable(input, amounts);
       const subject = isLoan
-        ? `ขออนุมัติส่งใช้คืนเงินยืมและเบิกจ่ายเงินค่าจัดซื้อ${input.title}`
-        : `ขออนุมัติเบิกจ่ายเงินค่าจัดซื้อ${input.title}`;
+        ? `ขออนุมัติส่งใช้คืนเงินยืมและเบิกจ่ายเงินค่า${actionVerb}${input.title}`
+        : `ขออนุมัติเบิกจ่ายเงินค่า${actionVerb}${input.title}`;
+      const borrowerClause =
+        isLoan && borrowerName !== assignedName
+          ? ` ซึ่งทำสัญญายืมเงินในนาม ${borrowerName} ตำแหน่ง ${borrowerPos} (ผู้ดำเนินการจัดซื้อ: ${assignedName})`
+          : isLoan
+            ? ` ในนาม ${borrowerName} ตำแหน่ง ${borrowerPos}`
+            : '';
       mapped.push({
         docId,
         stage: 'AFTER',
@@ -399,20 +673,21 @@ export function mapCircularCaseToCoreDrafts(
           date: input.dates.disbursementDate,
           background: [
             toThaiDigits(
-              `ตามเทศบัญญัติงบประมาณรายจ่ายประจำปี พ.ศ. ${input.budgetLine.fiscalYearBE} ${agency.divisionName} ${input.budgetLine.planName} ${input.budgetLine.workName} ${input.budgetLine.categoryGroup} ประเภท${input.budgetLine.categoryType} ตั้งไว้ ${fmtMoney(amounts.budgetAvailable)} บาท (${toThaiBahtText(amounts.budgetAvailable)}) นั้น`,
+              `ตามเทศบัญญัติงบประมาณรายจ่ายประจำปี พ.ศ. ${input.budgetLine.fiscalYearBE} ${agency.divisionName} ${input.budgetLine.planName} ${input.budgetLine.workName} ${input.budgetLine.categoryGroup} ${input.budgetLine.categoryType}${projectBudgetClause} ตั้งไว้ ${fmtMoney(amounts.budgetAvailable)} บาท (${toThaiBahtText(amounts.budgetAvailable)}) นั้น`,
             ),
             budgetLedgerTable,
           ].join('\n\n'),
           facts: toThaiDigits(
             isLoan
-              ? `เห็นควรอนุมัติส่งใช้คืนเงินยืม${input.dates.loanContractNo ? ` ตามสัญญายืมเงินเลขที่ ${input.dates.loanContractNo}` : ''} และเบิกจ่ายค่าจัดซื้อ${input.title} จำนวน ${input.items.length} รายการ (ตามหนังสือ ว 804) ให้แก่ ${vendorName} เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) ตามระเบียบฯ ต่อไป`
-              : `เห็นควรเบิกจ่ายค่าจัดซื้อ${input.title} จำนวน ${input.items.length} รายการ (ตามหนังสือ ว 804) ให้แก่ ${vendorName} เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) ตามระเบียบฯ ต่อไป`,
+              ? `เห็นควรอนุมัติส่งใช้คืนเงินยืม${input.dates.loanContractNo ? ` ตามสัญญาการยืมเงินเลขที่ ${input.dates.loanContractNo}` : ''}${input.dates.loanVoucherNo ? ` (ฎีกายืมเงิน ${input.dates.loanVoucherNo})` : ''}${borrowerClause} และเบิกจ่ายค่า${actionVerb}${input.title} จำนวน ${input.items.length} รายการ (ตามหนังสือ ว 804) เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) ตามระเบียบฯ ต่อไป`
+              : `เห็นควรเบิกจ่ายค่า${actionVerb}${input.title} จำนวน ${input.items.length} รายการ (ตามหนังสือ ว 804) ให้แก่ ${vendorName} เป็นเงิน ${fmtMoney(amounts.grandTotal)} บาท (${toThaiBahtText(amounts.grandTotal)}) ตามระเบียบฯ ต่อไป`,
           ),
-          proposal: 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และโปรดลงนามในฎีกาที่แนบมาด้วยแล้ว',
+          consideration: 'จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และโปรดลงนามในฎีกาที่แนบมาด้วยแล้ว',
+          proposal: '',
           signerName: director.fullName,
           signerPosition: personPosition(director),
           opinions: [],
-          attachments: `1. บันทึกขออนุมัติจัดซื้อ (ว 804) จำนวน 1 ชุด\n2. รายงานสรุปผลการจัดซื้อ (ว 804) จำนวน 1 ชุด\n3. ${receiptRef} พร้อมข้อความตรวจรับ จำนวน 1 ฉบับ`,
+          attachments: `1. บันทึกขออนุมัติจัดซื้อและรายงานขอซื้อ (ว 804) จำนวน 1 ชุด\n2. รายงานสรุปผลการจัดซื้อ และส่งใช้เงินยืม (ว 804) จำนวน 1 ชุด\n3. ${receiptRef} พร้อมข้อความตรวจรับ จำนวน 1 ฉบับ`,
         }),
       });
     } else if (docId === 'C119T1-1') {

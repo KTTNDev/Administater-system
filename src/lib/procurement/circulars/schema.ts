@@ -17,14 +17,33 @@ export const CircularTypeSchema = z.enum(['W804', 'W119_TABLE1', 'W119_TABLE2'])
 export const CircularActionKindSchema = z.enum(['BUY', 'HIRE', 'RENT', 'DISBURSE_ONLY']);
 export const CircularPaymentModeSchema = z.enum(['DIRECT_DISBURSE', 'ADVANCE_LOAN', 'OUT_OF_POCKET']);
 
+export const CircularAttachmentSchema = z.object({
+  id: z.string().uuid(),
+  checklistId: z.string().max(80).default('general'),
+  label: z.string().trim().min(1).max(240),
+  name: z.string().max(240),
+  originalName: z.string().max(240).default(''),
+  pages: z.number().int().positive().default(1),
+  bytes: z.number().int().positive().default(1),
+  uploadedAt: z.string().default(''),
+  docRefNo: z.string().max(120).default(''),
+  docDate: z.string().max(40).default(''),
+});
+
 export const CircularDatesSchema = z.object({
   // ก่อนดำเนินการ (ว 804: ขออนุมัติจัดซื้อก่อน / ว 119 ตาราง 2: ขออนุมัติโครงการ-ค่าใช้จ่ายก่อน)
   beforeApprovalNo: optionalRunningNo,
   beforeApprovalDate: optionalIso,
+  // คำสั่งแต่งตั้งเจ้าหน้าที่กำหนดคุณลักษณะฯ + รายงานขอซื้อ ว 804
+  orderNo: z.string().max(40).default(''),
+  orderDate: optionalIso,
+  purchaseReportNo: optionalRunningNo,
+  purchaseReportDate: optionalIso,
   // ยืมเงิน (แสดงเมื่อเลือก ADVANCE_LOAN)
   loanRequestNo: optionalRunningNo,
   loanRequestDate: optionalIso,
   loanContractNo: z.string().max(80).default(''),
+  loanVoucherNo: z.string().max(80).default(''),
   loanClearanceDays: z.number().int().min(1).max(60).default(15),
   // วันดำเนินการจัดซื้อ / จ้าง / รับของ / จัดกิจกรรม
   executionDate: optionalIso,
@@ -54,8 +73,15 @@ export const CircularCaseInputSchema = z.object({
   expenseItemCode: z.string().max(40).default('W804_01'),
   title: z.string().trim().min(1, 'กรุณาระบุชื่อเรื่อง/รายการ').max(300),
   purposeText: z.string().trim().min(1, 'กรุณาระบุเหตุผลความจำเป็น').max(2000),
+  projectFullName: z.string().trim().max(400).default(''),
+  eventScheduleText: z.string().trim().max(500).default(''),
+  tableHeadingLabel: z.string().trim().max(200).default(''),
+  torObjectives: z.array(z.string().max(500)).max(10).default([]),
   assignedOfficerName: z.string().trim().max(200).default(''),
   assignedOfficerPosition: z.string().trim().max(200).default(''),
+  // ผู้ทำสัญญายืมเงิน (กรณีผู้จัดซื้อ/เจ้าของโครงการยืมเงินเองไม่ได้ ต้องให้ผู้อื่นยืมแทน)
+  borrowerName: z.string().trim().max(200).default(''),
+  borrowerPosition: z.string().trim().max(200).default(''),
   budgetLine: BudgetLineSchema,
   budgetSpentBefore: z.number().finite().nonnegative().default(0),
   items: z.array(LineItemSchema).min(1, 'ต้องมีอย่างน้อย 1 รายการ').max(200),
@@ -63,6 +89,7 @@ export const CircularCaseInputSchema = z.object({
   dates: CircularDatesSchema,
   signatories: SignatoryChainSchema,
   checkedEvidenceIds: z.array(z.string()).default([]),
+  attachments: z.array(CircularAttachmentSchema).max(40).default([]),
   note: z.string().max(2000).default(''),
 });
 
@@ -74,6 +101,7 @@ export const StoredCircularCaseSchema = z.object({
   caseInput: CircularCaseInputSchema,
 });
 
+export type CircularAttachment = z.infer<typeof CircularAttachmentSchema>;
 export type CircularDates = z.infer<typeof CircularDatesSchema>;
 export type CircularCaseInput = z.infer<typeof CircularCaseInputSchema>;
 export type StoredCircularCase = z.infer<typeof StoredCircularCaseSchema>;

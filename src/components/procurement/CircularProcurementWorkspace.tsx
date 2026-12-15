@@ -12,10 +12,12 @@ import {
   Clock,
   Download,
   ExternalLink,
+  Eye,
   FileCheck2,
   FileText,
   Info,
   LoaderCircle,
+  Paperclip,
   Plus,
   RefreshCw,
   Save,
@@ -23,6 +25,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import type {SavedDraft} from '@/lib/document';
 import {documentHtml, type DocumentAssets} from '@/lib/render-document';
@@ -145,8 +148,14 @@ function createNewCircularRecord(master: WorkspaceMaster, type: CircularType): S
       expenseItemCode: defaultExpenseItemForCircular(type),
       title: defaultTitle,
       purposeText: 'เพื่อใช้ในการปฏิบัติราชการของกองสวัสดิการสังคม เทศบาลตำบลฉลอง',
+      projectFullName: '',
+      eventScheduleText: '',
+      tableHeadingLabel: '',
+      torObjectives: [],
       assignedOfficerName: officer.fullName,
       assignedOfficerPosition: officer.position,
+      borrowerName: '',
+      borrowerPosition: '',
       budgetLine: structuredClone(budgetLine),
       budgetSpentBefore: 0,
       items: [
@@ -162,9 +171,14 @@ function createNewCircularRecord(master: WorkspaceMaster, type: CircularType): S
       dates: {
         beforeApprovalNo: '',
         beforeApprovalDate: planned.beforeApprovalDate ?? '',
+        orderNo: '',
+        orderDate: planned.beforeApprovalDate ?? '',
+        purchaseReportNo: '',
+        purchaseReportDate: planned.beforeApprovalDate ?? '',
         loanRequestNo: '',
         loanRequestDate: planned.loanRequestDate ?? '',
         loanContractNo: '',
+        loanVoucherNo: '',
         loanClearanceDays: 15,
         executionDate: planned.executionDate ?? today,
         receiptNo: '',
@@ -181,6 +195,7 @@ function createNewCircularRecord(master: WorkspaceMaster, type: CircularType): S
         mayor: structuredClone(pick('mayor')),
       },
       checkedEvidenceIds: [],
+      attachments: [],
       note: '',
     },
   };
@@ -222,6 +237,8 @@ export function CircularProcurementWorkspace({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<StoredCircularCase | null>(null);
+  const [uploadingChecklistId, setUploadingChecklistId] = useState<string | null>(null);
+  const [customAttachLabel, setCustomAttachLabel] = useState('');
   const [fitPreview, setFitPreview] = useState(true);
   const [previewWidth, setPreviewWidth] = useState(480);
   const [previewHeight, setPreviewHeight] = useState(1123);
@@ -428,6 +445,69 @@ export function CircularProcurementWorkspace({
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBindingBusy(false);
+    }
+  }
+
+  async function handleUploadCircularAttachment(
+    fileList: FileList,
+    checklistId: string,
+    defaultLabel: string,
+  ) {
+    if (!record || fileList.length === 0) return;
+    setUploadingChecklistId(checklistId);
+    setError('');
+    try {
+      const form = new FormData();
+      for (const f of Array.from(fileList)) {
+        form.append('files[]', f);
+      }
+      const res = await procurementFetch('/api/procurement/external-files', {
+        method: 'POST',
+        body: form,
+      }, 120000);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'อัปโหลดเอกสารแนบท้ายไม่สำเร็จ');
+      }
+      const uploaded = (Array.isArray(data) ? data : []) as Array<{
+        id: string;
+        name: string;
+        originalName: string;
+        label: string;
+        pages: number;
+        bytes: number;
+        uploadedAt: string;
+      }>;
+      updateCase(d => {
+        const current = d.attachments ?? [];
+        const added = uploaded.map(item => ({
+          id: item.id,
+          checklistId,
+          label:
+            checklistId === 'general' && customAttachLabel.trim()
+              ? customAttachLabel.trim()
+              : uploaded.length === 1 && defaultLabel
+                ? defaultLabel
+                : item.label || item.name,
+          name: item.name,
+          originalName: item.originalName || item.name,
+          pages: item.pages,
+          bytes: item.bytes,
+          uploadedAt: item.uploadedAt,
+          docRefNo: '',
+          docDate: '',
+        }));
+        d.attachments = [...current, ...added];
+        if (checklistId !== 'general' && !d.checkedEvidenceIds.includes(checklistId)) {
+          d.checkedEvidenceIds = [...d.checkedEvidenceIds, checklistId];
+        }
+      });
+      if (checklistId === 'general') setCustomAttachLabel('');
+      setMessage(`อัปโหลดเอกสารแนบท้ายแล้ว ${uploaded.length} ไฟล์ (อย่าลืมกด "บันทึก" เพื่อเก็บข้อมูลลงฐานข้อมูล)`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'อัปโหลดเอกสารแนบท้ายไม่สำเร็จ');
+    } finally {
+      setUploadingChecklistId(null);
     }
   }
 
@@ -1044,6 +1124,37 @@ export function CircularProcurementWorkspace({
                 />
               </label>
 
+              {c.circularType === 'W804' && (
+                <>
+                  <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10}}>
+                    <label className="pw-field">
+                      <span>ชื่อโครงการตามเทศบัญญัติ (ถ้ามี)</span>
+                      <input
+                        value={c.projectFullName ?? ''}
+                        onChange={e => updateCase(d => { d.projectFullName = e.target.value; })}
+                        placeholder="เช่น โครงการส่งเสริมศักยภาพเด็กและเยาวชนตำบลฉลอง"
+                      />
+                    </label>
+                    <label className="pw-field">
+                      <span>หัวตารางรายการค่าใช้จ่าย</span>
+                      <input
+                        value={c.tableHeadingLabel ?? ''}
+                        onChange={e => updateCase(d => { d.tableHeadingLabel = e.target.value; })}
+                        placeholder="เช่น ค่าใช้จ่ายสำหรับพิธีเปิด"
+                      />
+                    </label>
+                  </div>
+                  <label className="pw-field">
+                    <span>วันเวลาและสถานที่จัดงาน / ดำเนินโครงการ</span>
+                    <input
+                      value={c.eventScheduleText ?? ''}
+                      onChange={e => updateCase(d => { d.eventScheduleText = e.target.value; })}
+                      placeholder="เช่น ในวันเสาร์ที่ 12 ธันวาคม และวันอาทิตย์ที่ 13 ธันวาคม 2569 ณ บีทีซี สเปซ หมู่ที่ 8 ตำบลฉลอง..."
+                    />
+                  </label>
+                </>
+              )}
+
               <div style={{display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 10}}>
                 <label className="pw-field">
                   <span>รายการงบประมาณที่ใช้เบิกจ่าย</span>
@@ -1297,7 +1408,7 @@ export function CircularProcurementWorkspace({
 
               <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10}}>
                 <label className="pw-field">
-                  <span>ชื่อ-สกุล ผู้รับผิดชอบ *</span>
+                  <span>ชื่อ-สกุล ผู้รับผิดชอบ / ผู้ดำเนินการจัดซื้อ *</span>
                   <input
                     id="circ-assignedOfficerName"
                     value={c.assignedOfficerName}
@@ -1312,6 +1423,63 @@ export function CircularProcurementWorkspace({
                   />
                 </label>
               </div>
+
+              {c.paymentMode === 'ADVANCE_LOAN' && (
+                <div
+                  style={{
+                    padding: 10,
+                    borderRadius: 8,
+                    border: '1px solid #BFDBFE',
+                    background: '#EFF6FF',
+                    display: 'grid',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8}}>
+                    <strong style={{fontSize: 13, color: '#1D4ED8'}}>
+                      ผู้ทำสัญญายืมเงินทดรองราชการ (ระบุแยกกรณีผู้จัดซื้อไม่ได้เป็นผู้ยืมเงินเอง)
+                    </strong>
+                    <select
+                      value=""
+                      onChange={e => {
+                        const p = master.people.find(x => x.id === e.target.value);
+                        if (p) {
+                          updateCase(d => {
+                            d.borrowerName = p.fullName;
+                            d.borrowerPosition = [p.position, p.actingLine, p.actingTarget].filter(Boolean).join(' ');
+                          });
+                        }
+                      }}
+                      style={{maxWidth: 240}}
+                    >
+                      <option value="">เลือกผู้ยืมจากบุคลากร…</option>
+                      {master.people.map(p => (
+                        <option key={p.id} value={p.id}>
+                          {p.fullName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10}}>
+                    <label className="pw-field">
+                      <span>ชื่อ-สกุล ผู้ยืมเงิน (ตามสัญญายืมเงิน)</span>
+                      <input
+                        value={c.borrowerName ?? ''}
+                        onChange={e => updateCase(d => { d.borrowerName = e.target.value; })}
+                        placeholder="เว้นว่างหากเป็นคนเดียวกับผู้ดำเนินการจัดซื้อ"
+                      />
+                    </label>
+                    <label className="pw-field">
+                      <span>ตำแหน่งผู้ยืมเงิน</span>
+                      <input
+                        value={c.borrowerPosition ?? ''}
+                        onChange={e => updateCase(d => { d.borrowerPosition = e.target.value; })}
+                        placeholder="เช่น หัวหน้าฝ่ายสังคมสงเคราะห์"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
 
               <hr style={{border: 0, borderTop: '1px solid var(--border, #D0D7DE)', margin: '4px 0'}} />
               <strong style={{fontSize: 14}}>สายผู้เสนอและผู้อนุมัติในบันทึกข้อความ</strong>
@@ -1385,7 +1553,7 @@ export function CircularProcurementWorkspace({
                         <input
                           value={c.dates.beforeApprovalNo}
                           onChange={e => updateCase(d => { d.dates.beforeApprovalNo = e.target.value.replace(/\D/g, ''); })}
-                          placeholder="เลขรัน เช่น 125"
+                          placeholder="เลขรัน เช่น 1528"
                         />
                       </label>
                       <label className="pw-field">
@@ -1400,18 +1568,59 @@ export function CircularProcurementWorkspace({
                     </div>
                   )}
 
+                  {c.circularType === 'W804' && (
+                    <>
+                      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8}}>
+                        <label className="pw-field">
+                          <span>เลขที่คำสั่งแต่งตั้งผู้กำหนดคุณลักษณะฯ</span>
+                          <input
+                            value={c.dates.orderNo ?? ''}
+                            onChange={e => updateCase(d => { d.dates.orderNo = e.target.value; })}
+                            placeholder="เช่น 2409/2569"
+                          />
+                        </label>
+                        <label className="pw-field">
+                          <span>วันที่คำสั่งแต่งตั้งฯ</span>
+                          <input
+                            type="date"
+                            value={c.dates.orderDate ?? ''}
+                            onChange={e => updateCase(d => { d.dates.orderDate = e.target.value; })}
+                          />
+                        </label>
+                      </div>
+                      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8}}>
+                        <label className="pw-field">
+                          <span>เลขที่บันทึกรายงานขอซื้อ (ว 804)</span>
+                          <input
+                            value={c.dates.purchaseReportNo ?? ''}
+                            onChange={e => updateCase(d => { d.dates.purchaseReportNo = e.target.value.replace(/\D/g, ''); })}
+                            placeholder="เลขรัน เช่น 1530"
+                          />
+                        </label>
+                        <label className="pw-field">
+                          <span>วันที่รายงานขอซื้อ (ว 804)</span>
+                          <input
+                            type="date"
+                            value={c.dates.purchaseReportDate ?? ''}
+                            onChange={e => updateCase(d => { d.dates.purchaseReportDate = e.target.value; })}
+                          />
+                        </label>
+                      </div>
+                    </>
+                  )}
+
                   {c.paymentMode === 'ADVANCE_LOAN' && (
-                    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 110px', gap: 8}}>
+                    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 95px', gap: 8}}>
                       <label className="pw-field">
-                        <span>เลขที่บันทึกขอยืมเงิน</span>
+                        <span>เลขที่บันทึกเบิกเงินยืม</span>
                         <input
                           value={c.dates.loanRequestNo}
                           onChange={e => updateCase(d => { d.dates.loanRequestNo = e.target.value.replace(/\D/g, ''); })}
-                          placeholder="เลขรัน"
+                          placeholder="เช่น 1563"
                         />
                       </label>
                       <label className="pw-field">
-                        <span>วันที่ขอยืมเงิน *</span>
+                        <span>วันที่เบิกเงินยืม *</span>
                         <input
                           id="circ-dates.loanRequestDate"
                           type="date"
@@ -1424,11 +1633,19 @@ export function CircularProcurementWorkspace({
                         <input
                           value={c.dates.loanContractNo}
                           onChange={e => updateCase(d => { d.dates.loanContractNo = e.target.value; })}
-                          placeholder="เช่น 12/2569"
+                          placeholder="เช่น B00019/70"
                         />
                       </label>
                       <label className="pw-field">
-                        <span>ล้างภายใน (วัน)</span>
+                        <span>เลขที่ฎีกา/คลังรับ</span>
+                        <input
+                          value={c.dates.loanVoucherNo ?? ''}
+                          onChange={e => updateCase(d => { d.dates.loanVoucherNo = e.target.value; })}
+                          placeholder="เช่น ย.92/70"
+                        />
+                      </label>
+                      <label className="pw-field">
+                        <span>ล้าง (วัน)</span>
                         <input
                           type="number"
                           min={1}
@@ -1583,8 +1800,10 @@ export function CircularProcurementWorkspace({
                       {sm.label}
                     </div>
                     {itemsInStage.map(item => {
-                      const checked = c.checkedEvidenceIds.includes(item.id);
+                      const itemAttachments = (c.attachments ?? []).filter(a => a.checklistId === item.id);
+                      const checked = c.checkedEvidenceIds.includes(item.id) || itemAttachments.length > 0;
                       const isLinked = item.coreDocId ? links.some(l => l.doc_id === item.coreDocId && l.draft) : false;
+                      const isUploadingThis = uploadingChecklistId === item.id;
                       return (
                         <div
                           key={item.id}
@@ -1594,47 +1813,162 @@ export function CircularProcurementWorkspace({
                             border: '1px solid var(--border, #D0D7DE)',
                             background: 'var(--surface, #F2F4F7)',
                             display: 'flex',
-                            alignItems: 'flex-start',
-                            justifyContent: 'space-between',
-                            gap: 10,
+                            flexDirection: 'column',
+                            gap: 8,
                           }}
                         >
-                          <label style={{display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer', flex: 1}}>
-                            <input
-                              type="checkbox"
-                              checked={item.isCoreGenerated ? isLinked || checked : checked}
-                              onChange={e =>
-                                updateCase(d => {
-                                  const next = new Set(d.checkedEvidenceIds);
-                                  if (e.target.checked) next.add(item.id);
-                                  else next.delete(item.id);
-                                  d.checkedEvidenceIds = Array.from(next);
-                                })
-                              }
-                              style={{marginTop: 3}}
-                            />
-                            <div>
-                              <div style={{fontWeight: 600, fontSize: 13}}>{item.title}</div>
-                              <div style={{fontSize: 12, opacity: 0.78, marginTop: 2}}>{item.detail}</div>
-                              {item.deadlineRule && (
-                                <div style={{fontSize: 11.5, color: sm.badgeColor, marginTop: 3}}>
-                                  กำหนดเวลา: {item.deadlineRule}
+                          <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10}}>
+                            <label style={{display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer', flex: 1}}>
+                              <input
+                                type="checkbox"
+                                checked={item.isCoreGenerated ? isLinked || checked : checked}
+                                onChange={e =>
+                                  updateCase(d => {
+                                    const next = new Set(d.checkedEvidenceIds);
+                                    if (e.target.checked) next.add(item.id);
+                                    else next.delete(item.id);
+                                    d.checkedEvidenceIds = Array.from(next);
+                                  })
+                                }
+                                style={{marginTop: 3}}
+                              />
+                              <div>
+                                <div style={{fontWeight: 600, fontSize: 13}}>{item.title}</div>
+                                <div style={{fontSize: 12, opacity: 0.78, marginTop: 2}}>{item.detail}</div>
+                                {item.deadlineRule && (
+                                  <div style={{fontSize: 11.5, color: sm.badgeColor, marginTop: 3}}>
+                                    กำหนดเวลา: {item.deadlineRule}
+                                  </div>
+                                )}
+                              </div>
+                            </label>
+                            {item.isCoreGenerated && item.coreDocId ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedDocId(item.coreDocId as CircularCoreDocId)}
+                                style={{fontSize: 11.5, whiteSpace: 'nowrap'}}
+                              >
+                                {isLinked ? 'ดูร่างที่สร้างแล้ว' : 'ดูตัวอย่าง A4'}
+                              </button>
+                            ) : (
+                              <label
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  fontSize: 11.5,
+                                  fontWeight: 600,
+                                  padding: '5px 9px',
+                                  borderRadius: 7,
+                                  border: '1px solid #93C5FD',
+                                  background: '#FFFFFF',
+                                  color: '#1D4ED8',
+                                  cursor: isUploadingThis ? 'wait' : 'pointer',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {isUploadingThis ? (
+                                  <LoaderCircle size={13} className="spin" />
+                                ) : (
+                                  <Upload size={13} strokeWidth={1.75} />
+                                )}
+                                <span>{isUploadingThis ? 'กำลังอัปโหลด…' : 'อัปโหลดแนบท้าย'}</span>
+                                <input
+                                  type="file"
+                                  multiple
+                                  accept=".pdf,.jpg,.jpeg,.png,.webp"
+                                  disabled={Boolean(uploadingChecklistId)}
+                                  style={{display: 'none'}}
+                                  onChange={e => {
+                                    const files = e.target.files;
+                                    if (files && files.length > 0) {
+                                      void handleUploadCircularAttachment(files, item.id, item.title);
+                                    }
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                            )}
+                          </div>
+
+                          {itemAttachments.length > 0 && (
+                            <div style={{display: 'grid', gap: 5, paddingLeft: 24}}>
+                              {itemAttachments.map(att => (
+                                <div
+                                  key={att.id}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: 8,
+                                    padding: '6px 9px',
+                                    borderRadius: 7,
+                                    background: '#FFFFFF',
+                                    border: '1px solid #CBD5E1',
+                                    fontSize: 12,
+                                  }}
+                                >
+                                  <div style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
+                                    <Paperclip size={13} strokeWidth={1.75} style={{color: '#1D4ED8', flexShrink: 0}} />
+                                    <span style={{fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+                                      {att.label || att.name}
+                                    </span>
+                                    <span style={{opacity: 0.65, fontSize: 11, fontVariantNumeric: 'tabular-nums', flexShrink: 0}}>
+                                      ({att.pages} หน้า · {(att.bytes / 1024).toFixed(0)} KB)
+                                    </span>
+                                  </div>
+                                  <div style={{display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0}}>
+                                    <a
+                                      href={`/api/attachments/${att.id}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                        padding: '3px 7px',
+                                        borderRadius: 5,
+                                        border: '1px solid #CBD5E1',
+                                        fontSize: 11.5,
+                                        textDecoration: 'none',
+                                        color: '#0F172A',
+                                      }}
+                                    >
+                                      <Eye size={12} strokeWidth={1.75} />
+                                      ดู PDF
+                                    </a>
+                                    <a
+                                      href={`/api/attachments/${att.id}?original=1`}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                        padding: '3px 7px',
+                                        borderRadius: 5,
+                                        border: '1px solid #CBD5E1',
+                                        fontSize: 11.5,
+                                        textDecoration: 'none',
+                                        color: '#0F172A',
+                                      }}
+                                    >
+                                      <Download size={12} strokeWidth={1.75} />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      aria-label="ลบไฟล์แนบ"
+                                      onClick={() =>
+                                        updateCase(d => {
+                                          d.attachments = (d.attachments ?? []).filter(x => x.id !== att.id);
+                                        })
+                                      }
+                                      style={{padding: '3px 6px', fontSize: 11.5}}
+                                    >
+                                      <Trash2 size={12} strokeWidth={1.75} />
+                                    </button>
+                                  </div>
                                 </div>
-                              )}
+                              ))}
                             </div>
-                          </label>
-                          {item.isCoreGenerated && item.coreDocId ? (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedDocId(item.coreDocId as CircularCoreDocId)}
-                              style={{fontSize: 11.5, whiteSpace: 'nowrap'}}
-                            >
-                              {isLinked ? 'ดูร่างที่สร้างแล้ว' : 'ดูตัวอย่าง A4'}
-                            </button>
-                          ) : (
-                            <span style={{fontSize: 11, padding: '2px 7px', borderRadius: 999, background: '#FEF3C7', color: '#92400E', whiteSpace: 'nowrap'}}>
-                              หลักฐานแนบ
-                            </span>
                           )}
                         </div>
                       );
@@ -1642,6 +1976,151 @@ export function CircularProcurementWorkspace({
                   </div>
                 );
               })}
+
+              {/* General Extra Attachments Section */}
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 8,
+                  border: '1px dashed #94A3B8',
+                  background: '#F8FAFC',
+                  display: 'grid',
+                  gap: 8,
+                }}
+              >
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8}}>
+                  <strong style={{fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6}}>
+                    <Paperclip size={14} strokeWidth={1.75} />
+                    เอกสารแนบท้ายเพิ่มเติม (PDF / รูปภาพ · แนบแล้ว {(c.attachments ?? []).length} ไฟล์)
+                  </strong>
+                  <div style={{display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+                    <input
+                      value={customAttachLabel}
+                      onChange={e => setCustomAttachLabel(e.target.value)}
+                      placeholder="ชื่อเอกสาร เช่น ใบเสนอราคา / ภาพถ่าย..."
+                      style={{width: 220, fontSize: 12}}
+                    />
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        padding: '5px 10px',
+                        borderRadius: 7,
+                        border: '1px solid #05386B',
+                        background: '#FFFFFF',
+                        color: '#05386B',
+                        cursor: uploadingChecklistId ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {uploadingChecklistId === 'general' ? (
+                        <LoaderCircle size={13} className="spin" />
+                      ) : (
+                        <Upload size={13} strokeWidth={1.75} />
+                      )}
+                      <span>เพิ่มไฟล์แนบ</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        disabled={Boolean(uploadingChecklistId)}
+                        style={{display: 'none'}}
+                        onChange={e => {
+                          const files = e.target.files;
+                          if (files && files.length > 0) {
+                            void handleUploadCircularAttachment(files, 'general', '');
+                          }
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {(c.attachments ?? []).filter(a => a.checklistId === 'general').length > 0 && (
+                  <div style={{display: 'grid', gap: 5}}>
+                    {(c.attachments ?? [])
+                      .filter(a => a.checklistId === 'general')
+                      .map(att => (
+                        <div
+                          key={att.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            padding: '6px 9px',
+                            borderRadius: 7,
+                            background: '#FFFFFF',
+                            border: '1px solid #CBD5E1',
+                            fontSize: 12,
+                          }}
+                        >
+                          <div style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
+                            <Paperclip size={13} strokeWidth={1.75} style={{color: '#1D4ED8', flexShrink: 0}} />
+                            <span style={{fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+                              {att.label || att.name}
+                            </span>
+                            <span style={{opacity: 0.65, fontSize: 11, fontVariantNumeric: 'tabular-nums', flexShrink: 0}}>
+                              ({att.pages} หน้า · {(att.bytes / 1024).toFixed(0)} KB)
+                            </span>
+                          </div>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0}}>
+                            <a
+                              href={`/api/attachments/${att.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '3px 7px',
+                                borderRadius: 5,
+                                border: '1px solid #CBD5E1',
+                                fontSize: 11.5,
+                                textDecoration: 'none',
+                                color: '#0F172A',
+                              }}
+                            >
+                              <Eye size={12} strokeWidth={1.75} />
+                              ดู PDF
+                            </a>
+                            <a
+                              href={`/api/attachments/${att.id}?original=1`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '3px 7px',
+                                borderRadius: 5,
+                                border: '1px solid #CBD5E1',
+                                fontSize: 11.5,
+                                textDecoration: 'none',
+                                color: '#0F172A',
+                              }}
+                            >
+                              <Download size={12} strokeWidth={1.75} />
+                            </a>
+                            <button
+                              type="button"
+                              aria-label="ลบไฟล์แนบ"
+                              onClick={() =>
+                                updateCase(d => {
+                                  d.attachments = (d.attachments ?? []).filter(x => x.id !== att.id);
+                                })
+                              }
+                              style={{padding: '3px 6px', fontSize: 11.5}}
+                            >
+                              <Trash2 size={12} strokeWidth={1.75} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
 
               <div style={{padding: 10, borderRadius: 8, background: 'rgba(15,23,42,0.04)', fontSize: 12, display: 'grid', gap: 4}}>
                 <strong>หลักเกณฑ์การตรวจรับและข้อยกเว้นของ {def.shortCode}</strong>

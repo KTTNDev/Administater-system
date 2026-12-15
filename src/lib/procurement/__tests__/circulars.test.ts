@@ -19,8 +19,14 @@ function baseCircularInput(overrides: Partial<CircularCaseInput> = {}): Circular
     expenseItemCode: 'W804_01',
     title: 'กระดาษถ่ายเอกสาร A4',
     purposeText: 'เพื่อใช้ในการปฏิบัติราชการกองสวัสดิการสังคม',
+    projectFullName: '',
+    eventScheduleText: '',
+    tableHeadingLabel: '',
+    torObjectives: [],
     assignedOfficerName: 'นางสาววีนัส ลิมปนะวิทย์',
     assignedOfficerPosition: 'ผู้ช่วยเจ้าพนักงานธุรการ',
+    borrowerName: '',
+    borrowerPosition: '',
     budgetLine: {
       id: 'b1',
       fiscalYearBE: 2569,
@@ -51,9 +57,14 @@ function baseCircularInput(overrides: Partial<CircularCaseInput> = {}): Circular
     dates: {
       beforeApprovalNo: '101',
       beforeApprovalDate: '2026-07-06', // Monday
+      orderNo: '',
+      orderDate: '2026-07-06',
+      purchaseReportNo: '',
+      purchaseReportDate: '2026-07-06',
       loanRequestNo: '',
       loanRequestDate: '',
       loanContractNo: '',
+      loanVoucherNo: '',
       loanClearanceDays: 15,
       executionDate: '2026-07-06',
       receiptNo: 'INV-001',
@@ -70,6 +81,7 @@ function baseCircularInput(overrides: Partial<CircularCaseInput> = {}): Circular
       mayor: {id: 'p4', fullName: 'นายก เทศมนตรี', position: 'นายกเทศมนตรีตำบลฉลอง'},
     },
     checkedEvidenceIds: [],
+    attachments: [],
     note: '',
     ...overrides,
   };
@@ -91,7 +103,7 @@ describe('Procurement Circulars (ว 804 & ว 119 Table 1 / Table 2)', () => {
     expect(result.deadlines.workingDaysUsedForReport).toBe(2);
 
     const directDrafts = mapCircularCaseToCoreDrafts(input, defaultAgency);
-    expect(directDrafts.map(d => d.docId)).toEqual(['C804-1', 'C804-2', 'C804-3']);
+    expect(directDrafts.map(d => d.docId)).toEqual(['C804-1', 'C804-ORDER', 'C804-TOR', 'C804-REQ', 'C804-2', 'C804-3']);
     for (const d of directDrafts) {
       expect(() => documentSchema.parse(d.draft)).not.toThrow();
       expect(d.draft.circularSource).toEqual({caseId: input.id, docId: d.docId});
@@ -102,13 +114,13 @@ describe('Procurement Circulars (ว 804 & ว 119 Table 1 / Table 2)', () => {
       dates: {...baseCircularInput().dates, loanRequestDate: '2026-07-06', executionDate: '2026-07-07', afterReportDate: '2026-07-09', disbursementDate: '2026-07-10'},
     });
     const loanDrafts = mapCircularCaseToCoreDrafts(loanInput, defaultAgency);
-    expect(loanDrafts.map(d => d.docId)).toEqual(['C804-1', 'C804-LOAN', 'C804-2', 'C804-3']);
+    expect(loanDrafts.map(d => d.docId)).toEqual(['C804-1', 'C804-ORDER', 'C804-TOR', 'C804-REQ', 'C804-LOAN', 'C804-2', 'C804-3']);
     const c804Disburse = loanDrafts.find(d => d.docId === 'C804-3')!.draft;
     expect(c804Disburse.background).toContain('ตามเทศบัญญัติงบประมาณรายจ่ายประจำปี พ.ศ.');
     expect(c804Disburse.background).toContain('[[TABLE:');
     expect(c804Disburse.background).toContain('รวมเป็นเงิน');
     expect(c804Disburse.facts).toContain('เห็นควรอนุมัติส่งใช้คืนเงินยืม');
-    expect(c804Disburse.proposal).toBe('จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และโปรดลงนามในฎีกาที่แนบมาด้วยแล้ว');
+    expect(c804Disburse.consideration).toBe('จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และโปรดลงนามในฎีกาที่แนบมาด้วยแล้ว');
     expect(c804Disburse.signer).toBe(loanInput.signatories.divisionDirector.fullName);
     expect(c804Disburse.opinions).toEqual([]);
 

@@ -373,6 +373,37 @@ export async function mirrorProcurementCasesToDisk(
         }
       }
       await runWithConcurrency(pendingCircJobs, 3, job => job());
+
+      // Mirror uploaded external attachments for this circular case (ฎีกายืมเงิน / ใบผ่าน / สัญญายืม / ใบเสร็จ ฯลฯ)
+      if (options.includeExternal && Array.isArray(ci.attachments) && ci.attachments.length > 0) {
+        const extDir = path.join(caseDir, 'เอกสารแนบท้าย');
+        fs.mkdirSync(extDir, {recursive: true});
+        for (const [idx, att] of ci.attachments.entries()) {
+          const attKey = `circ-att:${att.id}`;
+          const prev = meta.items[attKey] ?? {};
+          const extFile = safeSegment(`${String(idx + 1).padStart(2, '0')}_${att.label || att.name}`, 84) + '.pdf';
+          const extPath = path.join(extDir, extFile);
+          if (prev.assetFile === extFile && fs.existsSync(extPath)) {
+            filesSkipped += 1;
+            continue;
+          }
+          try {
+            const loaded = readAttachment(att.id);
+            atomicWrite(extPath, loaded.file);
+            filesWritten += 1;
+            meta.items[attKey] = {
+              assetFile: extFile,
+            };
+          } catch (err) {
+            errors.push({
+              caseTitle: title,
+              item: `เอกสารแนบท้าย ${att.label}`,
+              message: err instanceof Error ? err.message : 'คัดลอกเอกสารแนบท้ายไม่สำเร็จ',
+            });
+          }
+        }
+      }
+
       writeMeta(caseDir, meta);
     }
   }
