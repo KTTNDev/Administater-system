@@ -93,7 +93,7 @@ interface Props {
 }
 
 const cardStyle: React.CSSProperties = {
-  background: '#F2F4F7',
+  background: 'var(--t-canvas, #F2F4F7)',
   border: '1px solid #CBD5E1',
   borderRadius: 12,
   padding: 14,
@@ -105,9 +105,9 @@ const pillBtn = (active: boolean): React.CSSProperties => ({
   gap: 6,
   padding: '6px 12px',
   borderRadius: 8,
-  border: `1px solid ${active ? '#05386B' : '#CBD5E1'}`,
-  background: active ? '#05386B' : '#FFFFFF',
-  color: active ? '#FFFFFF' : '#1E293B',
+  border: `1px solid ${active ? 'var(--t-primary-border, #05386B)' : 'var(--t-border-strong, #CBD5E1)'}`,
+  background: active ? 'var(--t-primary-bg, #05386B)' : 'var(--t-secondary-bg, #FFFFFF)',
+  color: active ? 'var(--t-primary-text, #FFFFFF)' : 'var(--t-ink, #1E293B)',
   fontSize: 13,
   fontWeight: 600,
   cursor: 'pointer',
@@ -118,9 +118,9 @@ const inputStyle: React.CSSProperties = {
   padding: '7px 10px',
   borderRadius: 8,
   border: '1px solid #CBD5E1',
-  background: '#FFFFFF',
+  background: 'var(--t-surface, #FFFFFF)',
   fontSize: 13.5,
-  color: '#0F172A',
+  color: 'var(--t-ink, #0F172A)',
 };
 
 const labelStyle: React.CSSProperties = {
@@ -128,7 +128,7 @@ const labelStyle: React.CSSProperties = {
   gap: 4,
   fontSize: 12.5,
   fontWeight: 600,
-  color: '#334155',
+  color: 'var(--t-ink, #334155)',
 };
 
 const FUNDING_PRESETS = [
@@ -493,7 +493,7 @@ export function PlanPacksWorkspace({
           <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
             <ClipboardList size={22} strokeWidth={1.75} color="#05386B" />
             <div>
-              <h2 style={{margin: 0, fontSize: 18, color: '#0F172A'}}>งานแผนพัฒนาท้องถิ่น (บันทึกข้อความ + แบบ ผ.02 / ผ.03)</h2>
+              <h2 style={{margin: 0, fontSize: 18, color: 'var(--t-ink, #0F172A)'}}>งานแผนพัฒนาท้องถิ่น (บันทึกข้อความ + แบบ ผ.02 / ผ.03)</h2>
             </div>
           </div>
           <div style={{display: 'flex', flexWrap: 'wrap', gap: 8}}>
@@ -525,13 +525,13 @@ export function PlanPacksWorkspace({
         </div>
 
         {error && (
-          <div role="alert" style={{padding: '10px 12px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', fontSize: 13}}>
+          <div role="alert" style={{padding: '10px 12px', borderRadius: 10, background: 'var(--t-danger-bg, #FEF2F2)', border: '1px solid #FECACA', color: 'var(--t-danger-text, #B91C1C)', fontSize: 13}}>
             <AlertTriangle size={15} strokeWidth={1.75} style={{marginRight: 6, verticalAlign: -2}} />
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" style={{padding: '10px 12px', borderRadius: 10, background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', fontSize: 13}}>
+          <div role="status" style={{padding: '10px 12px', borderRadius: 10, background: 'var(--t-accent-soft-bg, #ECFDF5)', border: '1px solid #A7F3D0', color: 'var(--t-ok-text, #065F46)', fontSize: 13}}>
             <CheckCircle2 size={15} strokeWidth={1.75} style={{marginRight: 6, verticalAlign: -2}} />
             {notice}
           </div>
@@ -557,7 +557,7 @@ export function PlanPacksWorkspace({
             ))}
           </div>
           <div style={{position: 'relative', minWidth: 220, flex: '0 1 280px'}}>
-            <Search size={14} strokeWidth={1.75} style={{position: 'absolute', left: 10, top: 10, color: '#64748B'}} />
+            <Search size={14} strokeWidth={1.75} style={{position: 'absolute', left: 10, top: 10, color: 'var(--t-muted, #64748B)'}} />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -568,9 +568,9 @@ export function PlanPacksWorkspace({
         </div>
 
         {filteredList.length === 0 ? (
-          <div style={{...cardStyle, padding: 28, textAlign: 'center', color: '#475569', display: 'grid', gap: 10, justifyItems: 'center'}}>
+          <div style={{...cardStyle, padding: 28, textAlign: 'center', color: 'var(--t-muted, #475569)', display: 'grid', gap: 10, justifyItems: 'center'}}>
             <ClipboardList size={30} strokeWidth={1.5} color="#64748B" />
-            <div style={{fontSize: 14.5, fontWeight: 600, color: '#0F172A'}}>ยังไม่มีชุดงานแผนพัฒนาท้องถิ่น</div>
+            <div style={{fontSize: 14.5, fontWeight: 600, color: 'var(--t-ink, #0F172A)'}}>ยังไม่มีชุดงานแผนพัฒนาท้องถิ่น</div>
             <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center'}}>
               <button type="button" style={pillBtn(true)} onClick={() => startNewPack('p03', 'add')}>
                 <Plus size={14} /> เริ่มสร้างชุด ผ.03 (ครุภัณฑ์)
@@ -594,7 +594,7 @@ export function PlanPacksWorkspace({
                   key={p.id}
                   style={{
                     ...cardStyle,
-                    background: '#FFFFFF',
+                    background: 'var(--t-surface, #FFFFFF)',
                     display: 'flex',
                     flexWrap: 'wrap',
                     alignItems: 'center',
@@ -611,7 +611,7 @@ export function PlanPacksWorkspace({
                           padding: '2px 8px',
                           borderRadius: 999,
                           background: p.formKind === 'p03' ? '#E0F2FE' : '#EEF2FF',
-                          color: '#05386B',
+                          color: 'var(--t-accent-strong, #05386B)',
                         }}
                       >
                         {p.formKind === 'p03' ? 'แบบ ผ.03' : 'แบบ ผ.02'}
@@ -629,7 +629,7 @@ export function PlanPacksWorkspace({
                         {reg.shortLabel} ({reg.clause})
                       </span>
                       {p.roundNo && (
-                        <span style={{fontSize: 12, color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                        <span style={{fontSize: 12, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
                           ครั้งที่ {p.roundNo}
                         </span>
                       )}
@@ -644,13 +644,13 @@ export function PlanPacksWorkspace({
                         textAlign: 'left',
                         fontSize: 15,
                         fontWeight: 700,
-                        color: '#0F172A',
+                        color: 'var(--t-ink, #0F172A)',
                         cursor: 'pointer',
                       }}
                     >
                       {p.title}
                     </button>
-                    <div style={{display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 12.5, color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                    <div style={{display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 12.5, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
                       <span>{p.department}</span>
                       <span>{p.items.length} {p.formKind === 'p03' ? 'รายการ' : 'โครงการ'}</span>
                       <span>งบรวม {total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท</span>
@@ -680,7 +680,7 @@ export function PlanPacksWorkspace({
                       type="button"
                       aria-label="ลบชุดงาน"
                       onClick={() => setDeleteTarget(row.pack)}
-                      style={{...pillBtn(false), color: '#B91C1C', borderColor: '#FECACA', padding: '6px 9px'}}
+                      style={{...pillBtn(false), color: 'var(--t-danger-text, #B91C1C)', borderColor: '#FECACA', padding: '6px 9px'}}
                     >
                       <Trash2 size={14} strokeWidth={1.75} />
                     </button>
@@ -806,7 +806,7 @@ export function PlanPacksWorkspace({
       <div
         style={{
           ...cardStyle,
-          background: '#FFFFFF',
+          background: 'var(--t-surface, #FFFFFF)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
@@ -912,13 +912,13 @@ export function PlanPacksWorkspace({
       </div>
 
       {error && (
-        <div role="alert" style={{padding: '10px 12px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', fontSize: 13}}>
+        <div role="alert" style={{padding: '10px 12px', borderRadius: 10, background: 'var(--t-danger-bg, #FEF2F2)', border: '1px solid #FECACA', color: 'var(--t-danger-text, #B91C1C)', fontSize: 13}}>
           <AlertTriangle size={15} strokeWidth={1.75} style={{marginRight: 6, verticalAlign: -2}} />
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" style={{padding: '10px 12px', borderRadius: 10, background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', fontSize: 13}}>
+        <div role="status" style={{padding: '10px 12px', borderRadius: 10, background: 'var(--t-accent-soft-bg, #ECFDF5)', border: '1px solid #A7F3D0', color: 'var(--t-ok-text, #065F46)', fontSize: 13}}>
           <CheckCircle2 size={15} strokeWidth={1.75} style={{marginRight: 6, verticalAlign: -2}} />
           {notice}
         </div>
@@ -946,14 +946,14 @@ export function PlanPacksWorkspace({
             key={card.role}
             style={{
               ...cardStyle,
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
               borderLeft: `4px solid ${card.binding?.draft ? '#0D9488' : '#94A3B8'}`,
               display: 'grid',
               gap: 8,
             }}
           >
             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-              <span style={{fontSize: 11.5, fontWeight: 700, color: '#05386B'}}>{card.badge}</span>
+              <span style={{fontSize: 11.5, fontWeight: 700, color: 'var(--t-accent-strong, #05386B)'}}>{card.badge}</span>
               <span
                 style={{
                   display: 'inline-flex',
@@ -969,8 +969,8 @@ export function PlanPacksWorkspace({
               </span>
             </div>
             <div>
-              <div style={{fontSize: 14.5, fontWeight: 700, color: '#0F172A'}}>{card.title}</div>
-              <div style={{fontSize: 12.5, color: '#475569', fontVariantNumeric: 'tabular-nums'}}>{card.sub}</div>
+              <div style={{fontSize: 14.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>{card.title}</div>
+              <div style={{fontSize: 12.5, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>{card.sub}</div>
             </div>
             {card.binding?.draft && (
               <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
@@ -1016,11 +1016,11 @@ export function PlanPacksWorkspace({
 
       {/* Section 1: Plan Mode & Memo Header */}
       <section style={{...cardStyle, display: 'grid', gap: 12}}>
-        <strong style={{fontSize: 15, color: '#0F172A'}}>1. ข้อมูลชุดงานและส่วนหัวบันทึกข้อความ</strong>
+        <strong style={{fontSize: 15, color: 'var(--t-ink, #0F172A)'}}>1. ข้อมูลชุดงานและส่วนหัวบันทึกข้อความ</strong>
 
         <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10}}>
           <div style={{display: 'grid', gap: 6}}>
-            <span style={{fontSize: 12.5, fontWeight: 600, color: '#334155'}}>ประเภทการดำเนินการ</span>
+            <span style={{fontSize: 12.5, fontWeight: 600, color: 'var(--t-ink, #334155)'}}>ประเภทการดำเนินการ</span>
             <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
               {([
                 ['add', 'เพิ่มเติม (ข้อ 22)'],
@@ -1037,11 +1037,11 @@ export function PlanPacksWorkspace({
                 </button>
               ))}
             </div>
-            <div style={{fontSize: 12, color: '#475569'}}>{reg.authority}</div>
+            <div style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>{reg.authority}</div>
           </div>
 
           <div style={{display: 'grid', gap: 6, alignContent: 'start'}}>
-            <span style={{fontSize: 12.5, fontWeight: 600, color: '#334155'}}>แบบฟอร์มแนบท้าย (A4 แนวนอน)</span>
+            <span style={{fontSize: 12.5, fontWeight: 600, color: 'var(--t-ink, #334155)'}}>แบบฟอร์มแนบท้าย (A4 แนวนอน)</span>
             <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
               <button
                 type="button"
@@ -1143,12 +1143,12 @@ export function PlanPacksWorkspace({
       {/* Section 2: Strategy (ผ.02) or Asset Category (ผ.03) */}
       <section style={{...cardStyle, display: 'grid', gap: 10}}>
         <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-          <strong style={{fontSize: 15, color: '#0F172A'}}>
+          <strong style={{fontSize: 15, color: 'var(--t-ink, #0F172A)'}}>
             {isP03
               ? '2. ประเภทครุภัณฑ์และกลยุทธ์ แบบ ผ.03 (มท 0808.2/ว 1095 · กรองสอดคล้องอัตโนมัติ)'
               : '2. ความเชื่อมโยงยุทธศาสตร์ ก.–จ. แบบ ผ.02 (กรองสอดคล้องอัตโนมัติ)'}
           </strong>
-          <label style={{display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, cursor: 'pointer', color: '#334155'}}>
+          <label style={{display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, cursor: 'pointer', color: 'var(--t-ink, #334155)'}}>
             <input
               type="checkbox"
               checked={showAllOptions}
@@ -1362,7 +1362,7 @@ export function PlanPacksWorkspace({
       {/* Section 3: Shared Items (Feeds BOTH Memo 4-col Table AND ผ.02/ผ.03 Landscape Table) */}
       <section style={{...cardStyle, display: 'grid', gap: 12}}>
         <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-          <strong style={{fontSize: 15, color: '#0F172A'}}>
+          <strong style={{fontSize: 15, color: 'var(--t-ink, #0F172A)'}}>
             3. รายการ{isP03 ? 'ครุภัณฑ์' : 'โครงการ'} ({p.items.length} รายการ · ใช้ร่วมกันทั้งบันทึกข้อความและแบบ {isP03 ? 'ผ.03' : 'ผ.02'})
           </strong>
           <button type="button" style={pillBtn(true)} onClick={addItem}>
@@ -1375,7 +1375,7 @@ export function PlanPacksWorkspace({
           <div
             key={item.id}
             style={{
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
               border: '1px solid #CBD5E1',
               borderRadius: 10,
               padding: 12,
@@ -1384,14 +1384,14 @@ export function PlanPacksWorkspace({
             }}
           >
             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-              <strong style={{fontSize: 13.5, color: '#05386B'}}>
+              <strong style={{fontSize: 13.5, color: 'var(--t-accent-strong, #05386B)'}}>
                 รายการที่ {idx + 1}
               </strong>
               {p.items.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeItem(idx)}
-                  style={{...pillBtn(false), color: '#B91C1C', borderColor: '#FECACA', padding: '4px 8px', fontSize: 12}}
+                  style={{...pillBtn(false), color: 'var(--t-danger-text, #B91C1C)', borderColor: '#FECACA', padding: '4px 8px', fontSize: 12}}
                 >
                   <Trash2 size={13} /> ลบรายการ
                 </button>
@@ -1399,7 +1399,7 @@ export function PlanPacksWorkspace({
             </div>
 
             {/* Memo-specific Reason + Funding/Note */}
-            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, padding: 10, borderRadius: 8, background: '#F8FAFC', border: '1px solid #E2E8F0'}}>
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, padding: 10, borderRadius: 8, background: 'var(--t-surface-subtle, #F8FAFC)', border: '1px solid #E2E8F0'}}>
               <label style={{...labelStyle, gridColumn: '1 / -1'}}>
                 {isP03 ? 'ชื่อครุภัณฑ์ (แสดงทั้งในบันทึกข้อความและแบบ ผ.03)' : 'ชื่อโครงการ (แสดงทั้งในบันทึกข้อความและแบบ ผ.02)'}
                 <input
@@ -1432,8 +1432,8 @@ export function PlanPacksWorkspace({
                           padding: '3px 8px',
                           borderRadius: 6,
                           border: '1px solid #CBD5E1',
-                          background: item.fundingOrNote === preset ? '#05386B' : '#FFFFFF',
-                          color: item.fundingOrNote === preset ? '#FFFFFF' : '#334155',
+                          background: item.fundingOrNote === preset ? 'var(--t-primary-bg, #05386B)' : 'var(--t-secondary-bg, #FFFFFF)',
+                          color: item.fundingOrNote === preset ? 'var(--t-primary-text, #FFFFFF)' : 'var(--t-ink, #334155)',
                           fontSize: 11.5,
                           cursor: 'pointer',
                         }}
@@ -1453,9 +1453,9 @@ export function PlanPacksWorkspace({
 
             {/* Old Data Block (for Change / Edit comparison tables) */}
             {isCompare && (
-              <div style={{display: 'grid', gap: 8, padding: 10, borderRadius: 8, background: '#FFFBEB', border: '1px solid #FDE68A'}}>
+              <div style={{display: 'grid', gap: 8, padding: 10, borderRadius: 8, background: 'var(--t-warn-bg, #FFFBEB)', border: '1px solid #FDE68A'}}>
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8}}>
-                  <strong style={{fontSize: 12.5, color: '#92400E'}}>ข้อมูลของเดิมในแผนฯ (สำหรับตารางเปรียบเทียบ ผ.02/ผ.03)</strong>
+                  <strong style={{fontSize: 12.5, color: 'var(--t-warn-text, #92400E)'}}>ข้อมูลของเดิมในแผนฯ (สำหรับตารางเปรียบเทียบ ผ.02/ผ.03)</strong>
                   <button
                     type="button"
                     style={{...pillBtn(false), padding: '4px 9px', fontSize: 12}}
@@ -1574,20 +1574,20 @@ export function PlanPacksWorkspace({
             gap: 8,
             padding: 10,
             borderRadius: 8,
-            background: '#E6EBF0',
+            background: 'var(--t-canvas, #E6EBF0)',
             fontVariantNumeric: 'tabular-nums',
             fontSize: 12.5,
           }}
         >
           {p.years.map((yr, i) => (
             <div key={i}>
-              <div style={{color: '#475569'}}>รวมปี {yr}</div>
-              <strong style={{color: '#0F172A'}}>{yearTotals[i] ? formatBudgetCell(yearTotals[i]) : '-'}</strong>
+              <div style={{color: 'var(--t-muted, #475569)'}}>รวมปี {yr}</div>
+              <strong style={{color: 'var(--t-ink, #0F172A)'}}>{yearTotals[i] ? formatBudgetCell(yearTotals[i]) : '-'}</strong>
             </div>
           ))}
           <div>
-            <div style={{color: '#05386B', fontWeight: 600}}>รวมงบทั้ง 5 ปี</div>
-            <strong style={{color: '#05386B', fontSize: 14}}>{grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท</strong>
+            <div style={{color: 'var(--t-accent-strong, #05386B)', fontWeight: 600}}>รวมงบทั้ง 5 ปี</div>
+            <strong style={{color: 'var(--t-accent-strong, #05386B)', fontSize: 14}}>{grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท</strong>
           </div>
         </div>
 

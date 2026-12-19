@@ -22,6 +22,7 @@ import {
 } from '@/lib/legal';
 import {LegalParentFields} from './legal-parent-fields';
 import {SafeDeleteDialog} from './ui/SafeDeleteDialog';
+import {WorkspaceLoading} from './workspace-loading';
 import {BookshelfRow} from './laws/BookshelfRow';
 import {LawBookCoverCard} from './laws/LawBookCoverCard';
 import {LawReaderDrawer} from './laws/LawReaderDrawer';
@@ -175,6 +176,10 @@ export function LawLibrary({connected, onInsertCitation}: LawLibraryProps) {
       window.dispatchEvent(new Event('sarabun-library-updated'));
       setMessage('ลบหนังสือออกจากคลังแล้ว');
     });
+  }
+
+  if (!loaded && items.length === 0) {
+    return <WorkspaceLoading label="กำลังโหลดคลังกฎหมาย…" />;
   }
 
   return (

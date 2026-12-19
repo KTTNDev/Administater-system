@@ -78,6 +78,7 @@ import {SelectiveCoreSyncModal} from './SelectiveCoreSyncModal';
 import {appConfirm} from '../ui/AppDialogProvider';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
 import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
+import {WorkspaceLoading} from '../workspace-loading';
 
 const STAGE_META: Record<CircularStage, {label: string; badgeBg: string; badgeColor: string; dot: string}> = {
   BEFORE: {label: 'ก่อนดำเนินการ', badgeBg: '#EFF6FF', badgeColor: '#1D4ED8', dot: '#2563EB'},
@@ -671,6 +672,9 @@ export function CircularProcurementWorkspace({
   // VIEW 1: LIST & QUICK-START PICKER
   // =========================================================================
   if (!record) {
+    if (loadingList && cases.length === 0) {
+      return <WorkspaceLoading label="กำลังโหลดชุดเอกสารตามหนังสือเวียน…" />;
+    }
     return (
       <div className="pw-workspace" style={{maxWidth: 1360, margin: '0 auto'}}>
         <BackgroundActivityPill visible={saving} label="กำลังบันทึกชุดเอกสาร…" />
@@ -724,10 +728,10 @@ export function CircularProcurementWorkspace({
               const def = CIRCULAR_DEFINITIONS[type];
               const accent =
                 type === 'W804'
-                  ? {border: '#2563EB', bg: '#EFF6FF', color: '#1D4ED8'}
+                  ? {border: '#2563EB', bg: '#EFF6FF', color: 'var(--t-accent-strong, #1D4ED8)'}
                   : type === 'W119_TABLE1'
-                    ? {border: '#D97706', bg: '#FFFBEB', color: '#B45309'}
-                    : {border: '#059669', bg: '#ECFDF5', color: '#047857'};
+                    ? {border: '#D97706', bg: '#FFFBEB', color: 'var(--t-warn-text, #B45309)'}
+                    : {border: '#059669', bg: '#ECFDF5', color: 'var(--t-ok-text, #047857)'};
               return (
                 <div
                   key={type}
@@ -793,7 +797,7 @@ export function CircularProcurementWorkspace({
         </div>
 
         {error && (
-          <div className="pw-card" role="alert" style={{borderColor: '#DC2626', color: '#B91C1C', marginBottom: 12}}>
+          <div className="pw-card" role="alert" style={{borderColor: '#DC2626', color: 'var(--t-danger-text, #B91C1C)', marginBottom: 12}}>
             {error}
           </div>
         )}
@@ -859,8 +863,8 @@ export function CircularProcurementWorkspace({
                             fontWeight: 700,
                             padding: '2px 8px',
                             borderRadius: 999,
-                            background: '#E2E8F0',
-                            color: '#1E293B',
+                            background: 'var(--t-desk-bg, #E2E8F0)',
+                            color: 'var(--t-ink, #1E293B)',
                           }}
                         >
                           {def.shortCode}
@@ -869,7 +873,7 @@ export function CircularProcurementWorkspace({
                           {ACTION_KIND_LABELS[item.caseInput.actionKind]}
                         </span>
                         {item.caseInput.paymentMode === 'ADVANCE_LOAN' && (
-                          <span style={{fontSize: 11.5, padding: '1px 7px', borderRadius: 999, background: '#FEF3C7', color: '#92400E'}}>
+                          <span style={{fontSize: 11.5, padding: '1px 7px', borderRadius: 999, background: 'var(--t-warn-bg, #FEF3C7)', color: 'var(--t-warn-text, #92400E)'}}>
                             ยืมเงินทดรอง
                           </span>
                         )}
@@ -1007,7 +1011,7 @@ export function CircularProcurementWorkspace({
             </span>
           )}
           {dirty && (
-            <span style={{fontSize: 11.5, color: '#B45309', display: 'inline-flex', alignItems: 'center', gap: 4}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-warn-text, #B45309)', display: 'inline-flex', alignItems: 'center', gap: 4}}>
               <span style={{width: 6, height: 6, borderRadius: 999, background: '#D97706'}} />
               ยังไม่บันทึก
             </span>
@@ -1050,13 +1054,13 @@ export function CircularProcurementWorkspace({
       </div>
 
       {error && (
-        <div className="pw-card" role="alert" style={{marginBottom: 10, borderColor: '#DC2626', color: '#B91C1C', display: 'flex', alignItems: 'center', gap: 8}}>
+        <div className="pw-card" role="alert" style={{marginBottom: 10, borderColor: '#DC2626', color: 'var(--t-danger-text, #B91C1C)', display: 'flex', alignItems: 'center', gap: 8}}>
           <AlertCircle size={16} strokeWidth={1.75} />
           <span>{error}</span>
         </div>
       )}
       {message && (
-        <div className="pw-card" role="status" style={{marginBottom: 10, borderColor: '#10B981', color: '#047857', display: 'flex', alignItems: 'center', gap: 8}}>
+        <div className="pw-card" role="status" style={{marginBottom: 10, borderColor: '#10B981', color: 'var(--t-ok-text, #047857)', display: 'flex', alignItems: 'center', gap: 8}}>
           <CheckCircle2 size={16} strokeWidth={1.75} />
           <span>{message}</span>
         </div>
@@ -1395,7 +1399,7 @@ export function CircularProcurementWorkspace({
                   </div>
                   <div>
                     <div style={{opacity: 0.7}}>ยอดขอใช้ครั้งนี้</div>
-                    <strong style={{color: '#1D4ED8'}}>{fmtArabicMoney(amounts.grandTotal)} บาท</strong>
+                    <strong style={{color: 'var(--t-accent-strong, #1D4ED8)'}}>{fmtArabicMoney(amounts.grandTotal)} บาท</strong>
                   </div>
                   <div>
                     <div style={{opacity: 0.7}}>งบคงเหลือหลังเบิก</div>
@@ -1476,7 +1480,7 @@ export function CircularProcurementWorkspace({
                   style={{
                     padding: '7px 10px',
                     borderRadius: 7,
-                    background: '#EFF6FF',
+                    background: 'var(--t-accent-soft-bg, #EFF6FF)',
                     border: '1px solid #BFDBFE',
                     color: '#1E3A8A',
                     fontSize: 12,
@@ -1674,13 +1678,13 @@ export function CircularProcurementWorkspace({
                     padding: 10,
                     borderRadius: 8,
                     border: '1px solid #BFDBFE',
-                    background: '#EFF6FF',
+                    background: 'var(--t-accent-soft-bg, #EFF6FF)',
                     display: 'grid',
                     gap: 8,
                   }}
                 >
                   <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8}}>
-                    <strong style={{fontSize: 13, color: '#1D4ED8'}}>
+                    <strong style={{fontSize: 13, color: 'var(--t-accent-strong, #1D4ED8)'}}>
                       ผู้ทำสัญญายืมเงินทดรองราชการ (ระบุแยกกรณีผู้จัดซื้อไม่ได้เป็นผู้ยืมเงินเอง)
                     </strong>
                     <select
@@ -1783,8 +1787,8 @@ export function CircularProcurementWorkspace({
 
               {/* STAGE 1: BEFORE */}
               {(c.circularType === 'W804' || c.circularType === 'W119_TABLE2' || c.paymentMode === 'ADVANCE_LOAN') && (
-                <div style={{padding: 10, borderRadius: 8, border: '1px solid #BFDBFE', background: '#EFF6FF', display: 'grid', gap: 10}}>
-                  <div style={{fontSize: 12.5, fontWeight: 700, color: '#1D4ED8'}}>
+                <div style={{padding: 10, borderRadius: 8, border: '1px solid #BFDBFE', background: 'var(--t-accent-soft-bg, #EFF6FF)', display: 'grid', gap: 10}}>
+                  <div style={{fontSize: 12.5, fontWeight: 700, color: 'var(--t-accent-strong, #1D4ED8)'}}>
                     ขั้นตอนที่ 1 · ก่อนดำเนินการ (BEFORE)
                   </div>
 
@@ -1904,8 +1908,8 @@ export function CircularProcurementWorkspace({
               )}
 
               {/* STAGE 2: DURING */}
-              <div style={{padding: 10, borderRadius: 8, border: '1px solid #FDE68A', background: '#FFFBEB', display: 'grid', gap: 10}}>
-                <div style={{fontSize: 12.5, fontWeight: 700, color: '#B45309'}}>
+              <div style={{padding: 10, borderRadius: 8, border: '1px solid #FDE68A', background: 'var(--t-warn-bg, #FFFBEB)', display: 'grid', gap: 10}}>
+                <div style={{fontSize: 12.5, fontWeight: 700, color: 'var(--t-warn-text, #B45309)'}}>
                   ขั้นตอนที่ 2 · วันดำเนินการและหลักฐานการจ่ายเงิน (DURING)
                 </div>
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8}}>
@@ -1943,9 +1947,9 @@ export function CircularProcurementWorkspace({
               </div>
 
               {/* STAGE 3: AFTER */}
-              <div style={{padding: 10, borderRadius: 8, border: '1px solid #A7F3D0', background: '#ECFDF5', display: 'grid', gap: 10}}>
+              <div style={{padding: 10, borderRadius: 8, border: '1px solid #A7F3D0', background: 'var(--t-accent-soft-bg, #ECFDF5)', display: 'grid', gap: 10}}>
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6}}>
-                  <span style={{fontSize: 12.5, fontWeight: 700, color: '#047857'}}>
+                  <span style={{fontSize: 12.5, fontWeight: 700, color: 'var(--t-ok-text, #047857)'}}>
                     ขั้นตอนที่ 3 · หลังดำเนินการและเบิกจ่าย (AFTER)
                   </span>
                   {compliance?.deadlines.reportMaxDate && (
@@ -2014,7 +2018,7 @@ export function CircularProcurementWorkspace({
                 </div>
 
                 {compliance?.deadlines.loanClearanceDueDate && (
-                  <div style={{fontSize: 12, color: '#065F46', fontVariantNumeric: 'tabular-nums'}}>
+                  <div style={{fontSize: 12, color: 'var(--t-ok-text, #065F46)', fontVariantNumeric: 'tabular-nums'}}>
                     กำหนดส่งหลักฐานล้างเงินยืม ({c.dates.loanClearanceDays} วันทำการ):{' '}
                     <strong>{fmtThaiDateArabicDigits(compliance.deadlines.loanClearanceDueDate)}</strong>
                   </div>
@@ -2105,8 +2109,8 @@ export function CircularProcurementWorkspace({
                                   padding: '5px 9px',
                                   borderRadius: 7,
                                   border: '1px solid #93C5FD',
-                                  background: '#FFFFFF',
-                                  color: '#1D4ED8',
+                                  background: 'var(--t-surface, #FFFFFF)',
+                                  color: 'var(--t-accent-strong, #1D4ED8)',
                                   cursor: isUploadingThis ? 'wait' : 'pointer',
                                   whiteSpace: 'nowrap',
                                 }}
@@ -2147,13 +2151,13 @@ export function CircularProcurementWorkspace({
                                     gap: 8,
                                     padding: '6px 9px',
                                     borderRadius: 7,
-                                    background: '#FFFFFF',
+                                    background: 'var(--t-surface, #FFFFFF)',
                                     border: '1px solid #CBD5E1',
                                     fontSize: 12,
                                   }}
                                 >
                                   <div style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
-                                    <Paperclip size={13} strokeWidth={1.75} style={{color: '#1D4ED8', flexShrink: 0}} />
+                                    <Paperclip size={13} strokeWidth={1.75} style={{color: 'var(--t-accent-strong, #1D4ED8)', flexShrink: 0}} />
                                     <span style={{fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
                                       {att.label || att.name}
                                     </span>
@@ -2175,7 +2179,7 @@ export function CircularProcurementWorkspace({
                                         border: '1px solid #CBD5E1',
                                         fontSize: 11.5,
                                         textDecoration: 'none',
-                                        color: '#0F172A',
+                                        color: 'var(--t-ink, #0F172A)',
                                       }}
                                     >
                                       <Eye size={12} strokeWidth={1.75} />
@@ -2192,7 +2196,7 @@ export function CircularProcurementWorkspace({
                                         border: '1px solid #CBD5E1',
                                         fontSize: 11.5,
                                         textDecoration: 'none',
-                                        color: '#0F172A',
+                                        color: 'var(--t-ink, #0F172A)',
                                       }}
                                     >
                                       <Download size={12} strokeWidth={1.75} />
@@ -2227,7 +2231,7 @@ export function CircularProcurementWorkspace({
                   padding: 10,
                   borderRadius: 8,
                   border: '1px dashed #94A3B8',
-                  background: '#F8FAFC',
+                  background: 'var(--t-surface-subtle, #F8FAFC)',
                   display: 'grid',
                   gap: 8,
                 }}
@@ -2254,8 +2258,8 @@ export function CircularProcurementWorkspace({
                         padding: '5px 10px',
                         borderRadius: 7,
                         border: '1px solid #05386B',
-                        background: '#FFFFFF',
-                        color: '#05386B',
+                        background: 'var(--t-surface, #FFFFFF)',
+                        color: 'var(--t-accent-strong, #05386B)',
                         cursor: uploadingChecklistId ? 'wait' : 'pointer',
                       }}
                     >
@@ -2297,13 +2301,13 @@ export function CircularProcurementWorkspace({
                             gap: 8,
                             padding: '6px 9px',
                             borderRadius: 7,
-                            background: '#FFFFFF',
+                            background: 'var(--t-surface, #FFFFFF)',
                             border: '1px solid #CBD5E1',
                             fontSize: 12,
                           }}
                         >
                           <div style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
-                            <Paperclip size={13} strokeWidth={1.75} style={{color: '#1D4ED8', flexShrink: 0}} />
+                            <Paperclip size={13} strokeWidth={1.75} style={{color: 'var(--t-accent-strong, #1D4ED8)', flexShrink: 0}} />
                             <span style={{fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
                               {att.label || att.name}
                             </span>
@@ -2325,7 +2329,7 @@ export function CircularProcurementWorkspace({
                                 border: '1px solid #CBD5E1',
                                 fontSize: 11.5,
                                 textDecoration: 'none',
-                                color: '#0F172A',
+                                color: 'var(--t-ink, #0F172A)',
                               }}
                             >
                               <Eye size={12} strokeWidth={1.75} />
@@ -2342,7 +2346,7 @@ export function CircularProcurementWorkspace({
                                 border: '1px solid #CBD5E1',
                                 fontSize: 11.5,
                                 textDecoration: 'none',
-                                color: '#0F172A',
+                                color: 'var(--t-ink, #0F172A)',
                               }}
                             >
                               <Download size={12} strokeWidth={1.75} />
@@ -2406,10 +2410,10 @@ export function CircularProcurementWorkspace({
                   alignItems: 'center',
                   gap: 6,
                   fontSize: 12.5,
-                  color: '#047857',
+                  color: 'var(--t-ok-text, #047857)',
                   padding: '6px 8px',
                   borderRadius: 6,
-                  background: '#ECFDF5',
+                  background: 'var(--t-accent-soft-bg, #ECFDF5)',
                   marginBottom: infoIssues.length ? 8 : 0,
                 }}
               >
@@ -2422,9 +2426,9 @@ export function CircularProcurementWorkspace({
               {(compliance?.issues ?? []).map((issue, idx) => {
                 const style =
                   issue.severity === 'ERROR'
-                    ? {bg: '#FEF2F2', border: '#FCA5A5', color: '#991B1B', Icon: AlertCircle}
+                    ? {bg: '#FEF2F2', border: '#FCA5A5', color: 'var(--t-danger-text, #991B1B)', Icon: AlertCircle}
                     : issue.severity === 'WARNING'
-                      ? {bg: '#FFFBEB', border: '#FCD34D', color: '#92400E', Icon: AlertTriangle}
+                      ? {bg: '#FFFBEB', border: '#FCD34D', color: 'var(--t-warn-text, #92400E)', Icon: AlertTriangle}
                       : {bg: '#EFF6FF', border: '#BFDBFE', color: '#1E40AF', Icon: Info};
                 const IconComp = style.Icon;
                 return (
@@ -2538,8 +2542,8 @@ export function CircularProcurementWorkspace({
                             fontWeight: 700,
                             padding: '1px 7px',
                             borderRadius: 999,
-                            background: '#FEF3C7',
-                            color: '#92400E',
+                            background: 'var(--t-warn-bg, #FEF3C7)',
+                            color: 'var(--t-warn-text, #92400E)',
                           }}
                         >
                           แก้ไขในหน้าเขียนแล้ว

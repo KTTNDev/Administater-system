@@ -69,6 +69,19 @@ html[data-ui-theme="supabase-light"] {
   --t-tile-text: #171717;
   --t-tile-muted: #64748B;
 
+  --t-ok-bg: #ECFDF5;
+  --t-ok-text: #047857;
+  --t-ok-border: #A7F3D0;
+  --t-warn-bg: #FFFBEB;
+  --t-warn-text: #B45309;
+  --t-warn-border: #FDE68A;
+  --t-danger-bg: #FEF2F2;
+  --t-danger-text: #B91C1C;
+  --t-danger-border: #FECACA;
+  --t-info-bg: #EFF6FF;
+  --t-info-text: #1D4ED8;
+  --t-info-border: #BFDBFE;
+
   --bg-canvas: var(--t-canvas);
   --bg-surface: var(--t-surface);
   --bg-surface-elevated: var(--t-surface-subtle);
@@ -78,12 +91,25 @@ html[data-ui-theme="supabase-light"] {
   --accent-deep: var(--t-primary-bg);
   --accent-hover: var(--t-primary-hover);
   --ui-bg: var(--t-canvas);
+  --ui-canvas: var(--t-canvas);
   --ui-surface: var(--t-surface);
+  --ui-subtle: var(--t-surface-subtle);
+  --ui-sidebar: var(--t-sidebar-bg);
+  --ui-hover: var(--t-sidebar-hover-bg);
   --ui-border: var(--t-border);
+  --ui-border-strong: var(--t-border-strong);
   --ui-ink: var(--t-ink);
   --ui-muted: var(--t-muted);
   --ui-accent: var(--t-primary-bg);
   --ui-accent-hover: var(--t-primary-hover);
+  --ui-accent-soft: var(--t-accent-soft-bg);
+  --ui-focus: var(--t-accent-strong);
+  --ui-on-accent: var(--t-primary-text);
+  --ui-warning: var(--t-warn-text);
+  --ui-warning-soft: var(--t-warn-bg);
+  --ui-danger: var(--t-danger-text);
+  --ui-danger-soft: var(--t-danger-bg);
+  --ui-glass-surface: var(--t-surface);
 }
 
 /* ── 2. Supabase Dark (Soft Charcoal Studio, White A4) ── */
@@ -151,6 +177,19 @@ html[data-ui-theme="supabase-dark"] {
   --t-tile-hover-bg: rgba(62, 207, 142, 0.12);
   --t-tile-text: #F4F4F5;
   --t-tile-muted: #A1A1AA;
+
+  --t-ok-bg: rgba(16, 185, 129, 0.14);
+  --t-ok-text: #6EE7B7;
+  --t-ok-border: rgba(16, 185, 129, 0.32);
+  --t-warn-bg: rgba(245, 158, 11, 0.14);
+  --t-warn-text: #FCD34D;
+  --t-warn-border: rgba(245, 158, 11, 0.32);
+  --t-danger-bg: rgba(239, 68, 68, 0.14);
+  --t-danger-text: #FCA5A5;
+  --t-danger-border: rgba(239, 68, 68, 0.32);
+  --t-info-bg: rgba(59, 130, 246, 0.14);
+  --t-info-text: #93C5FD;
+  --t-info-border: rgba(59, 130, 246, 0.32);
 }
 
 /* ── 3. Supabase Hybrid (Soft Dark Rail + Light Mist Workspace) ── */
@@ -924,6 +963,78 @@ html[data-ui-theme="supabase-dark"] .pdf-render-page {
   border-radius: 999px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   display: inline-block;
+}
+
+/* Lightweight Theme-Aware Skeleton Loader (Zero Blur, Zero White Flash) */
+.ws-skeleton-page {
+  padding: 18px 20px;
+  max-width: 1360px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--t-canvas);
+  min-height: calc(100vh - 60px);
+}
+.ws-skel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--t-surface);
+  border: 1px solid var(--t-border);
+}
+.ws-skel-actions {
+  display: flex;
+  gap: 8px;
+}
+.ws-skel-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ws-skel-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--t-surface);
+  border: 1px solid var(--t-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ws-skel-panel {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--t-surface);
+  border: 1px solid var(--t-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ws-skel-bar {
+  border-radius: 6px;
+  background: var(--t-border);
+  opacity: 0.65;
+  animation: ws-skel-fade 1.4s ease-in-out infinite;
+}
+.ws-skel-title { height: 20px; width: 210px; }
+.ws-skel-btn { height: 30px; width: 110px; }
+.ws-skel-btn-sm { width: 76px; }
+.ws-skel-line-sm { height: 12px; width: 42%; }
+.ws-skel-line-lg { height: 22px; width: 68%; }
+.ws-skel-row { height: 38px; width: 100%; }
+.ws-skel-row-short { width: 72%; }
+@keyframes ws-skel-fade {
+  0%, 100% { opacity: 0.52; }
+  50% { opacity: 0.85; }
+}
+@media (max-width: 720px) {
+  .ws-skel-cards { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-skel-bar { animation: none; }
 }
 
 @media print {

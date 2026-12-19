@@ -1,3 +1,5 @@
+import {WorkspaceLoading} from '@/components/workspace-loading';
+
 export default function AppLoading() {
-  return null;
+  return <WorkspaceLoading label="กำลังโหลดระบบ…" />;
 }

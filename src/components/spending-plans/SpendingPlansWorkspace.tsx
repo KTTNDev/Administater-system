@@ -61,7 +61,7 @@ const fmtNum = (n: number) =>
       });
 
 const CARD: React.CSSProperties = {
-  background: '#F2F4F7',
+  background: 'var(--t-canvas, #F2F4F7)',
   border: '1px solid #CBD5E1',
   borderRadius: 12,
   padding: 16,
@@ -72,8 +72,8 @@ const INPUT: React.CSSProperties = {
   padding: '7px 10px',
   borderRadius: 8,
   border: '1px solid #CBD5E1',
-  background: '#FFFFFF',
-  color: '#0F172A',
+  background: 'var(--t-surface, #FFFFFF)',
+  color: 'var(--t-ink, #0F172A)',
   fontSize: 13.5,
   fontFamily: 'inherit',
   boxSizing: 'border-box',
@@ -90,7 +90,7 @@ const LABEL: React.CSSProperties = {
   display: 'block',
   fontSize: 12,
   fontWeight: 600,
-  color: '#334155',
+  color: 'var(--t-ink, #334155)',
   marginBottom: 4,
 };
 
@@ -493,7 +493,7 @@ export function SpendingPlansWorkspace({
                   width: 38,
                   height: 38,
                   borderRadius: 10,
-                  background: '#05386B',
+                  background: 'var(--t-primary-bg, #05386B)',
                   color: '#FFFFFF',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -503,10 +503,10 @@ export function SpendingPlansWorkspace({
                 <Wallet size={19} strokeWidth={1.75} />
               </div>
               <div>
-                <h1 style={{margin: 0, fontSize: 19, fontWeight: 700, color: '#0F172A'}}>
+                <h1 style={{margin: 0, fontSize: 19, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                   แผนการใช้จ่ายเงินรวม รายไตรมาส
                 </h1>
-                <div style={{fontSize: 12.5, color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                <div style={{fontSize: 12.5, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
                   ทั้งหมด {entries.length} รายการ
                 </div>
               </div>
@@ -524,8 +524,8 @@ export function SpendingPlansWorkspace({
                   padding: '8px 13px',
                   borderRadius: 9,
                   border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
-                  color: '#0F172A',
+                  background: 'var(--t-surface, #FFFFFF)',
+                  color: 'var(--t-ink, #0F172A)',
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -544,7 +544,7 @@ export function SpendingPlansWorkspace({
                   padding: '8px 14px',
                   borderRadius: 9,
                   border: 'none',
-                  background: '#05386B',
+                  background: 'var(--t-primary-bg, #05386B)',
                   color: '#FFFFFF',
                   fontSize: 13.5,
                   fontWeight: 700,
@@ -570,7 +570,7 @@ export function SpendingPlansWorkspace({
               }}
             >
               <Wallet size={34} strokeWidth={1.5} color="#64748B" />
-              <div style={{fontSize: 15, fontWeight: 700, color: '#0F172A'}}>
+              <div style={{fontSize: 15, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                 ยังไม่มีรายงานแผนการใช้จ่ายเงินรวม
               </div>
               <button
@@ -583,7 +583,7 @@ export function SpendingPlansWorkspace({
                   padding: '9px 16px',
                   borderRadius: 9,
                   border: 'none',
-                  background: '#05386B',
+                  background: 'var(--t-primary-bg, #05386B)',
                   color: '#FFFFFF',
                   fontSize: 13.5,
                   fontWeight: 700,
@@ -619,7 +619,7 @@ export function SpendingPlansWorkspace({
                             style={{
                               padding: '2px 8px',
                               borderRadius: 999,
-                              background: '#05386B',
+                              background: 'var(--t-primary-bg, #05386B)',
                               color: '#FFFFFF',
                               fontSize: 12,
                               fontWeight: 700,
@@ -628,12 +628,12 @@ export function SpendingPlansWorkspace({
                           >
                             ไตรมาส {p.quarter}/{p.fiscalYearBE}
                           </span>
-                          <span style={{fontSize: 12, color: '#475569'}}>{q.shortRangeLabel}</span>
+                          <span style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>{q.shortRangeLabel}</span>
                         </div>
-                        <div style={{marginTop: 6, fontSize: 15, fontWeight: 700, color: '#0F172A'}}>
+                        <div style={{marginTop: 6, fontSize: 15, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                           {p.divisionName || 'กองสวัสดิการสังคม'}
                         </div>
-                        <div style={{fontSize: 12.5, color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                        <div style={{fontSize: 12.5, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
                           {p.workUnits.length} งาน · รวม {fmtNum(totals.total)} บาท
                         </div>
                       </div>
@@ -681,7 +681,7 @@ export function SpendingPlansWorkspace({
                           padding: '7px 10px',
                           borderRadius: 8,
                           border: 'none',
-                          background: '#05386B',
+                          background: 'var(--t-primary-bg, #05386B)',
                           color: '#FFFFFF',
                           fontSize: 13,
                           fontWeight: 600,
@@ -701,8 +701,8 @@ export function SpendingPlansWorkspace({
                           padding: '7px 10px',
                           borderRadius: 8,
                           border: '1px solid #CBD5E1',
-                          background: '#FFFFFF',
-                          color: '#0F172A',
+                          background: 'var(--t-surface, #FFFFFF)',
+                          color: 'var(--t-ink, #0F172A)',
                           fontSize: 12.5,
                           fontWeight: 600,
                           cursor: 'pointer',
@@ -719,8 +719,8 @@ export function SpendingPlansWorkspace({
                           padding: '7px 9px',
                           borderRadius: 8,
                           border: '1px solid #FECACA',
-                          background: '#FFFFFF',
-                          color: '#DC2626',
+                          background: 'var(--t-surface, #FFFFFF)',
+                          color: 'var(--t-danger-text, #DC2626)',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -749,7 +749,7 @@ export function SpendingPlansWorkspace({
                 position: 'sticky',
                 top: 0,
                 zIndex: 20,
-                background: '#E6EBF0',
+                background: 'var(--t-canvas, #E6EBF0)',
                 padding: '8px 0 10px',
                 borderBottom: '1px solid #CBD5E1',
                 display: 'flex',
@@ -776,8 +776,8 @@ export function SpendingPlansWorkspace({
                     padding: '7px 11px',
                     borderRadius: 8,
                     border: '1px solid #CBD5E1',
-                    background: '#FFFFFF',
-                    color: '#0F172A',
+                    background: 'var(--t-surface, #FFFFFF)',
+                    color: 'var(--t-ink, #0F172A)',
                     fontSize: 13,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -787,10 +787,10 @@ export function SpendingPlansWorkspace({
                   รายการทั้งหมด
                 </button>
                 <div>
-                  <div style={{fontSize: 15.5, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums'}}>
+                  <div style={{fontSize: 15.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)', fontVariantNumeric: 'tabular-nums'}}>
                     แผนการใช้จ่ายเงินรวม ไตรมาส {activeInput.quarter}/{activeInput.fiscalYearBE}
                   </div>
-                  <div style={{fontSize: 12, color: '#475569'}}>
+                  <div style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>
                     {qMeta.rangeLabel} · {activeInput.workUnits.length} งาน
                   </div>
                 </div>
@@ -808,7 +808,7 @@ export function SpendingPlansWorkspace({
                     padding: '8px 13px',
                     borderRadius: 8,
                     border: '1px solid #05386B',
-                    background: dirty ? '#05386B' : '#FFFFFF',
+                    background: dirty ? 'var(--t-primary-bg, #05386B)' : 'var(--t-secondary-bg, #FFFFFF)',
                     color: dirty ? '#FFFFFF' : '#05386B',
                     fontSize: 13,
                     fontWeight: 700,
@@ -868,8 +868,8 @@ export function SpendingPlansWorkspace({
                       padding: '8px 12px',
                       borderRadius: 8,
                       border: '1px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      color: '#0F172A',
+                      background: 'var(--t-surface, #FFFFFF)',
+                      color: 'var(--t-ink, #0F172A)',
                       fontSize: 13,
                       fontWeight: 600,
                       cursor: busy ? 'wait' : 'pointer',
@@ -886,7 +886,7 @@ export function SpendingPlansWorkspace({
             {activeBindings.length > 0 && (
               <div style={{...CARD, display: 'flex', flexDirection: 'column', gap: 10}}>
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                  <div style={{display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 700, color: '#0F172A'}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                     <CheckCircle2 size={16} strokeWidth={1.75} color="#0D9488" />
                     เอกสารชุดพร้อมพิมพ์ / ส่งออก ({activeBindings.length} ฉบับ)
                   </div>
@@ -908,7 +908,7 @@ export function SpendingPlansWorkspace({
                       <div
                         key={b.doc_key}
                         style={{
-                          background: '#FFFFFF',
+                          background: 'var(--t-surface, #FFFFFF)',
                           border: '1px solid #CBD5E1',
                           borderRadius: 10,
                           padding: '10px 12px',
@@ -923,7 +923,7 @@ export function SpendingPlansWorkspace({
                           ) : (
                             <FileSpreadsheet size={15} strokeWidth={1.75} color="#0D9488" style={{flexShrink: 0, marginTop: 2}} />
                           )}
-                          <div style={{fontSize: 13, fontWeight: 600, color: '#0F172A', lineHeight: 1.35}}>
+                          <div style={{fontSize: 13, fontWeight: 600, color: 'var(--t-ink, #0F172A)', lineHeight: 1.35}}>
                             {docLabel}
                           </div>
                         </div>
@@ -940,7 +940,7 @@ export function SpendingPlansWorkspace({
                               padding: '6px 8px',
                               borderRadius: 7,
                               border: 'none',
-                              background: '#05386B',
+                              background: 'var(--t-primary-bg, #05386B)',
                               color: '#FFFFFF',
                               fontSize: 12,
                               fontWeight: 600,
@@ -961,8 +961,8 @@ export function SpendingPlansWorkspace({
                               padding: '6px 8px',
                               borderRadius: 7,
                               border: '1px solid #CBD5E1',
-                              background: '#F8FAFC',
-                              color: '#0F172A',
+                              background: 'var(--t-surface-subtle, #F8FAFC)',
+                              color: 'var(--t-ink, #0F172A)',
                               fontSize: 12,
                               fontWeight: 600,
                               textDecoration: 'none',
@@ -982,8 +982,8 @@ export function SpendingPlansWorkspace({
                               padding: '6px 8px',
                               borderRadius: 7,
                               border: '1px solid #CBD5E1',
-                              background: '#F8FAFC',
-                              color: '#0F172A',
+                              background: 'var(--t-surface-subtle, #F8FAFC)',
+                              color: 'var(--t-ink, #0F172A)',
                               fontSize: 12,
                               fontWeight: 600,
                               textDecoration: 'none',
@@ -1002,7 +1002,7 @@ export function SpendingPlansWorkspace({
 
             {/* Header Metadata Card */}
             <div style={{...CARD, display: 'flex', flexDirection: 'column', gap: 14}}>
-              <div style={{fontSize: 14, fontWeight: 700, color: '#0F172A'}}>
+              <div style={{fontSize: 14, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                 ข้อมูลบันทึกข้อความและรอบไตรมาส
               </div>
 
@@ -1034,9 +1034,9 @@ export function SpendingPlansWorkspace({
                           style={{
                             padding: '7px 8px',
                             borderRadius: 8,
-                            border: `1px solid ${selected ? '#05386B' : '#CBD5E1'}`,
-                            background: selected ? '#05386B' : '#FFFFFF',
-                            color: selected ? '#FFFFFF' : '#0F172A',
+                            border: `1px solid ${selected ? 'var(--t-primary-border, #05386B)' : 'var(--t-border-strong, #CBD5E1)'}`,
+                            background: selected ? 'var(--t-primary-bg, #05386B)' : 'var(--t-secondary-bg, #FFFFFF)',
+                            color: selected ? 'var(--t-primary-text, #FFFFFF)' : 'var(--t-ink, #0F172A)',
                             fontSize: 13,
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -1196,9 +1196,9 @@ export function SpendingPlansWorkspace({
                           gap: 6,
                           padding: '7px 12px',
                           borderRadius: 9,
-                          border: `1px solid ${active ? '#05386B' : '#CBD5E1'}`,
-                          background: active ? '#05386B' : '#FFFFFF',
-                          color: active ? '#FFFFFF' : '#0F172A',
+                          border: `1px solid ${active ? 'var(--t-primary-border, #05386B)' : 'var(--t-border-strong, #CBD5E1)'}`,
+                          background: active ? 'var(--t-primary-bg, #05386B)' : 'var(--t-secondary-bg, #FFFFFF)',
+                          color: active ? 'var(--t-primary-text, #FFFFFF)' : 'var(--t-ink, #0F172A)',
                           fontSize: 12.5,
                           fontWeight: 600,
                           cursor: 'pointer',
@@ -1212,7 +1212,7 @@ export function SpendingPlansWorkspace({
                             padding: '1px 6px',
                             borderRadius: 999,
                             background: active ? 'rgba(255,255,255,0.18)' : '#E2E8F0',
-                            color: active ? '#FFFFFF' : '#334155',
+                            color: active ? 'var(--t-primary-text, #FFFFFF)' : 'var(--t-ink, #334155)',
                             fontSize: 11.5,
                             fontVariantNumeric: 'tabular-nums',
                           }}
@@ -1238,7 +1238,7 @@ export function SpendingPlansWorkspace({
                       borderRadius: 9,
                       border: '1px dashed #64748B',
                       background: 'transparent',
-                      color: '#05386B',
+                      color: 'var(--t-accent-strong, #05386B)',
                       fontSize: 12.5,
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1276,8 +1276,8 @@ export function SpendingPlansWorkspace({
                       padding: '7px 11px',
                       borderRadius: 8,
                       border: '1px solid #FECACA',
-                      background: '#FFFFFF',
-                      color: '#DC2626',
+                      background: 'var(--t-surface, #FFFFFF)',
+                      color: 'var(--t-danger-text, #DC2626)',
                       fontSize: 12.5,
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1295,14 +1295,14 @@ export function SpendingPlansWorkspace({
                   style={{
                     width: '100%',
                     borderCollapse: 'collapse',
-                    background: '#FFFFFF',
+                    background: 'var(--t-surface, #FFFFFF)',
                     borderRadius: 10,
                     overflow: 'hidden',
                     border: '1px solid #CBD5E1',
                   }}
                 >
                   <thead>
-                    <tr style={{background: '#E2E8F0', color: '#0F172A', fontSize: 12.5}}>
+                    <tr style={{background: 'var(--t-desk-bg, #E2E8F0)', color: 'var(--t-ink, #0F172A)', fontSize: 12.5}}>
                       <th style={{padding: '8px 8px', width: 52, textAlign: 'center', borderBottom: '1px solid #CBD5E1'}}>
                         ลำดับ
                       </th>
@@ -1351,7 +1351,7 @@ export function SpendingPlansWorkspace({
                               padding: '6px 8px',
                               textAlign: 'center',
                               fontSize: 13,
-                              color: '#475569',
+                              color: 'var(--t-muted, #475569)',
                               fontVariantNumeric: 'tabular-nums',
                             }}
                           >
@@ -1436,8 +1436,8 @@ export function SpendingPlansWorkspace({
                                 padding: '5px 7px',
                                 borderRadius: 6,
                                 border: '1px solid #CBD5E1',
-                                background: '#F8FAFC',
-                                color: '#334155',
+                                background: 'var(--t-surface-subtle, #F8FAFC)',
+                                color: 'var(--t-ink, #334155)',
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -1451,7 +1451,7 @@ export function SpendingPlansWorkspace({
                     })}
                   </tbody>
                   <tfoot>
-                    <tr style={{background: '#EFF6FF', fontWeight: 700, color: '#05386B', fontSize: 13.5}}>
+                    <tr style={{background: 'var(--t-accent-soft-bg, #EFF6FF)', fontWeight: 700, color: 'var(--t-accent-strong, #05386B)', fontSize: 13.5}}>
                       <td colSpan={2} style={{padding: '9px 12px', textAlign: 'center'}}>
                         รวม ({activeUnit.workName})
                       </td>
@@ -1488,7 +1488,7 @@ export function SpendingPlansWorkspace({
               {/* Grand Total Bar across all work units */}
               <div
                 style={{
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   border: '1px solid #CBD5E1',
                   borderRadius: 10,
                   padding: '10px 14px',
@@ -1500,20 +1500,20 @@ export function SpendingPlansWorkspace({
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
-                <div style={{fontSize: 13, fontWeight: 700, color: '#0F172A'}}>
+                <div style={{fontSize: 13, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                   สรุปรวมทุกงานของกอง ({activeInput.workUnits.length} งาน)
                 </div>
                 <div style={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 16, fontSize: 13}}>
-                  <span style={{color: '#475569'}}>
-                    {qMeta.months[0]}: <strong style={{color: '#0F172A'}}>{fmtNum(planSum.m1)}</strong>
+                  <span style={{color: 'var(--t-muted, #475569)'}}>
+                    {qMeta.months[0]}: <strong style={{color: 'var(--t-ink, #0F172A)'}}>{fmtNum(planSum.m1)}</strong>
                   </span>
-                  <span style={{color: '#475569'}}>
-                    {qMeta.months[1]}: <strong style={{color: '#0F172A'}}>{fmtNum(planSum.m2)}</strong>
+                  <span style={{color: 'var(--t-muted, #475569)'}}>
+                    {qMeta.months[1]}: <strong style={{color: 'var(--t-ink, #0F172A)'}}>{fmtNum(planSum.m2)}</strong>
                   </span>
-                  <span style={{color: '#475569'}}>
-                    {qMeta.months[2]}: <strong style={{color: '#0F172A'}}>{fmtNum(planSum.m3)}</strong>
+                  <span style={{color: 'var(--t-muted, #475569)'}}>
+                    {qMeta.months[2]}: <strong style={{color: 'var(--t-ink, #0F172A)'}}>{fmtNum(planSum.m3)}</strong>
                   </span>
-                  <span style={{color: '#05386B', fontWeight: 700}}>
+                  <span style={{color: 'var(--t-accent-strong, #05386B)', fontWeight: 700}}>
                     รวมทั้งไตรมาส: {fmtNum(planSum.total)} บาท
                   </span>
                 </div>

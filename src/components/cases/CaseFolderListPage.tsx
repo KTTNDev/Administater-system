@@ -32,6 +32,7 @@ import {QuickBlankWordModal} from './modals/QuickBlankWordModal';
 import {CaseFolderMirrorModal} from './modals/CaseFolderMirrorModal';
 import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
+import {WorkspaceLoading} from '../workspace-loading';
 import './cases-workspace.css';
 
 const STATUS_LABELS: Record<CaseFolderStatus, string> = {
@@ -430,6 +431,10 @@ export function CaseFolderListPage({
         )}
       </>
     );
+  }
+
+  if (loading && !payload) {
+    return <WorkspaceLoading label="กำลังโหลดแฟ้มงานสารบรรณ…" />;
   }
 
   return (
