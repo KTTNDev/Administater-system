@@ -174,9 +174,13 @@ export async function POST(request: Request) {
         const typeName =
           item.targetModule === 'PROCUREMENT'
             ? 'งานจัดซื้อจัดจ้างที่ผูกไว้'
-            : item.targetModule === 'INVENTORY_REQUISITION'
-              ? 'ใบเบิกพัสดุที่ผูกไว้'
-              : 'ทะเบียนยืมครุภัณฑ์ที่ผูกไว้';
+            : item.targetModule === 'PROCUREMENT_CIRCULAR'
+              ? 'ชุดหนังสือเวียน (ว 804/ว 119) ที่ผูกไว้'
+              : item.targetModule === 'INVENTORY_REQUISITION'
+                ? 'ใบเบิกพัสดุที่ผูกไว้'
+                : item.targetModule === 'LEGAL_DOCUMENT'
+                  ? 'ระเบียบ/กฎหมายประกอบ'
+                  : 'ทะเบียนยืมครุภัณฑ์ที่ผูกไว้';
         const ref: CaseAuditDocRef = {
           docNumber: docSeq,
           itemId: item.id,

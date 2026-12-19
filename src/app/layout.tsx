@@ -23,6 +23,7 @@ import "./home-canvas.css";
 import "./task-alerts.css";
 import "./settings-sections.css";
 import "./phase21-workspace.css";
+import "./ui-themes.css";
 import { AppDialogProvider } from "@/components/ui/AppDialogProvider";
 import { FloatingSyncWidget } from "@/components/FloatingSyncWidget";
 import { GlobalSaveShortcutProvider } from "@/lib/save-shortcut";
@@ -62,4 +63,5 @@ const handwritingFont = Mali({
   variable: "--font-handwriting",
   display: "swap",
 });
-export default function Layout({children}:{children:React.ReactNode}) {return <html lang="th" className={`${uiSansFont.variable} ${brandDisplayFont.variable} ${handwritingFont.variable}`}><body>{children}<GlobalSaveShortcutProvider /><FloatingSyncWidget /><AppDialogProvider /></body></html>;}
+const THEME_INIT_SCRIPT = `(function(){try{var k=localStorage.getItem('sarabun:ui-theme')||'supabase-light';var ok={ 'supabase-light':1,'supabase-dark':1,'supabase-hybrid':1,'royal-navy':1,'warm-sage':1,'obsidian-classic':1 };if(!ok[k])k='supabase-light';document.documentElement.dataset.uiTheme=k;if(k==='supabase-dark')document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme;}catch(e){document.documentElement.dataset.uiTheme='supabase-light';}})();`;
+export default function Layout({children}:{children:React.ReactNode}) {return <html lang="th" data-ui-theme="supabase-light" suppressHydrationWarning className={`${uiSansFont.variable} ${brandDisplayFont.variable} ${handwritingFont.variable}`}><head><script dangerouslySetInnerHTML={{__html: THEME_INIT_SCRIPT}} /></head><body>{children}<GlobalSaveShortcutProvider /><FloatingSyncWidget /><AppDialogProvider /></body></html>;}

@@ -1,9 +1,10 @@
 'use client';
 import {useMemo, useState} from 'react';
-import {BookOpen, Link2, Search, X} from 'lucide-react';
+import {BookOpen, FileSpreadsheet, Link2, Plus, Search, X} from 'lucide-react';
 import type {CaseStage, LinkedModuleTarget} from '@/lib/cases/types';
 import type {
   AvailableAssetLoanLink,
+  AvailableCircularProcurementLink,
   AvailableInventoryReqLink,
   AvailableLegalLink,
   AvailableProcurementLink,
@@ -13,9 +14,15 @@ interface Props {
   stages: CaseStage[];
   initialStageId: string;
   availableProcurement: AvailableProcurementLink[];
+  availableCircularProcurement: AvailableCircularProcurementLink[];
   availableRequisitions: AvailableInventoryReqLink[];
   availableAssetLoans: AvailableAssetLoanLink[];
   availableLegalDocs: AvailableLegalLink[];
+  alreadyLinkedTargets?: ReadonlySet<string>;
+  onCreateCircular?: (
+    stageId: string,
+    circularType: 'W804' | 'W119_TABLE1' | 'W119_TABLE2',
+  ) => void;
   onLink: (selection: {
     stageId: string;
     targetModule: LinkedModuleTarget;
@@ -30,18 +37,32 @@ export function LinkModuleModal({
   stages,
   initialStageId,
   availableProcurement,
+  availableCircularProcurement,
   availableRequisitions,
   availableAssetLoans,
   availableLegalDocs,
+  alreadyLinkedTargets,
+  onCreateCircular,
   onLink,
   onClose,
 }: Props) {
-  const [tab, setTab] = useState<LinkedModuleTarget>('PROCUREMENT');
+  const [tab, setTab] = useState<LinkedModuleTarget>('PROCUREMENT_CIRCULAR');
   const [stageId, setStageId] = useState(initialStageId || stages[0]?.id || '');
   const [search, setSearch] = useState('');
   const [includePdfInBinder, setIncludePdfInBinder] = useState(true);
 
   const q = search.trim().toLowerCase();
+
+  const filteredCircular = useMemo(
+    () =>
+      availableCircularProcurement.filter(c =>
+        [c.title, c.shortCode, c.vendorName, c.paymentModeLabel, String(c.fiscalYearBE)]
+          .join(' ')
+          .toLowerCase()
+          .includes(q),
+      ),
+    [availableCircularProcurement, q],
+  );
 
   const filteredProc = useMemo(
     () =>
@@ -131,6 +152,16 @@ export function LinkModuleModal({
             <button
               type="button"
               role="tab"
+              aria-selected={tab === 'PROCUREMENT_CIRCULAR'}
+              className={`cf-tab ${tab === 'PROCUREMENT_CIRCULAR' ? 'is-active' : ''}`}
+              onClick={() => setTab('PROCUREMENT_CIRCULAR')}
+            >
+              <FileSpreadsheet size={13} strokeWidth={1.75} style={{display: 'inline', marginRight: 4}} />
+              ว 804 / ว 119 ({availableCircularProcurement.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={tab === 'PROCUREMENT'}
               className={`cf-tab ${tab === 'PROCUREMENT' ? 'is-active' : ''}`}
               onClick={() => setTab('PROCUREMENT')}
@@ -167,7 +198,135 @@ export function LinkModuleModal({
             </button>
           </div>
 
-          <div style={{display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 320, overflow: 'auto'}}>
+          <div style={{display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 340, overflow: 'auto'}}>
+            {tab === 'PROCUREMENT_CIRCULAR' && (
+              <>
+                {onCreateCircular && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '8px 10px',
+                      borderRadius: 9,
+                      background: '#F2F4F7',
+                      border: '1px solid #CBD5E1',
+                    }}
+                  >
+                    <span style={{fontSize: '0.8rem', fontWeight: 700, color: '#0F172A', marginRight: 4}}>
+                      สร้างใหม่และผูกเข้าแฟ้ม:
+                    </span>
+                    <button
+                      type="button"
+                      className="cf-btn cf-btn-primary cf-btn-sm"
+                      onClick={() => onCreateCircular(stageId, 'W804')}
+                    >
+                      <Plus size={13} strokeWidth={1.75} />
+                      ว 804
+                    </button>
+                    <button
+                      type="button"
+                      className="cf-btn cf-btn-sm"
+                      onClick={() => onCreateCircular(stageId, 'W119_TABLE1')}
+                    >
+                      <Plus size={13} strokeWidth={1.75} />
+                      ว 119 ตาราง 1
+                    </button>
+                    <button
+                      type="button"
+                      className="cf-btn cf-btn-sm"
+                      onClick={() => onCreateCircular(stageId, 'W119_TABLE2')}
+                    >
+                      <Plus size={13} strokeWidth={1.75} />
+                      ว 119 ตาราง 2
+                    </button>
+                  </div>
+                )}
+
+                {filteredCircular.length === 0 ? (
+                  <div className="cf-empty">ยังไม่มีชุดเอกสาร ว 804 / ว 119 ในระบบ</div>
+                ) : (
+                  filteredCircular.map(c => {
+                    const isLinked = alreadyLinkedTargets?.has(`PROCUREMENT_CIRCULAR:${c.id}`) ?? false;
+                    return (
+                      <div
+                        key={c.id}
+                        style={{
+                          border: '1px solid #dbe4f0',
+                          borderRadius: 10,
+                          padding: '10px 12px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 10,
+                        }}
+                      >
+                        <div style={{minWidth: 0}}>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+                            <span
+                              style={{
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                padding: '1px 7px',
+                                borderRadius: 999,
+                                background:
+                                  c.circularType === 'W804'
+                                    ? '#EFF6FF'
+                                    : c.circularType === 'W119_TABLE1'
+                                      ? '#FFFBEB'
+                                      : '#ECFDF5',
+                                color:
+                                  c.circularType === 'W804'
+                                    ? '#1D4ED8'
+                                    : c.circularType === 'W119_TABLE1'
+                                      ? '#B45309'
+                                      : '#047857',
+                              }}
+                            >
+                              {c.shortCode}
+                            </span>
+                            <span style={{fontWeight: 700, fontSize: '0.9rem'}}>{c.title}</span>
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#475569',
+                              marginTop: 2,
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            ผู้ขาย: {c.vendorName || '-'} · ปีงบ {c.fiscalYearBE} ·{' '}
+                            <strong>
+                              {c.grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2})} บาท
+                            </strong>
+                            {c.date ? ` · วันที่ ${c.date}` : ''}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isLinked}
+                          className={`cf-btn cf-btn-sm ${isLinked ? '' : 'cf-btn-primary'}`}
+                          style={{flexShrink: 0}}
+                          onClick={() =>
+                            onLink({
+                              stageId,
+                              targetModule: 'PROCUREMENT_CIRCULAR',
+                              targetId: c.id,
+                              title: c.title,
+                              includePdfInBinder,
+                            })
+                          }
+                        >
+                          {isLinked ? 'ผูกในแฟ้มแล้ว' : 'ผูกเข้าแฟ้ม'}
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </>
+            )}
+
             {tab === 'PROCUREMENT' &&
               (filteredProc.length === 0 ? (
                 <div className="cf-empty">ไม่พบงานจัดซื้อจัดจ้างในระบบ</div>

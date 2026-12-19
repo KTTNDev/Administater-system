@@ -23,6 +23,7 @@ export const CaseStageSchema = z.object({
 
 export const LinkedModuleTargetSchema = z.enum([
   'PROCUREMENT',
+  'PROCUREMENT_CIRCULAR',
   'INVENTORY_REQUISITION',
   'INVENTORY_ASSET_LOAN',
   'LEGAL_DOCUMENT',

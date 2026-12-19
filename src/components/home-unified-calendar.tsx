@@ -229,8 +229,8 @@ export function HomeUnifiedCalendar({
       aria-label="ปฏิทินงานรวมประจำเดือน"
       style={{
         marginTop: 18,
-        background: '#F2F4F7',
-        border: '1px solid #CBD5E1',
+        background: 'var(--t-surface, #F2F4F7)',
+        border: '1px solid var(--t-border, #CBD5E1)',
         borderRadius: 14,
         padding: 16,
         display: 'flex',
@@ -249,16 +249,16 @@ export function HomeUnifiedCalendar({
         }}
       >
         <div style={{display: 'flex', alignItems: 'center', gap: 9}}>
-          <CalendarIcon size={18} strokeWidth={1.75} color="#05386B" />
-          <h2 style={{margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0F172A'}}>
+          <CalendarIcon size={18} strokeWidth={1.75} color="var(--t-accent-strong, #05386B)" />
+          <h2 style={{margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
             ปฏิทินกำหนดการรวม
           </h2>
           <span
             style={{
               fontSize: '0.78rem',
-              color: '#475569',
-              background: '#E6EBF0',
-              border: '1px solid #CBD5E1',
+              color: 'var(--t-muted, #475569)',
+              background: 'var(--t-surface-subtle, #E6EBF0)',
+              border: '1px solid var(--t-border, #CBD5E1)',
               borderRadius: 999,
               padding: '2px 9px',
               fontWeight: 600,
@@ -285,9 +285,9 @@ export function HomeUnifiedCalendar({
               style={{
                 padding: '4px 10px',
                 borderRadius: 999,
-                border: `1px solid ${filter === key ? '#05386B' : '#CBD5E1'}`,
-                background: filter === key ? '#05386B' : '#FFFFFF',
-                color: filter === key ? '#FFFFFF' : '#334155',
+                border: `1px solid ${filter === key ? 'var(--t-primary-bg, #05386B)' : 'var(--t-border-strong, #CBD5E1)'}`,
+                background: filter === key ? 'var(--t-primary-bg, #05386B)' : 'var(--t-surface-subtle, #FFFFFF)',
+                color: filter === key ? 'var(--t-primary-text, #FFFFFF)' : 'var(--t-ink, #334155)',
                 fontSize: '0.76rem',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -438,8 +438,8 @@ export function HomeUnifiedCalendar({
         {/* Left: Minimalist Calendar Grid */}
         <div
           style={{
-            background: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            background: 'var(--t-surface-subtle, #FFFFFF)',
+            border: '1px solid var(--t-border, #CBD5E1)',
             borderRadius: 11,
             padding: 10,
           }}
@@ -504,16 +504,16 @@ export function HomeUnifiedCalendar({
                     padding: '5px 4px',
                     borderRadius: 8,
                     border: isSelected
-                      ? '1.5px solid #05386B'
+                      ? '1.5px solid var(--t-accent-strong, #05386B)'
                       : isToday
-                        ? '1px solid #93C5FD'
+                        ? '1px solid var(--t-accent, #93C5FD)'
                         : '1px solid transparent',
                     background: isSelected
-                      ? '#EFF6FF'
+                      ? 'var(--t-accent-soft-bg, #EFF6FF)'
                       : isToday
-                        ? '#F0F9FF'
+                        ? 'var(--t-surface, #F0F9FF)'
                         : holiday && cell.inMonth
-                          ? '#F8FAFC'
+                          ? 'var(--t-surface, #F8FAFC)'
                           : 'transparent',
                     opacity: cell.inMonth ? 1 : 0.38,
                     display: 'flex',
@@ -529,10 +529,10 @@ export function HomeUnifiedCalendar({
                       fontSize: '0.82rem',
                       fontWeight: isToday || isSelected ? 700 : 500,
                       color: isSelected
-                        ? '#05386B'
+                        ? 'var(--t-accent-soft-text, #05386B)'
                         : holiday || cell.isWeekend
-                          ? '#94A3B8'
-                          : '#0F172A',
+                          ? 'var(--t-muted, #94A3B8)'
+                          : 'var(--t-ink, #0F172A)',
                       fontVariantNumeric: 'tabular-nums',
                       lineHeight: 1.1,
                     }}
@@ -593,8 +593,8 @@ export function HomeUnifiedCalendar({
           {/* Selected Day Box */}
           <div
             style={{
-              background: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              background: 'var(--t-surface-subtle, #FFFFFF)',
+              border: '1px solid var(--t-border, #CBD5E1)',
               borderRadius: 11,
               padding: 12,
               display: 'flex',
@@ -603,7 +603,7 @@ export function HomeUnifiedCalendar({
             }}
           >
             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-              <strong style={{fontSize: '0.88rem', color: '#0F172A', fontVariantNumeric: 'tabular-nums'}}>
+              <strong style={{fontSize: '0.88rem', color: 'var(--t-ink, #0F172A)', fontVariantNumeric: 'tabular-nums'}}>
                 {formatThaiFullDate(selectedDate)}
               </strong>
               {selectedDate === todayIso && (
@@ -611,8 +611,8 @@ export function HomeUnifiedCalendar({
                   style={{
                     fontSize: '0.7rem',
                     fontWeight: 700,
-                    color: '#05386B',
-                    background: '#EFF6FF',
+                    color: 'var(--t-accent-soft-text, #05386B)',
+                    background: 'var(--t-accent-soft-bg, #EFF6FF)',
                     padding: '2px 7px',
                     borderRadius: 999,
                   }}
@@ -657,8 +657,8 @@ export function HomeUnifiedCalendar({
                       gap: 8,
                       padding: '8px 10px',
                       borderRadius: 8,
-                      background: '#F2F4F7',
-                      border: '1px solid #D5DCE4',
+                      background: 'var(--t-surface, #F2F4F7)',
+                      border: '1px solid var(--t-border, #D5DCE4)',
                     }}
                   >
                     <div style={{minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 8}}>
@@ -673,10 +673,10 @@ export function HomeUnifiedCalendar({
                         }}
                       />
                       <div style={{minWidth: 0}}>
-                        <div style={{fontSize: '0.82rem', fontWeight: 700, color: '#0F172A'}}>
+                        <div style={{fontSize: '0.82rem', fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                           {ev.title}
                         </div>
-                        <div style={{fontSize: '0.74rem', color: '#475569'}}>
+                        <div style={{fontSize: '0.74rem', color: 'var(--t-muted, #475569)'}}>
                           {ev.badge} · {ev.subtitle}
                         </div>
                       </div>
@@ -690,9 +690,9 @@ export function HomeUnifiedCalendar({
                         gap: 3,
                         padding: '4px 8px',
                         borderRadius: 6,
-                        border: '1px solid #CBD5E1',
-                        background: '#FFFFFF',
-                        color: '#05386B',
+                        border: '1px solid var(--t-border-strong, #CBD5E1)',
+                        background: 'var(--t-surface-subtle, #FFFFFF)',
+                        color: 'var(--t-accent-strong, #05386B)',
                         fontSize: '0.74rem',
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -711,8 +711,8 @@ export function HomeUnifiedCalendar({
           {/* Upcoming 30-day Agenda */}
           <div
             style={{
-              background: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              background: 'var(--t-surface-subtle, #FFFFFF)',
+              border: '1px solid var(--t-border, #CBD5E1)',
               borderRadius: 11,
               padding: 12,
               display: 'flex',
@@ -720,8 +720,8 @@ export function HomeUnifiedCalendar({
               gap: 8,
             }}
           >
-            <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 700, color: '#334155'}}>
-              <Clock size={14} strokeWidth={1.75} color="#05386B" />
+            <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 700, color: 'var(--t-ink, #334155)'}}>
+              <Clock size={14} strokeWidth={1.75} color="var(--t-accent-strong, #05386B)" />
               <span>กำหนดการที่กำลังจะมาถึง (30 วัน)</span>
             </div>
 
@@ -748,8 +748,8 @@ export function HomeUnifiedCalendar({
                       gap: 8,
                       padding: '6px 8px',
                       borderRadius: 7,
-                      border: '1px solid #E2E8F0',
-                      background: '#F8FAFC',
+                      border: '1px solid var(--t-border, #E2E8F0)',
+                      background: 'var(--t-surface, #F8FAFC)',
                       textAlign: 'left',
                       cursor: 'pointer',
                     }}
@@ -768,7 +768,7 @@ export function HomeUnifiedCalendar({
                         style={{
                           fontSize: '0.78rem',
                           fontWeight: 600,
-                          color: '#0F172A',
+                          color: 'var(--t-ink, #0F172A)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -780,7 +780,7 @@ export function HomeUnifiedCalendar({
                     <span
                       style={{
                         fontSize: '0.72rem',
-                        color: '#475569',
+                        color: 'var(--t-muted, #475569)',
                         fontWeight: 600,
                         fontVariantNumeric: 'tabular-nums',
                         flexShrink: 0,

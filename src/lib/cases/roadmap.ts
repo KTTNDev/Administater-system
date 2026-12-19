@@ -137,11 +137,13 @@ export function buildCaseRoadmap(
     const modLabel =
       item.targetModule === 'PROCUREMENT'
         ? 'ผูกจัดซื้อจัดจ้าง'
-        : item.targetModule === 'INVENTORY_REQUISITION'
-          ? 'ผูกใบเบิกพัสดุ'
-          : item.targetModule === 'LEGAL_DOCUMENT'
-            ? 'ระเบียบ/กฎหมายประกอบ'
-            : 'ผูกใบยืมครุภัณฑ์';
+        : item.targetModule === 'PROCUREMENT_CIRCULAR'
+          ? 'ชุดหนังสือเวียน (ว 804/ว 119)'
+          : item.targetModule === 'INVENTORY_REQUISITION'
+            ? 'ผูกใบเบิกพัสดุ'
+            : item.targetModule === 'LEGAL_DOCUMENT'
+              ? 'ระเบียบ/กฎหมายประกอบ'
+              : 'ผูกใบยืมครุภัณฑ์';
     const dateIso = summary?.date || '';
     const dateThai =
       dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso)

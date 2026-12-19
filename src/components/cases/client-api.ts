@@ -27,6 +27,19 @@ export interface AvailableProcurementLink {
   methodLabel: string;
 }
 
+export interface AvailableCircularProcurementLink {
+  id: string;
+  title: string;
+  circularType: 'W804' | 'W119_TABLE1' | 'W119_TABLE2';
+  shortCode: string;
+  date: string;
+  fiscalYearBE: number;
+  grandTotal: number;
+  vendorName: string;
+  paymentModeLabel: string;
+  updatedAt: string;
+}
+
 export interface AvailableInventoryReqLink {
   id: string;
   runningNo: string;
@@ -96,6 +109,7 @@ export interface CaseDomainPayload {
   availableCoreDrafts: AvailableCoreDraftLink[];
   linkedSummariesByFolder: Record<string, Record<string, LinkedModuleSummary>>;
   availableProcurement: AvailableProcurementLink[];
+  availableCircularProcurement?: AvailableCircularProcurementLink[];
   availableRequisitions: AvailableInventoryReqLink[];
   availableAssetLoans: AvailableAssetLoanLink[];
   availableLegalDocs?: AvailableLegalLink[];
@@ -106,6 +120,7 @@ export interface CaseDomainPayload {
   };
   createdId?: string;
   createdDocument?: SavedDraft;
+  createdCircularCaseId?: string;
 }
 
 export interface UploadedCaseFile {
@@ -449,11 +464,13 @@ export function buildClientRoadmap(
     const modLabel =
       item.targetModule === 'PROCUREMENT'
         ? 'ผูกจัดซื้อจัดจ้าง'
-        : item.targetModule === 'INVENTORY_REQUISITION'
-          ? 'ผูกใบเบิกพัสดุ'
-          : item.targetModule === 'LEGAL_DOCUMENT'
-            ? 'ระเบียบ/กฎหมายประกอบ'
-            : 'ผูกใบยืมครุภัณฑ์';
+        : item.targetModule === 'PROCUREMENT_CIRCULAR'
+          ? 'ชุดหนังสือเวียน (ว 804/ว 119)'
+          : item.targetModule === 'INVENTORY_REQUISITION'
+            ? 'ผูกใบเบิกพัสดุ'
+            : item.targetModule === 'LEGAL_DOCUMENT'
+              ? 'ระเบียบ/กฎหมายประกอบ'
+              : 'ผูกใบยืมครุภัณฑ์';
     const dateIso = summary?.date || '';
     const dateThai =
       dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso)

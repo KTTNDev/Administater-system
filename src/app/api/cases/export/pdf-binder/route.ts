@@ -15,6 +15,7 @@ import {
   loadCrossModuleContext,
   readCoreAttachmentSafe,
   readLegalLibraryPdfSafe,
+  resolveCircularDraftsForCase,
   resolveLinkedSummariesForFolder,
 } from '@/lib/cases/server-context';
 
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
       inventoryState: cross.sources.inventoryState ?? undefined,
       resolveAttachment: readCoreAttachmentSafe,
       resolveLegalPdf: readLegalLibraryPdfSafe,
+      resolveCircularDrafts: resolveCircularDraftsForCase,
     });
 
     const stageSuffix =

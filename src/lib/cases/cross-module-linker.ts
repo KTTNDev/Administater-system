@@ -3,6 +3,9 @@ import {formatDocumentNumbers} from '../procurement/numbering';
 import {validateProcurementCase} from '../procurement/validator';
 import {cleanForExport, type StoredCase} from '../procurement/workspace/model';
 import {ProcurementCaseInputSchema} from '../procurement/schema';
+import {CIRCULAR_DEFINITIONS} from '../procurement/circulars/regulations';
+import {computeCircularAmounts, type StoredCircularCase} from '../procurement/circulars/schema';
+import {validateCircularCase} from '../procurement/circulars/validator';
 import type {InventoryDomainState} from '../inventory/types';
 import type {CaseFolder, LinkedModuleRefItem, LinkedModuleSummary} from './types';
 
@@ -20,6 +23,7 @@ export interface CrossModuleLegalRecord {
 
 export interface CrossModuleSources {
   procurementCases?: ReadonlyArray<StoredCase>;
+  circularCases?: ReadonlyArray<StoredCircularCase>;
   inventoryState?: InventoryDomainState | null;
   legalRecords?: ReadonlyArray<CrossModuleLegalRecord>;
 }
@@ -99,6 +103,59 @@ export function resolveLinkedModuleItem(
       status: record.tracker?.status || (computed.workflowMode === 'EGP_OVER_5000' ? 'e-GP' : '≤ 5,000'),
       isIncomplete: issues.length > 0,
       incompleteReasons: issues.map(i => i.messageTh),
+      pdfAvailable: true,
+    };
+  }
+
+  if (item.targetModule === 'PROCUREMENT_CIRCULAR') {
+    const rec = sources.circularCases?.find(c => c.caseInput.id === item.targetId);
+    if (!rec) {
+      return {
+        itemId: item.id,
+        targetModule: item.targetModule,
+        targetId: item.targetId,
+        found: false,
+        title: item.title || 'ชุดเอกสารตามหนังสือเวียน (ว 804 / ว 119)',
+        referenceNo: '',
+        date: '',
+        status: 'NOT_FOUND',
+        isIncomplete: true,
+        incompleteReasons: [`ไม่พบชุดเอกสารหนังสือเวียนรหัส ${item.targetId}`],
+        pdfAvailable: false,
+      };
+    }
+
+    const c = rec.caseInput;
+    const def = CIRCULAR_DEFINITIONS[c.circularType];
+    const amounts = computeCircularAmounts(c);
+    const errors = validateCircularCase(c).issues.filter(i => i.severity === 'ERROR');
+    const primaryNo =
+      c.dates.beforeApprovalNo ||
+      c.dates.afterReportNo ||
+      c.dates.disbursementNo ||
+      '';
+    const refNo = primaryNo
+      ? `${def.shortCode} · เลขที่ ${primaryNo}`
+      : def.shortCode;
+    const primaryDate =
+      c.dates.executionDate ||
+      c.dates.beforeApprovalDate ||
+      c.dates.afterReportDate ||
+      c.dates.disbursementDate ||
+      '';
+
+    return {
+      itemId: item.id,
+      targetModule: item.targetModule,
+      targetId: item.targetId,
+      found: true,
+      title: c.title || item.title || def.shortCode,
+      referenceNo: refNo,
+      date: primaryDate,
+      totalAmount: amounts.grandTotal,
+      status: errors.length > 0 ? `${def.shortCode} · รอแก้ไข ${errors.length} จุด` : `${def.shortCode} · พร้อมใช้งาน`,
+      isIncomplete: errors.length > 0,
+      incompleteReasons: errors.map(i => i.messageTh),
       pdfAvailable: true,
     };
   }

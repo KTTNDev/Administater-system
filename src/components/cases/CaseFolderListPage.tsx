@@ -44,6 +44,14 @@ interface Props {
   requestedCase?: {folderId: string; itemId?: string} | null;
   onRequestedCaseHandled?: () => void;
   onOpenDocument?: (draft: SavedDraft) => boolean | void;
+  onOpenCircularCase?: (source: {
+    caseId: string;
+    returnToCaseFolder?: {folderId: string; folderTitle: string; itemId?: string};
+  }) => void;
+  onOpenProcurementCase?: (source: {
+    caseId: string;
+    returnToCaseFolder?: {folderId: string; folderTitle: string; itemId?: string};
+  }) => void;
   onDraftsChanged?: (drafts: SavedDraft[]) => void;
   onDirty?: (dirty: boolean) => void;
   onBusy?: (busy: boolean) => void;
@@ -53,6 +61,8 @@ export function CaseFolderListPage({
   requestedCase,
   onRequestedCaseHandled,
   onOpenDocument,
+  onOpenCircularCase,
+  onOpenProcurementCase,
   onDraftsChanged,
   onDirty,
   onBusy,
@@ -298,6 +308,7 @@ export function CaseFolderListPage({
           availableCoreDrafts={payload.availableCoreDrafts}
           initialLinkedSummaries={payload.linkedSummariesByFolder[activeFolder.id] ?? {}}
           availableProcurement={payload.availableProcurement}
+          availableCircularProcurement={payload.availableCircularProcurement ?? []}
           availableRequisitions={payload.availableRequisitions}
           availableAssetLoans={payload.availableAssetLoans}
           availableLegalDocs={payload.availableLegalDocs ?? []}
@@ -334,6 +345,18 @@ export function CaseFolderListPage({
             templateId,
           });
           return {itemId: next.createdId, document: next.createdDocument};
+        }}
+        onCreateCircular={async (folderId, stageId, circularType) => {
+          const next = await runAction(
+            {
+              action: 'createCircularInFolder',
+              folderId,
+              stageId,
+              circularType,
+            },
+            'สร้างและผูกชุดเอกสาร ว 804 / ว 119 เข้าแฟ้มแล้ว',
+          );
+          return {itemId: next.createdId, circularCaseId: next.createdCircularCaseId};
         }}
         onCloneCoreDoc={async input => {
           const next = await runAction(
@@ -386,6 +409,8 @@ export function CaseFolderListPage({
           setActiveFolderId(newId);
         }}
           onOpenDocument={onOpenDocument}
+          onOpenCircularCase={onOpenCircularCase}
+          onOpenProcurementCase={onOpenProcurementCase}
           onDirtyChange={onDirty}
         />
         {showNewModal && (

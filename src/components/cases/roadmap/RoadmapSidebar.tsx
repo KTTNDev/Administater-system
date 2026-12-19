@@ -5,6 +5,7 @@ import {
   ArrowUp,
   CopyPlus,
   FilePlus2,
+  FileSpreadsheet,
   FileText,
   FolderPlus,
   Link2,
@@ -26,6 +27,10 @@ interface Props {
   linkedSummaries: ReadonlyMap<string, LinkedModuleSummary>;
   onSelectItem: (itemId: string) => void;
   onCreateCoreDoc: (templateId: DocumentType, stageId: string) => void;
+  onCreateCircular?: (
+    circularType: 'W804' | 'W119_TABLE1' | 'W119_TABLE2',
+    stageId: string,
+  ) => void;
   onOpenCloneDoc: (stageId: string) => void;
   onAttachCoreDoc: (documentId: string, stageId: string) => void;
   onAddExternalSlot: (stageId: string) => void;
@@ -45,6 +50,7 @@ export function RoadmapSidebar({
   linkedSummaries,
   onSelectItem,
   onCreateCoreDoc,
+  onCreateCircular,
   onOpenCloneDoc,
   onAttachCoreDoc,
   onAddExternalSlot,
@@ -57,6 +63,7 @@ export function RoadmapSidebar({
 }: Props) {
   const [targetStageId, setTargetStageId] = useState<string>(folder.stages[0]?.id ?? '');
   const [showDocPicker, setShowDocPicker] = useState(false);
+  const [showCircularPicker, setShowCircularPicker] = useState(false);
   const [showAttachPicker, setShowAttachPicker] = useState(false);
   const [addingStage, setAddingStage] = useState(false);
   const [newStageTitle, setNewStageTitle] = useState('');
@@ -219,6 +226,7 @@ export function RoadmapSidebar({
           disabled={busy}
           onClick={() => {
             setShowDocPicker(v => !v);
+            setShowCircularPicker(false);
             setShowAttachPicker(false);
           }}
         >
@@ -317,13 +325,75 @@ export function RoadmapSidebar({
           + แทรกไฟล์แนบ / แผ่นคั่น
         </button>
 
+        {onCreateCircular && (
+          <>
+            <button
+              type="button"
+              className="cf-btn"
+              disabled={busy}
+              onClick={() => {
+                setShowCircularPicker(v => !v);
+                setShowDocPicker(false);
+                setShowAttachPicker(false);
+              }}
+            >
+              <FileSpreadsheet size={15} strokeWidth={1.75} />
+              + สร้างชุด ว 804 / ว 119
+            </button>
+
+            {showCircularPicker && (
+              <div className="cf-doc-type-picker" role="menu" aria-label="เลือกประเภทหนังสือเวียน ว 804 / ว 119">
+                <button
+                  type="button"
+                  className="cf-btn cf-btn-sm"
+                  style={{justifyContent: 'flex-start'}}
+                  disabled={busy}
+                  onClick={() => {
+                    onCreateCircular('W804', activeStageId);
+                    setShowCircularPicker(false);
+                  }}
+                >
+                  <FileSpreadsheet size={13} strokeWidth={1.75} />
+                  ว 804 (ไม่เกิน 10,000 บาท)
+                </button>
+                <button
+                  type="button"
+                  className="cf-btn cf-btn-sm"
+                  style={{justifyContent: 'flex-start'}}
+                  disabled={busy}
+                  onClick={() => {
+                    onCreateCircular('W119_TABLE1', activeStageId);
+                    setShowCircularPicker(false);
+                  }}
+                >
+                  <FileSpreadsheet size={13} strokeWidth={1.75} />
+                  ว 119 ตาราง 1 (ทำก่อนรายงาน ≤ 10,000)
+                </button>
+                <button
+                  type="button"
+                  className="cf-btn cf-btn-sm"
+                  style={{justifyContent: 'flex-start'}}
+                  disabled={busy}
+                  onClick={() => {
+                    onCreateCircular('W119_TABLE2', activeStageId);
+                    setShowCircularPicker(false);
+                  }}
+                >
+                  <FileSpreadsheet size={13} strokeWidth={1.75} />
+                  ว 119 ตาราง 2 (ขออนุมัติก่อนดำเนินการ)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
         <button
           type="button"
           className="cf-btn cf-btn-accent"
           onClick={() => onOpenLinkModule(activeStageId)}
         >
           <Link2 size={15} />
-          + ผูกงาน / คลังกฎหมาย
+          + ผูกงานเก่า / ว 804 / กฎหมาย
         </button>
 
         {addingStage ? (

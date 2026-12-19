@@ -15,6 +15,7 @@ import {
   Eye,
   FileCheck2,
   FileText,
+  FolderOpen,
   Info,
   LoaderCircle,
   Paperclip,
@@ -228,6 +229,8 @@ export function CircularProcurementWorkspace({
   assets,
   requestedCircularCase,
   onRequestedCircularHandled,
+  returnToCaseFolder,
+  onReturnToCaseFolder,
   onBackToNormal,
   onDirty,
   onBusy,
@@ -238,6 +241,8 @@ export function CircularProcurementWorkspace({
   assets: DocumentAssets;
   requestedCircularCase?: {caseId: string; docId?: string} | null;
   onRequestedCircularHandled?: () => void;
+  returnToCaseFolder?: {folderId: string; folderTitle?: string; itemId?: string} | null;
+  onReturnToCaseFolder?: () => void;
   onBackToNormal: () => void;
   onDirty: (v: boolean) => void;
   onBusy: (v: boolean) => void;
@@ -682,7 +687,18 @@ export function CircularProcurementWorkspace({
 
         <div className="pw-card" style={{marginBottom: 16}}>
           <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
-            <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+            <div style={{display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
+              {returnToCaseFolder && onReturnToCaseFolder && (
+                <button
+                  type="button"
+                  className="pw-primary"
+                  onClick={onReturnToCaseFolder}
+                  style={{display: 'inline-flex', alignItems: 'center', gap: 6}}
+                >
+                  <FolderOpen size={15} strokeWidth={1.75} />
+                  กลับแฟ้มงาน{returnToCaseFolder.folderTitle ? `: ${returnToCaseFolder.folderTitle}` : ''}
+                </button>
+              )}
               <button type="button" onClick={onBackToNormal} style={{display: 'inline-flex', alignItems: 'center', gap: 6}}>
                 <ArrowLeft size={15} strokeWidth={1.75} />
                 กลับงานจัดซื้อจัดจ้างปกติ
@@ -940,6 +956,25 @@ export function CircularProcurementWorkspace({
         }}
       >
         <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
+          {returnToCaseFolder && onReturnToCaseFolder && (
+            <button
+              type="button"
+              className="pw-primary"
+              disabled={saving || bindingBusy}
+              onClick={async () => {
+                if (dirty) {
+                  const saved = await saveCurrent();
+                  if (!saved) return;
+                }
+                onDirty(false);
+                window.setTimeout(() => onReturnToCaseFolder(), 0);
+              }}
+              style={{display: 'inline-flex', alignItems: 'center', gap: 6}}
+            >
+              <FolderOpen size={14} strokeWidth={1.75} />
+              กลับแฟ้มงาน{returnToCaseFolder.folderTitle ? ` (${returnToCaseFolder.folderTitle})` : ''}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

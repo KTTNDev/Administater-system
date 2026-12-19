@@ -42,6 +42,11 @@ export interface CasePdfBinderOptions {
     fileName: string;
     pdfBytes: Buffer;
   } | null;
+  resolveCircularDrafts?: (caseId: string) => Array<{
+    docId: string;
+    title: string;
+    draft: Draft;
+  }>;
 }
 
 export interface CaseBinderEntry {
@@ -368,6 +373,24 @@ export async function assembleCasePdfBinder(
                   source: 'LINKED_MODULE',
                   copy: 1,
                 });
+                embedded = true;
+              } catch {
+                embedded = false;
+              }
+            }
+          } else if (item.targetModule === 'PROCUREMENT_CIRCULAR') {
+            const circDrafts = options.resolveCircularDrafts?.(item.targetId) ?? [];
+            if (circDrafts.length > 0) {
+              try {
+                for (const cd of circDrafts) {
+                  const pdfBuf = await renderCorePdf(cd.draft);
+                  await appendPdfBytes(binder, pdfBuf, entries, {
+                    itemId: item.id,
+                    label: `${row.title} · ${cd.docId} ${cd.title}`,
+                    source: 'LINKED_MODULE',
+                    copy: 1,
+                  });
+                }
                 embedded = true;
               } catch {
                 embedded = false;

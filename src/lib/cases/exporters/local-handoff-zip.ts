@@ -36,6 +36,11 @@ export interface LocalHandoffZipOptions {
     fileName: string;
     pdfBytes: Buffer;
   } | null;
+  resolveCircularDrafts?: (caseId: string) => Array<{
+    docId: string;
+    title: string;
+    draft: Draft;
+  }>;
 }
 
 export interface LocalHandoffZipResult {
@@ -146,6 +151,23 @@ export async function buildLocalHandoffZip(
                 'procurement',
               ).slice(0, 50)}.zip`;
               zip.file(linkedPath, procZip);
+              fileList.push(linkedPath);
+            } catch {
+              // skip gracefully
+            }
+          }
+        } else if (item.targetModule === 'PROCUREMENT_CIRCULAR') {
+          const circDrafts = options.resolveCircularDrafts?.(item.targetId) ?? [];
+          const subDir = sanitizeCaseFileName(row.title || item.targetId, 'circular').slice(0, 48);
+          for (let ci = 0; ci < circDrafts.length; ci++) {
+            const cd = circDrafts[ci];
+            try {
+              const buf = await renderCoreWord(cd.draft, {highlightBlanks});
+              const linkedPath = `92_เอกสารจากระบบที่ผูกไว้/${seqPrefix}_ว804_ว119_${subDir}/${pad2(ci + 1)}_${sanitizeCaseFileName(
+                `${cd.docId}_${cd.title}`,
+                cd.docId,
+              ).slice(0, 56)}.docx`;
+              zip.file(linkedPath, buf);
               fileList.push(linkedPath);
             } catch {
               // skip gracefully

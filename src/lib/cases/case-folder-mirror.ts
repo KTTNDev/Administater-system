@@ -5,7 +5,7 @@ import path from 'node:path';
 import {readAttachment} from '../attachments';
 import {db, readDraft} from '../db';
 import {createSharedMirrorRenderer, runWithConcurrency} from '../shared-mirror-renderer';
-import {sqliteCaseRepository} from './server-context';
+import {resolveCircularDraftsForCase, sqliteCaseRepository} from './server-context';
 import type {CaseFolder, CaseItem} from './types';
 
 export interface CaseMirrorOptions {
@@ -330,6 +330,42 @@ export async function mirrorCaseFoldersToDisk(
             filesWritten += 1;
           }
           meta.items[item.id] = {assetFile, sha256: sha};
+        } else if (
+          item.kind === 'LINKED_MODULE_REF' &&
+          item.targetModule === 'PROCUREMENT_CIRCULAR'
+        ) {
+          const title = item.title || 'ชุดเอกสารตามหนังสือเวียน (ว 804/ว 119)';
+          tocLines.push(`${numPrefix}. ${title} [ชุดหนังสือเวียน ว 804/ว 119]`);
+          const circDrafts = resolveCircularDraftsForCase(item.targetId);
+          if (circDrafts.length > 0) {
+            const subDir = path.join(folderDir, `${numPrefix}_${safeSegment(title, 52)}`);
+            fs.mkdirSync(subDir, {recursive: true});
+            for (let ci = 0; ci < circDrafts.length; ci++) {
+              const cd = circDrafts[ci];
+              const subPrefix = String(ci + 1).padStart(2, '0');
+              const base = `${subPrefix}_${safeSegment(`${cd.docId}_${cd.title}`, 58)}`;
+              pendingCoreJobs.push(async () => {
+                try {
+                  if (options.includeWord) {
+                    const bytes = await shared.renderWord(cd.draft);
+                    atomicWrite(path.join(subDir, `${base}.docx`), Buffer.from(bytes));
+                    filesWritten += 1;
+                  }
+                  if (options.includePdf) {
+                    const bytes = await shared.renderPdf(cd.draft);
+                    atomicWrite(path.join(subDir, `${base}.pdf`), Buffer.from(bytes));
+                    filesWritten += 1;
+                  }
+                } catch (e) {
+                  errors.push({
+                    folder: folder.title,
+                    item: `#${numPrefix}-${cd.docId}`,
+                    message: e instanceof Error ? e.message : 'ส่งออกเอกสาร ว 804/ว 119 ไม่สำเร็จ',
+                  });
+                }
+              });
+            }
+          }
         }
       } catch (err) {
         errors.push({

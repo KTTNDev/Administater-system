@@ -19,6 +19,25 @@ import {formatDocumentNumbers} from '../procurement/numbering';
 import {defaultAgency} from '../procurement/presets/default-agency';
 import {ProcurementCaseInputSchema} from '../procurement/schema';
 import {sqliteRepository as procurementRepo} from '../procurement/storage/sqlite';
+import {
+  CIRCULAR_DEFINITIONS,
+  PAYMENT_MODE_LABELS,
+  type CircularType,
+} from '../procurement/circulars/regulations';
+import {
+  computeCircularAmounts,
+  defaultActionForCircular,
+  defaultExpenseItemForCircular,
+  planCircularDates,
+  type StoredCircularCase,
+} from '../procurement/circulars/schema';
+import {mapCircularCaseToCoreDrafts} from '../procurement/circulars/core-mapper';
+import {
+  getCircularCase,
+  listCircularCases,
+  listCircularCoreBindings,
+  saveCircularCase,
+} from '../procurement/circulars/storage';
 import type {AgencyConfig, ProcurementCaseInput} from '../procurement/types';
 import {cleanForExport, type StoredCase} from '../procurement/workspace/model';
 import {
@@ -318,6 +337,174 @@ export interface AvailableProcurementLink {
   methodLabel: string;
 }
 
+export interface AvailableCircularProcurementLink {
+  id: string;
+  title: string;
+  circularType: CircularType;
+  shortCode: string;
+  date: string;
+  fiscalYearBE: number;
+  grandTotal: number;
+  vendorName: string;
+  paymentModeLabel: string;
+  updatedAt: string;
+}
+
+export function resolveCircularDraftsForCase(caseId: string): Array<{
+  docId: string;
+  title: string;
+  draft: Draft;
+}> {
+  const rec = getCircularCase(caseId);
+  if (!rec) return [];
+  const mapped = mapCircularCaseToCoreDrafts(rec.caseInput, rec.agency);
+  const bindings = listCircularCoreBindings(caseId);
+  const boundByDoc = new Map(bindings.map(b => [b.doc_id, b]));
+  return mapped.map(m => {
+    const linked = boundByDoc.get(m.docId);
+    return {
+      docId: m.docId,
+      title: m.title,
+      draft: linked?.draft ?? m.draft,
+    };
+  });
+}
+
+export function createCircularCaseForFolder(input: {
+  circularType: CircularType;
+  title?: string;
+  folderTitle?: string;
+  fiscalYearBE?: number;
+}): StoredCircularCase {
+  const master = procurementRepo.getMasterData().data;
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const paymentMode = 'DIRECT_DISBURSE' as const;
+  const planned = planCircularDates(input.circularType, paymentMode, todayIso);
+  const byId = new Map(master.people.map(p => [p.id, p]));
+  const fallbackPerson = master.people[0] ?? {
+    id: 'p-default',
+    fullName: 'เจ้าหน้าที่พัสดุ',
+    position: 'นักวิชาการพัสดุ',
+  };
+  const pick = (key: keyof typeof master.signatories) => byId.get(master.signatories[key]) ?? fallbackPerson;
+  const officer = pick('procurementOfficer');
+  const defaultBudgetLine = master.budgetLines[0] ?? {
+    id: 'budget-default',
+    fiscalYearBE: input.fiscalYearBE ?? now.getFullYear() + 543,
+    planName: 'แผนงานสังคมสงเคราะห์',
+    workName: 'งานสวัสดิการสังคมและสังคมสงเคราะห์',
+    categoryGroup: 'ค่าวัสดุ',
+    categoryType: 'วัสดุสำนักงาน',
+    allocatedAmount: 100000,
+    transferInAmount: 0,
+    transferOutAmount: 0,
+  };
+  const budgetLine = {
+    ...structuredClone(defaultBudgetLine),
+    fiscalYearBE: input.fiscalYearBE ?? defaultBudgetLine.fiscalYearBE,
+  };
+  const vendor = master.vendors[0] ?? {
+    id: 'vendor-default',
+    shopName: '',
+    contactPersonName: '',
+    contactPersonTitle: 'ผู้จัดการ',
+    businessTypeTag: 'ขายปลีก',
+    address: '',
+    phone: '',
+    taxId: '',
+    isVatRegistered: false,
+    isSmeRegistered: false,
+  };
+
+  const fallbackTitle =
+    input.circularType === 'W804'
+      ? 'วัสดุสำนักงานเพื่อใช้ในการปฏิบัติราชการ'
+      : input.circularType === 'W119_TABLE1'
+        ? 'น้ำดื่มสำหรับใช้ในสำนักงาน'
+        : 'อาหารว่างและเครื่องดื่มสำหรับการประชุมราชการ';
+
+  const defaultItemDesc =
+    input.circularType === 'W804'
+      ? 'กระดาษถ่ายเอกสาร A4 80 แกรม'
+      : input.circularType === 'W119_TABLE1'
+        ? 'น้ำดื่มบรรจุขวด ขนาด 600 มล.'
+        : 'อาหารว่างและเครื่องดื่มสำหรับผู้เข้าร่วมประชุม';
+
+  const cleanFolderTitle = input.folderTitle?.trim() || '';
+  const caseTitle = input.title?.trim() || cleanFolderTitle || fallbackTitle;
+
+  const record: StoredCircularCase = {
+    version: 1,
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    agency: structuredClone(master.agency),
+    caseInput: {
+      id: `circ-${randomUUID().slice(0, 8)}`,
+      circularType: input.circularType,
+      actionKind: defaultActionForCircular(input.circularType),
+      paymentMode,
+      expenseItemCode: defaultExpenseItemForCircular(input.circularType),
+      title: caseTitle,
+      purposeText: cleanFolderTitle
+        ? `เพื่อใช้ในการดำเนินงานตาม${cleanFolderTitle}`
+        : 'เพื่อใช้ในการปฏิบัติราชการของกองสวัสดิการสังคม เทศบาลตำบลฉลอง',
+      projectFullName: cleanFolderTitle,
+      eventScheduleText: '',
+      tableHeadingLabel: '',
+      torObjectives: [],
+      assignedOfficerName: officer.fullName,
+      assignedOfficerPosition: officer.position,
+      borrowerName: '',
+      borrowerPosition: '',
+      budgetLine,
+      budgetSpentBefore: 0,
+      items: [
+        {
+          id: randomUUID(),
+          description: defaultItemDesc,
+          quantity: input.circularType === 'W119_TABLE2' ? 30 : 10,
+          unit: input.circularType === 'W119_TABLE2' ? 'ชุด' : 'แพ็ค',
+          unitPrice: input.circularType === 'W119_TABLE2' ? 50 : 120,
+        },
+      ],
+      customItemTableToken: '',
+      vendor: structuredClone(vendor),
+      dates: {
+        beforeApprovalNo: '',
+        beforeApprovalDate: planned.beforeApprovalDate ?? '',
+        orderNo: '',
+        orderDate: planned.beforeApprovalDate ?? '',
+        purchaseReportNo: '',
+        purchaseReportDate: planned.beforeApprovalDate ?? '',
+        loanRequestNo: '',
+        loanRequestDate: planned.loanRequestDate ?? '',
+        loanContractNo: '',
+        loanVoucherNo: '',
+        loanClearanceDays: 15,
+        executionDate: planned.executionDate ?? todayIso,
+        receiptNo: '',
+        receiptDate: planned.receiptDate ?? todayIso,
+        afterReportNo: '',
+        afterReportDate: planned.afterReportDate ?? '',
+        disbursementNo: '',
+        disbursementDate: planned.disbursementDate ?? todayIso,
+      },
+      signatories: {
+        procurementOfficer: structuredClone(officer),
+        divisionDirector: structuredClone(pick('divisionDirector')),
+        municipalClerk: structuredClone(pick('municipalClerk')),
+        mayor: structuredClone(pick('mayor')),
+      },
+      checkedEvidenceIds: [],
+      attachments: [],
+      note: '',
+    },
+  };
+
+  return saveCircularCase(record);
+}
+
 export interface AvailableInventoryReqLink {
   id: string;
   runningNo: string;
@@ -381,6 +568,7 @@ export interface LoadedCrossModuleContext {
   procurementInputs: ProcurementCaseInput[];
   procurementAgencies: ReadonlyMap<string, AgencyConfig>;
   availableProcurement: AvailableProcurementLink[];
+  availableCircularProcurement: AvailableCircularProcurementLink[];
   availableRequisitions: AvailableInventoryReqLink[];
   availableAssetLoans: AvailableAssetLoanLink[];
   availableLegalDocs: AvailableLegalLink[];
@@ -446,6 +634,36 @@ export function loadCrossModuleContext(): LoadedCrossModuleContext {
         grandTotal,
         vendorName: c.vendor.shopName || c.vendor.contactPersonName || '',
         methodLabel: isEgp ? 'e-GP' : '≤ 5,000 บาท',
+      });
+    }
+  } catch {
+    // graceful
+  }
+
+  const storedCircularCases: StoredCircularCase[] = [];
+  const availableCircularProcurement: AvailableCircularProcurementLink[] = [];
+  try {
+    for (const rec of listCircularCases()) {
+      storedCircularCases.push(rec);
+      const c = rec.caseInput;
+      const def = CIRCULAR_DEFINITIONS[c.circularType];
+      const amounts = computeCircularAmounts(c);
+      availableCircularProcurement.push({
+        id: c.id,
+        title: c.title || def.shortCode,
+        circularType: c.circularType,
+        shortCode: def.shortCode,
+        date:
+          c.dates.executionDate ||
+          c.dates.beforeApprovalDate ||
+          c.dates.afterReportDate ||
+          c.dates.disbursementDate ||
+          '',
+        fiscalYearBE: c.budgetLine.fiscalYearBE,
+        grandTotal: amounts.grandTotal,
+        vendorName: c.vendor.shopName || c.vendor.contactPersonName || '',
+        paymentModeLabel: PAYMENT_MODE_LABELS[c.paymentMode],
+        updatedAt: rec.updatedAt || '',
       });
     }
   } catch {
@@ -544,10 +762,16 @@ export function loadCrossModuleContext(): LoadedCrossModuleContext {
   }
 
   return {
-    sources: {procurementCases: storedProcurementCases, inventoryState, legalRecords},
+    sources: {
+      procurementCases: storedProcurementCases,
+      circularCases: storedCircularCases,
+      inventoryState,
+      legalRecords,
+    },
     procurementInputs,
     procurementAgencies,
     availableProcurement,
+    availableCircularProcurement,
     availableRequisitions,
     availableAssetLoans,
     availableLegalDocs,

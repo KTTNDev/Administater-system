@@ -56,6 +56,7 @@ import {
   fetchCasePreviewHtml,
   uploadCaseAttachmentFile,
   type AvailableAssetLoanLink,
+  type AvailableCircularProcurementLink,
   type AvailableCoreDraftLink,
   type AvailableInventoryReqLink,
   type AvailableLegalLink,
@@ -85,6 +86,7 @@ interface Props {
   availableCoreDrafts: AvailableCoreDraftLink[];
   initialLinkedSummaries: Record<string, LinkedModuleSummary>;
   availableProcurement: AvailableProcurementLink[];
+  availableCircularProcurement: AvailableCircularProcurementLink[];
   availableRequisitions: AvailableInventoryReqLink[];
   availableAssetLoans: AvailableAssetLoanLink[];
   availableLegalDocs: AvailableLegalLink[];
@@ -101,6 +103,11 @@ interface Props {
     stageId: string,
     templateId: DocumentType,
   ) => Promise<{itemId?: string; document?: SavedDraft}>;
+  onCreateCircular: (
+    folderId: string,
+    stageId: string,
+    circularType: 'W804' | 'W119_TABLE1' | 'W119_TABLE2',
+  ) => Promise<{itemId?: string; circularCaseId?: string}>;
   onCloneCoreDoc: (input: {
     folderId: string;
     stageId: string;
@@ -125,6 +132,14 @@ interface Props {
   onSafeClone: (folderId: string) => Promise<void>;
   onImportedFolder: (newFolderId: string) => Promise<void>;
   onOpenDocument?: (draft: SavedDraft) => boolean | void;
+  onOpenCircularCase?: (source: {
+    caseId: string;
+    returnToCaseFolder?: {folderId: string; folderTitle: string; itemId?: string};
+  }) => void;
+  onOpenProcurementCase?: (source: {
+    caseId: string;
+    returnToCaseFolder?: {folderId: string; folderTitle: string; itemId?: string};
+  }) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -137,6 +152,7 @@ export function CaseFolderWorkspace({
   availableCoreDrafts,
   initialLinkedSummaries,
   availableProcurement,
+  availableCircularProcurement,
   availableRequisitions,
   availableAssetLoans,
   availableLegalDocs,
@@ -149,12 +165,15 @@ export function CaseFolderWorkspace({
   onSaveFolder,
   onRenameFolder,
   onCreateCoreDoc,
+  onCreateCircular,
   onCloneCoreDoc,
   onAttachCoreDoc,
   onSaveBlueprint,
   onSafeClone,
   onImportedFolder,
   onOpenDocument,
+  onOpenCircularCase,
+  onOpenProcurementCase,
   onDirtyChange,
 }: Props) {
   const syncStatus = useGlobalSyncStatus();
@@ -391,7 +410,78 @@ export function CaseFolderWorkspace({
     setSelectedItemId(created.id);
   }
 
-  function handleLinkModule(selection: {
+  async function handleCreateCircular(
+    circularType: 'W804' | 'W119_TABLE1' | 'W119_TABLE2',
+    stageId: string,
+  ) {
+    setError('');
+    try {
+      if (dirty) {
+        await onSaveFolder(folder);
+        setBaseline(JSON.stringify(folder));
+        onDirtyChange?.(false);
+      }
+      const res = await onCreateCircular(folder.id, stageId, circularType);
+      setLinkModalStageId(null);
+      if (res.itemId) setSelectedItemId(res.itemId);
+      if (res.circularCaseId && onOpenCircularCase) {
+        onDirtyChange?.(false);
+        const targetCaseId = res.circularCaseId;
+        const targetItemId = res.itemId;
+        window.setTimeout(() => {
+          onOpenCircularCase({
+            caseId: targetCaseId,
+            returnToCaseFolder: {
+              folderId: folder.id,
+              folderTitle: folder.title,
+              itemId: targetItemId,
+            },
+          });
+        }, 0);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'สร้างชุดเอกสาร ว 804 / ว 119 ไม่สำเร็จ');
+    }
+  }
+
+  async function handleOpenLinkedTarget(item: CaseItem) {
+    if (item.kind !== 'LINKED_MODULE_REF') return;
+    setError('');
+    try {
+      if (dirty) {
+        await onSaveFolder(folder);
+        setBaseline(JSON.stringify(folder));
+        onDirtyChange?.(false);
+      }
+      if (item.targetModule === 'PROCUREMENT_CIRCULAR' && onOpenCircularCase) {
+        window.setTimeout(() => {
+          onOpenCircularCase({
+            caseId: item.targetId,
+            returnToCaseFolder: {
+              folderId: folder.id,
+              folderTitle: folder.title,
+              itemId: item.id,
+            },
+          });
+        }, 0);
+      } else if (item.targetModule === 'PROCUREMENT' && onOpenProcurementCase) {
+        window.setTimeout(() => {
+          onOpenProcurementCase({
+            caseId: item.targetId,
+            returnToCaseFolder: {
+              folderId: folder.id,
+              folderTitle: folder.title,
+              itemId: item.id,
+            },
+          });
+        }, 0);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'บันทึกแฟ้มก่อนเปิดงานไม่สำเร็จ');
+    }
+  }
+
+  async function handleLinkModule(selection: {
     stageId: string;
     targetModule: LinkedModuleTarget;
     targetId: string;
@@ -424,6 +514,27 @@ export function CaseFolderWorkspace({
             date: p.date,
             totalAmount: p.grandTotal,
             status: p.methodLabel,
+            isIncomplete: false,
+            incompleteReasons: [],
+            pdfAvailable: true,
+          },
+        }));
+      }
+    } else if (selection.targetModule === 'PROCUREMENT_CIRCULAR') {
+      const c = availableCircularProcurement.find(x => x.id === selection.targetId);
+      if (c) {
+        setLinkedMapObj(prev => ({
+          ...prev,
+          [created.id]: {
+            itemId: created.id,
+            targetModule: 'PROCUREMENT_CIRCULAR',
+            targetId: c.id,
+            found: true,
+            title: c.title,
+            referenceNo: c.shortCode,
+            date: c.date,
+            totalAmount: c.grandTotal,
+            status: `${c.shortCode} · พร้อมใช้งาน`,
             isIncomplete: false,
             incompleteReasons: [],
             pdfAvailable: true,
@@ -473,10 +584,17 @@ export function CaseFolderWorkspace({
       }
     }
 
-    setFolder(f => ({...f, items: [...f.items, created]}));
+    const nextFolder = {...folder, items: [...folder.items, created]};
+    setFolder(nextFolder);
     setSelectedItemId(created.id);
     setLinkModalStageId(null);
-    setNotice(`ผูก "${selection.title}" เข้าสู่ลายแทงแล้ว`);
+    try {
+      await onSaveFolder(nextFolder);
+      setBaseline(JSON.stringify(nextFolder));
+      setNotice(`ผูก "${selection.title}" เข้าแฟ้มและบันทึกแล้ว`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'บันทึกการผูกงานไม่สำเร็จ');
+    }
   }
 
   function handleAddStage(title: string) {
@@ -1056,6 +1174,7 @@ export function CaseFolderWorkspace({
             linkedSummaries={linkedSummaries}
             onSelectItem={setSelectedItemId}
             onCreateCoreDoc={(tplId, stageId) => void handleCreateCoreDoc(tplId, stageId)}
+            onCreateCircular={(type, stageId) => void handleCreateCircular(type, stageId)}
             onOpenCloneDoc={stageId => setCloneModalStageId(stageId)}
             onAttachCoreDoc={(docId, stageId) => void handleAttachCoreDoc(docId, stageId)}
             onAddExternalSlot={handleAddExternalSlot}
@@ -1472,6 +1591,28 @@ export function CaseFolderWorkspace({
                   </div>
 
                   <div className="cf-preview-toolbar-actions">
+                    {selectedItem.targetModule === 'PROCUREMENT_CIRCULAR' && onOpenCircularCase && (
+                      <button
+                        type="button"
+                        className="cf-btn cf-btn-primary cf-btn-xs"
+                        disabled={isBusy}
+                        onClick={() => void handleOpenLinkedTarget(selectedItem)}
+                      >
+                        <ExternalLink size={12} strokeWidth={1.75} />
+                        เปิดฟอร์ม ว 804 / ว 119
+                      </button>
+                    )}
+                    {selectedItem.targetModule === 'PROCUREMENT' && onOpenProcurementCase && (
+                      <button
+                        type="button"
+                        className="cf-btn cf-btn-primary cf-btn-xs"
+                        disabled={isBusy}
+                        onClick={() => void handleOpenLinkedTarget(selectedItem)}
+                      >
+                        <ExternalLink size={12} strokeWidth={1.75} />
+                        เปิดงานจัดซื้อจัดจ้าง
+                      </button>
+                    )}
                     <label className="cf-zoom-check" title="รวมไฟล์ PDF ของรายการนี้เข้าเล่มพิมพ์อัตโนมัติ">
                       <input
                         type="checkbox"
@@ -1558,15 +1699,43 @@ export function CaseFolderWorkspace({
                           {summary?.date || '-'}
                         </div>
                         {summary?.totalAmount !== undefined && (
-                          <div>
+                          <div style={{fontVariantNumeric: 'tabular-nums'}}>
                             <strong>วงเงินรวม:</strong>{' '}
-                            {summary.totalAmount.toLocaleString('th-TH', {minimumFractionDigits: 2})} บาท
+                            {summary.totalAmount.toLocaleString('en-US', {minimumFractionDigits: 2})} บาท
                           </div>
                         )}
                         <div>
                           <strong>สถานะ:</strong> {summary?.status || 'ยังไม่พบข้อมูล'}
                         </div>
                       </div>
+
+                      {selectedItem.targetModule === 'PROCUREMENT_CIRCULAR' && onOpenCircularCase && (
+                        <div>
+                          <button
+                            type="button"
+                            className="cf-btn cf-btn-primary"
+                            disabled={isBusy}
+                            onClick={() => void handleOpenLinkedTarget(selectedItem)}
+                          >
+                            <ExternalLink size={15} strokeWidth={1.75} />
+                            เปิดแก้ไขในฟอร์ม ว 804 / ว 119
+                          </button>
+                        </div>
+                      )}
+
+                      {selectedItem.targetModule === 'PROCUREMENT' && onOpenProcurementCase && (
+                        <div>
+                          <button
+                            type="button"
+                            className="cf-btn cf-btn-primary"
+                            disabled={isBusy}
+                            onClick={() => void handleOpenLinkedTarget(selectedItem)}
+                          >
+                            <ExternalLink size={15} strokeWidth={1.75} />
+                            เปิดแก้ไขในระบบจัดซื้อจัดจ้าง
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1592,10 +1761,21 @@ export function CaseFolderWorkspace({
           stages={folder.stages}
           initialStageId={linkModalStageId}
           availableProcurement={availableProcurement}
+          availableCircularProcurement={availableCircularProcurement}
           availableRequisitions={availableRequisitions}
           availableAssetLoans={availableAssetLoans}
           availableLegalDocs={availableLegalDocs}
-          onLink={handleLinkModule}
+          alreadyLinkedTargets={
+            new Set(
+              folder.items
+                .filter(i => i.kind === 'LINKED_MODULE_REF')
+                .map(i => `${i.targetModule}:${i.targetId}`),
+            )
+          }
+          onCreateCircular={(stageId, circularType) =>
+            void handleCreateCircular(circularType, stageId)
+          }
+          onLink={selection => void handleLinkModule(selection)}
           onClose={() => setLinkModalStageId(null)}
         />
       )}

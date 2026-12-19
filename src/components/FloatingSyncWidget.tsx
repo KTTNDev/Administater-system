@@ -102,8 +102,8 @@ export function FloatingSyncWidget() {
             width: 332,
             maxWidth: 'calc(100vw - 32px)',
             borderRadius: 14,
-            background: '#F2F4F7',
-            border: '1px solid #CBD5E1',
+            background: 'var(--t-surface, #F2F4F7)',
+            border: '1px solid var(--t-border-strong, #CBD5E1)',
             boxShadow: '0 14px 36px rgba(15, 23, 42, 0.18)',
             padding: 14,
             display: 'flex',
@@ -113,8 +113,8 @@ export function FloatingSyncWidget() {
         >
           <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
             <div style={{display: 'flex', alignItems: 'center', gap: 7}}>
-              <FolderSync size={16} strokeWidth={1.75} color="#05386B" />
-              <span style={{fontSize: 13.5, fontWeight: 700, color: '#0F172A'}}>
+              <FolderSync size={16} strokeWidth={1.75} color="var(--t-accent-strong, #05386B)" />
+              <span style={{fontSize: 13.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                 ซิงก์ออกโฟลเดอร์กลาง (ทำงานเบื้องหลัง)
               </span>
             </div>
@@ -206,8 +206,8 @@ export function FloatingSyncWidget() {
               padding: '9px 12px',
               borderRadius: 9,
               border: 'none',
-              background: '#05386B',
-              color: '#FFFFFF',
+              background: 'var(--t-primary-bg, #05386B)',
+              color: 'var(--t-primary-text, #FFFFFF)',
               fontSize: 13,
               fontWeight: 700,
               cursor: sync.syncing ? 'wait' : 'pointer',
@@ -245,9 +245,9 @@ export function FloatingSyncWidget() {
                   gap: 8,
                   padding: '6px 10px',
                   borderRadius: 8,
-                  border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
-                  color: '#1E293B',
+                  border: '1px solid var(--t-border, #CBD5E1)',
+                  background: 'var(--t-surface-subtle, #FFFFFF)',
+                  color: 'var(--t-ink, #1E293B)',
                   fontSize: 12.5,
                   fontWeight: 600,
                   cursor: sync.syncing ? 'wait' : 'pointer',
@@ -360,9 +360,9 @@ export function FloatingSyncWidget() {
           gap: 7,
           padding: minimized && !sync.syncing ? '9px' : '8px 13px',
           borderRadius: 999,
-          border: `1px solid ${sync.syncing ? '#1D4ED8' : '#05386B'}`,
-          background: sync.syncing ? '#1D4ED8' : '#05386B',
-          color: '#FFFFFF',
+          border: `1px solid ${sync.syncing ? '#1D4ED8' : 'var(--t-primary-border, #05386B)'}`,
+          background: sync.syncing ? '#1D4ED8' : 'var(--t-primary-bg, #05386B)',
+          color: 'var(--t-primary-text, #FFFFFF)',
           fontSize: 12.5,
           fontWeight: 700,
           boxShadow: '0 8px 22px rgba(5, 56, 107, 0.25)',
