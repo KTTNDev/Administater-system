@@ -26,4 +26,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Strict Numeral Separation:** Render Western Arabic numerals (`0-9`, `tabular-nums`) across all interactive UI chrome, tables, badges, and counters; keep Thai numerals (`๐-๙`) strictly inside A4 paper previews and exported PDF/DOCX documents.
 - **Lightweight, Non-Blocking UI Feedback:** Keep view transitions instant with zero artificial loading delays, zero full-screen blur overlays, and minimal CSS animations/transitions (avoid `backdrop-filter: blur`, hover lift transforms, and always-on infinite animations). Use lightweight non-blocking indicators (`BackgroundActivityPill` or inline button spinners) strictly for genuine heavy actions (saving, exporting PDF/DOCX, uploading files, or folder sync).
 
+## Desktop `.exe` Build & Auto-Install Workflow
+
+- Whenever building an updated Electron Windows installer (`releases/electron/WorkWorkWork-Setup-<version>.exe`), **always install the newly built `.exe` on this machine right after the build succeeds**:
+  1. Stop any running `WorkWorkWork` processes and bundled `C:\Program Files\WorkWorkWork\resources\runtime\node.exe` processes.
+  2. Run the newly built installer silently over the existing install directory (`Start-Process -FilePath 'D:\sarabun\releases\electron\WorkWorkWork-Setup-<version>.exe' -ArgumentList '/S /allusers /D=C:\Program Files\WorkWorkWork' -Verb RunAs -Wait -PassThru`), letting the user approve the UAC prompt.
+  3. Verify the installed `DisplayVersion` in the Windows Uninstall registry matches `<version>`.
+
 
