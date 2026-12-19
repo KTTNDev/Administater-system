@@ -22,7 +22,6 @@ import {
 } from '@/lib/legal';
 import {LegalParentFields} from './legal-parent-fields';
 import {SafeDeleteDialog} from './ui/SafeDeleteDialog';
-import {ChalongLoadingOverlay} from './inventory/ChalongLoadingOverlay';
 import {BookshelfRow} from './laws/BookshelfRow';
 import {LawBookCoverCard} from './laws/LawBookCoverCard';
 import {LawReaderDrawer} from './laws/LawReaderDrawer';
@@ -184,10 +183,6 @@ export function LawLibrary({connected, onInsertCitation}: LawLibraryProps) {
       data-testid="law-library-bookshelf"
       data-ready={loaded ? 'true' : 'false'}
     >
-      <ChalongLoadingOverlay
-        visible={!loaded}
-        label="กำลังโหลดคลังกฎหมาย…"
-      />
       {/* Sticky Single-Row Search & View Toolbar */}
       <section className={s.stickyBar} aria-label="แถบค้นหาและตัวกรองคลังกฎหมาย">
         <div className={s.barMainRow}>

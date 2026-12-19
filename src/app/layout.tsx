@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Mali } from "next/font/google";
+import { IBM_Plex_Sans_Thai, Kanit, Mali } from "next/font/google";
 import "./globals.css";
 import "./system-theme.css";
 import "./workspace-tokens.css";
@@ -43,10 +43,23 @@ export const metadata: Metadata = {
     statusBarStyle: 'black-translucent',
   },
 };
+const uiSansFont = IBM_Plex_Sans_Thai({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["thai", "latin"],
+  variable: "--font-ui-sans",
+  display: "swap",
+});
+const brandDisplayFont = Kanit({
+  weight: ["700", "800", "900"],
+  style: ["normal", "italic"],
+  subsets: ["thai", "latin"],
+  variable: "--font-brand-display",
+  display: "swap",
+});
 const handwritingFont = Mali({
   weight: ["400", "500", "600"],
   subsets: ["thai", "latin"],
   variable: "--font-handwriting",
   display: "swap",
 });
-export default function Layout({children}:{children:React.ReactNode}) {return <html lang="th" className={handwritingFont.variable}><body>{children}<GlobalSaveShortcutProvider /><FloatingSyncWidget /><AppDialogProvider /></body></html>;}
+export default function Layout({children}:{children:React.ReactNode}) {return <html lang="th" className={`${uiSansFont.variable} ${brandDisplayFont.variable} ${handwritingFont.variable}`}><body>{children}<GlobalSaveShortcutProvider /><FloatingSyncWidget /><AppDialogProvider /></body></html>;}

@@ -40,7 +40,7 @@ import {
   MaterialDetailDrawer,
   type MaterialUpdatePatch,
 } from '../MaterialDetailDrawer';
-import {ChalongLoadingOverlay} from '../ChalongLoadingOverlay';
+import {BackgroundActivityPill} from '../../ui/BackgroundActivityPill';
 import {DeveloperCreditFooter} from '../DeveloperCreditFooter';
 import {QuickWithdrawView} from './views/QuickWithdrawView';
 import {
@@ -841,9 +841,9 @@ export function MobileInventoryShell() {
 
   return (
     <div className="mi-app">
-      <ChalongLoadingOverlay
-        visible={(payload === null && syncState === 'syncing') || busy}
-        label={busy ? busyLabel : 'กำลังซิงก์ข้อมูลคลังพัสดุ…'}
+      <BackgroundActivityPill
+        visible={busy}
+        label={busyLabel || 'กำลังดำเนินการ…'}
       />
       <header className="mi-header">
         <div className="mi-header-top">

@@ -30,7 +30,6 @@ import {CaseFolderWorkspace} from './CaseFolderWorkspace';
 import {NewCaseFromBlueprintModal} from './modals/NewCaseFromBlueprintModal';
 import {QuickBlankWordModal} from './modals/QuickBlankWordModal';
 import {CaseFolderMirrorModal} from './modals/CaseFolderMirrorModal';
-import {ChalongLoadingOverlay} from '../inventory/ChalongLoadingOverlay';
 import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
 import './cases-workspace.css';
@@ -345,6 +344,11 @@ export function CaseFolderListPage({
               sourceDocumentId: input.sourceDocumentId,
               subject: input.subject,
               clearRegistration: input.clearRegistration,
+              includeAttachments: input.includeAttachments ?? true,
+              includeAppendixImages: input.includeAppendixImages ?? true,
+              includeAppendixPages: input.includeAppendixPages ?? true,
+              includeFloatingOverlays: input.includeFloatingOverlays ?? true,
+              includeFloatingSignatures: input.includeFloatingSignatures ?? false,
             },
             `คัดลอกเอกสาร "${input.subject}" เข้าแฟ้มเรียบร้อยแล้ว`,
           );
@@ -405,12 +409,8 @@ export function CaseFolderListPage({
 
   return (
     <section className="cf-shell" aria-label="แฟ้มงานสารบรรณ">
-      <ChalongLoadingOverlay
-        visible={loading}
-        label="กำลังโหลดแฟ้มงานสารบรรณ…"
-      />
       <BackgroundActivityPill
-        visible={!loading && busy}
+        visible={busy}
         label="กำลังบันทึกและประมวลผลแฟ้มงาน…"
       />
       <div className="cf-actions" style={{justifyContent: 'flex-end', marginBottom: 10}}>

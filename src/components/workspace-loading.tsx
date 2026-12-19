@@ -1,14 +1,18 @@
 'use client';
-import {ChalongLoadingOverlay} from './inventory/ChalongLoadingOverlay';
 
-export function WorkspaceLoading({label = 'กำลังเปิดระบบ…'}: {label?: string}) {
+export function WorkspaceLoading({label = 'กำลังโหลดข้อมูล…'}: {label?: string}) {
   return (
-    <main
-      className="page-main"
-      style={{position: 'relative', minHeight: 'calc(100vh - 60px)'}}
-      aria-label={label}
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        padding: '24px 20px',
+        color: '#64748B',
+        fontSize: 13.5,
+        fontWeight: 500,
+      }}
     >
-      <ChalongLoadingOverlay visible inline label={label} />
-    </main>
+      {label}
+    </div>
   );
 }

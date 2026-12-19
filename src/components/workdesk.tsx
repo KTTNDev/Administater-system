@@ -54,7 +54,6 @@ export function Workdesk({requestedTask,onTaskOpened,fullscreen,onFullscreen,mod
  }).sort(taskSort);
  function replace(next:OfficeItem[]){setItems(next);onItemsChange(next);window.dispatchEvent(new Event('sarabun-office-change'))}
  async function refresh(){setLoading(true);try{replace(await getOfficeItems())}catch{setNotice({text:'โหลดรายการล่าสุดไม่สำเร็จ กรุณาลองรีเฟรชงานอีกครั้ง',error:true})}finally{setLoading(false)}}
- useEffect(()=>{void refresh()},[]);
  // Sidebar / global Back may switch between these views without unmounting us.
  // Their parent has already confirmed leaving; clear only abandoned form input.
  useEffect(()=>{setQuick('');setForm(null)},[mode]);
@@ -63,8 +62,8 @@ export function Workdesk({requestedTask,onTaskOpened,fullscreen,onFullscreen,mod
  useEffect(()=>{onDirty(!!form||!!quick.trim()||dossierDirty);return()=>onDirty(false)},[form,quick,dossierDirty,onDirty]);
  useEffect(()=>{onBusy(pending||dossierBusy);return()=>onBusy(false)},[pending,dossierBusy,onBusy]);
  useEffect(()=>{if(form){previousFocus.current=document.activeElement as HTMLElement;dialog.current?.showModal();formTitle.current?.focus()}else if(dialog.current?.open){dialog.current.close();previousFocus.current?.focus({preventScroll:true})}},[!!form]);
- // Refresh in the background only when there is no edit in progress; version checks still protect writes.
- useEffect(()=>{const check=()=>{if(!document.hidden&&!form&&!pending&&!dossierBusy&&!dossierDirty&&!quick.trim())void refresh()};const timer=setInterval(check,60000);window.addEventListener('focus',check);return()=>{clearInterval(timer);window.removeEventListener('focus',check)}},[form,pending,quick,dossierBusy,dossierDirty]);
+ // Refresh in the background only when viewing tasks/projects and not editing.
+ useEffect(()=>{if(mode==='home')return;const check=()=>{if(!document.hidden&&!form&&!pending&&!dossierBusy&&!dossierDirty&&!quick.trim())void refresh()};const timer=setInterval(check,60000);return()=>{clearInterval(timer)}},[mode,form,pending,quick,dossierBusy,dossierDirty]);
  function run(job:()=>Promise<void>){start(async()=>{setNotice(null);try{await job()}catch(e){setNotice({text:e instanceof Error?e.message:'ติดต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง',error:true})}})}
  async function go(view:Parameters<Props['onNavigate']>[0],confirmed=false){if((pending||dossierBusy)&&!confirmed)return;if(!confirmed&&(form||quick.trim()||dossierDirty)&&!(await appConfirm({title:'ออกจากหน้านี้โดยไม่บันทึก?',description:'มีข้อมูลหรือรายการที่ยังไม่ได้บันทึกค้างอยู่',warnings:['หากเปลี่ยนหน้าตอนนี้ ข้อมูลที่พิมพ์ค้างไว้จะไม่ถูกบันทึก'],variant:'warning',confirmLabel:'เปลี่ยนหน้า',cancelLabel:'อยู่หน้าเดิม'})))return;setQuick('');setForm(null);onNavigate(view)}
  function newItem(kind:'task'|'project',projectId='',starter='',taskStage:ProjectStage='planning'){

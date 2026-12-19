@@ -212,7 +212,7 @@ export function DocumentForm({draft:d,savedId,allDocuments,organization,director
 
   return <>
     <CoreDocumentCasePanel draft={d} savedId={savedId} allDocuments={safeDocs} onChange={change} onOpenCaseFolder={onOpenCaseFolder} onOpenSiblingDraft={onOpenSiblingDraft} onCaseFolderLoaded={onCaseFolderLoaded}/>
-    <CoreTemplatePuller currentDraft={d} currentSavedId={savedId} allDocuments={safeDocs} onApplyPatch={change}/>
+    <CoreTemplatePuller currentDraft={d} currentSavedId={savedId} allDocuments={safeDocs} sources={sources} onSources={onSources} onApplyPatch={change}/>
     <Section id="header" title={minutes?"ข้อมูลการประชุม":tor?"หัวเรื่องร่าง TOR":plan?"ข้อมูลแบบฟอร์มแผนพัฒนาท้องถิ่น (ผ.02 / ผ.03)":blank?"ชื่อร่างและหัวข้อหน้ากระดาษ":"ส่วนหัวหนังสือ"} icon={<Building2 size={19}/>}>
       {["stamped","certificate","blank"].includes(d.type)&&field("subject","ชื่อร่างในรายการเอกสาร",{wide:true,required:true,placeholder:blank?"ใช้สำหรับจัดเก็บและค้นหา (ไม่พิมพ์ลงกระดาษ)":undefined})}
       {blank&&<label className="wide">หัวข้อกลางหน้ากระดาษ (เว้นว่างได้)<textarea rows={2} maxLength={1000} value={d.headerSubtitle} placeholder="พิมพ์หัวข้อที่ต้องการให้อยู่ด้านบนกระดาษ หรือเว้นว่างเพื่อใช้กระดาษเปล่า 100%" onChange={e=>change({headerSubtitle:e.target.value})}/></label>}

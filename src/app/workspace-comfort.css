@@ -158,19 +158,9 @@ html,body{overflow-x:clip}
  * Quiet navigation: short feedback, no scroll interception or animated paper. */
 .app-shell .sidebar nav button {
  min-height:44px;font-size:14px;
- transition:background var(--ui-motion-fast),color var(--ui-motion-fast);
 }
 .app-shell .sidebar nav button:focus-visible {background:var(--ui-accent-soft);color:var(--ui-accent-hover)}
 .app-shell .sidebar .nav-count {font-variant-numeric:tabular-nums}
 .app-shell .sidebar-bottom {background:var(--ui-sidebar)}
 .app-shell .topbar .app-refresh {font:var(--ui-text-sm)/1.6 var(--ui-font);min-height:40px;gap:var(--ui-space-2)}
 .app-shell .topbar {background:var(--ui-surface)}
-@supports (backdrop-filter:blur(8px)) {
- .app-shell .topbar {background:var(--ui-glass-surface);backdrop-filter:blur(8px)}
-}
-@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
- .app-shell .topbar {background:var(--ui-surface);backdrop-filter:none}
-}
-@media(prefers-reduced-motion:reduce) {
- .app-shell .sidebar nav button {transition:none}
-}

@@ -76,7 +76,6 @@ import {TableBuilderModal} from '../table-builder-modal';
 import {SelectiveCoreSyncModal} from './SelectiveCoreSyncModal';
 import {appConfirm} from '../ui/AppDialogProvider';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
-import {ChalongLoadingOverlay} from '../inventory/ChalongLoadingOverlay';
 import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
 
 const STAGE_META: Record<CircularStage, {label: string; badgeBg: string; badgeColor: string; dot: string}> = {
@@ -669,8 +668,7 @@ export function CircularProcurementWorkspace({
   if (!record) {
     return (
       <div className="pw-workspace" style={{maxWidth: 1360, margin: '0 auto'}}>
-        <ChalongLoadingOverlay visible={loadingList} label="กำลังโหลดชุดเอกสารตามหนังสือเวียน…" />
-        <BackgroundActivityPill visible={!loadingList && saving} label="กำลังบันทึกชุดเอกสาร…" />
+        <BackgroundActivityPill visible={saving} label="กำลังบันทึกชุดเอกสาร…" />
         <SafeDeleteDialog
           open={Boolean(deleteTarget)}
           title="ลบชุดเอกสารหนังสือเวียน"

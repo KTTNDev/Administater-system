@@ -24,6 +24,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Zero Emojis in UI Chrome:** Never use Unicode emojis in interactive UI components; use `lucide-react` icons (`strokeWidth={1.75}`) and `6px` status dots exclusively.
 - **Cool Slate Mist Eye-Comfort Palette:** Keep app canvas (`#E6EBF0`) and matte surfaces (`#F2F4F7`) soft and low-glare. Reserve pure `#FFFFFF` strictly for A4 Document Paper Previews, exported A4 forms, and actively focused input fields. Support Soft Dark Mode (`[data-theme="dark"]`) while keeping A4 paper white.
 - **Strict Numeral Separation:** Render Western Arabic numerals (`0-9`, `tabular-nums`) across all interactive UI chrome, tables, badges, and counters; keep Thai numerals (`๐-๙`) strictly inside A4 paper previews and exported PDF/DOCX documents.
-- **Universal Loading Feedback:** Every route/view switch must show the top slim progress bar (`WorkspaceProgressBar`), every async list/page load must show skeleton shimmers (`WorkspaceLoading`), and heavy export/sync actions must show button spinners or `ChalongLoadingOverlay`.
+- **Lightweight, Non-Blocking UI Feedback:** Keep view transitions instant with zero artificial loading delays, zero full-screen blur overlays, and minimal CSS animations/transitions (avoid `backdrop-filter: blur`, hover lift transforms, and always-on infinite animations). Use lightweight non-blocking indicators (`BackgroundActivityPill` or inline button spinners) strictly for genuine heavy actions (saving, exporting PDF/DOCX, uploading files, or folder sync).
 
 

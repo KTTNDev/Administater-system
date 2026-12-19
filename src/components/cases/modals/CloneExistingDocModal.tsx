@@ -14,6 +14,11 @@ interface Props {
     stageId: string;
     subject: string;
     clearRegistration: boolean;
+    includeAttachments: boolean;
+    includeAppendixImages: boolean;
+    includeAppendixPages: boolean;
+    includeFloatingOverlays: boolean;
+    includeFloatingSignatures: boolean;
     openEditorAfter: boolean;
   }) => Promise<void>;
   onClose: () => void;
@@ -33,6 +38,11 @@ export function CloneExistingDocModal({
   const [subject, setSubject] = useState('');
   const [stageId, setStageId] = useState(defaultStageId || stages[0]?.id || '');
   const [clearRegistration, setClearRegistration] = useState(true);
+  const [includeAttachments, setIncludeAttachments] = useState(true);
+  const [includeAppendixImages, setIncludeAppendixImages] = useState(true);
+  const [includeAppendixPages, setIncludeAppendixPages] = useState(true);
+  const [includeFloatingOverlays, setIncludeFloatingOverlays] = useState(true);
+  const [includeFloatingSignatures, setIncludeFloatingSignatures] = useState(false);
   const [error, setError] = useState('');
 
   const typeOptions = useMemo(() => {
@@ -85,6 +95,11 @@ export function CloneExistingDocModal({
         stageId,
         subject: subject.trim() || selectedDoc.subject,
         clearRegistration,
+        includeAttachments,
+        includeAppendixImages,
+        includeAppendixPages,
+        includeFloatingOverlays,
+        includeFloatingSignatures,
         openEditorAfter,
       });
       onClose();
@@ -190,6 +205,15 @@ export function CloneExistingDocModal({
                     <div className="cf-clone-item-meta">
                       <span>เลขที่: {doc.number || 'ยังไม่ระบุ'}</span>
                       <span>· วันที่: {doc.date || 'ยังไม่ระบุ'}</span>
+                      {(doc.attachmentCount ?? 0) > 0 && (
+                        <span>· ไฟล์แนบ {doc.attachmentCount}</span>
+                      )}
+                      {(doc.appendixImageCount ?? 0) > 0 && (
+                        <span>· รูปภาพ {doc.appendixImageCount}</span>
+                      )}
+                      {(doc.appendixPageCount ?? 0) > 0 && (
+                        <span>· หน้าแนบท้าย {doc.appendixPageCount}</span>
+                      )}
                     </div>
                   </button>
                 );
@@ -239,6 +263,60 @@ export function CloneExistingDocModal({
                     onChange={e => setClearRegistration(e.target.checked)}
                   />
                   ล้างเลขที่หนังสือและตั้งวันที่เป็นวันนี้
+                </label>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '6px 14px',
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  fontSize: '0.78rem',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', margin: 0}}>
+                  <input
+                    type="checkbox"
+                    checked={includeAttachments}
+                    onChange={e => setIncludeAttachments(e.target.checked)}
+                  />
+                  ดึงไฟล์แนบ PDF ({selectedDoc.attachmentCount ?? 0})
+                </label>
+                <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', margin: 0}}>
+                  <input
+                    type="checkbox"
+                    checked={includeAppendixImages}
+                    onChange={e => setIncludeAppendixImages(e.target.checked)}
+                  />
+                  ดึงรูปภาพประกอบ ({selectedDoc.appendixImageCount ?? 0})
+                </label>
+                <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', margin: 0}}>
+                  <input
+                    type="checkbox"
+                    checked={includeAppendixPages}
+                    onChange={e => setIncludeAppendixPages(e.target.checked)}
+                  />
+                  ดึงหน้าแนบท้าย ({selectedDoc.appendixPageCount ?? 0})
+                </label>
+                <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', margin: 0}}>
+                  <input
+                    type="checkbox"
+                    checked={includeFloatingOverlays}
+                    onChange={e => setIncludeFloatingOverlays(e.target.checked)}
+                  />
+                  ดึงกล่องข้อความอิสระ ({selectedDoc.floatingOverlayCount ?? 0})
+                </label>
+                <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', margin: 0}}>
+                  <input
+                    type="checkbox"
+                    checked={includeFloatingSignatures}
+                    onChange={e => setIncludeFloatingSignatures(e.target.checked)}
+                  />
+                  ดึงลายเซ็นวางอิสระ ({selectedDoc.floatingSignatureCount ?? 0})
                 </label>
               </div>
             </div>

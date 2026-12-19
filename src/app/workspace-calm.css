@@ -108,7 +108,7 @@
 }
 
 /* Non-modal side preview leaves the document list available. Document HTML is unchanged. */
-.document-peek {position:fixed;z-index:40;right:var(--ui-space-4);top:80px;bottom:var(--ui-space-4);width:min(620px,55vw);display:flex;flex-direction:column;background:var(--ui-surface);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius);box-shadow:var(--ui-overlay-shadow);animation:peek-enter var(--ui-motion-enter) var(--ui-ease-out)}
+.document-peek {position:fixed;z-index:40;right:var(--ui-space-4);top:80px;bottom:var(--ui-space-4);width:min(620px,55vw);display:flex;flex-direction:column;background:var(--ui-surface);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius);box-shadow:var(--ui-overlay-shadow)}
 .document-peek>header {display:flex;align-items:flex-start;gap:var(--ui-space-4);padding:var(--ui-space-5);border-bottom:1px solid var(--ui-border)}
 .document-peek>header>div {min-width:0;flex:1}
 .document-peek small {font:var(--ui-text-xs)/1.7 var(--ui-font);color:var(--ui-muted)}

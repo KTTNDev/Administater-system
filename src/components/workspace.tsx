@@ -16,20 +16,17 @@ import {WorkspacePageNavigation,useWorkspaceLocation,useWorkspaceFullscreen} fro
 import {headerAppearanceStyle,type HeaderTarget,type HomeLayoutSnapshot} from '@/lib/home-layout';
 import type {CSSProperties} from 'react';
 const HomeLayoutSettings=dynamic(()=>import('./home-layout-settings').then(module=>module.HomeLayoutSettings));
-import {WorkspaceLoading} from "./workspace-loading";
 import {EditorLayout, type EditorPaneMode} from "./editor-layout";
 import {WorkspaceCommandPalette} from "./command/WorkspaceCommandPalette";
-import {WorkspaceProgressBar} from "./ui/WorkspaceProgressBar";
 import {SafeDeleteDialog} from "./ui/SafeDeleteDialog";
 import {appConfirm} from "./ui/AppDialogProvider";
 import {ExitQuoteModal} from "./exit-quote-modal";
 import {CoreAiProofreadPanel} from "./core-ai-proofread-panel";
-import {ChalongLoadingOverlay} from "./inventory/ChalongLoadingOverlay";
 import {BackgroundActivityPill} from "./ui/BackgroundActivityPill";
 import {toArabicDigits} from "@/lib/inventory/arabic-format";
 import {getThaiDictionary} from '@/app/thai-dictionary-actions';
 import {ThaiDictionaryManager} from './thai-dictionary-manager';
-import { useCallback,useEffect,useRef,useState,useTransition } from "react";
+import { useCallback,useEffect,useMemo,useRef,useState,useTransition } from "react";
 import dynamic from "next/dynamic";
 import {WorkspaceHeading} from "./workspace-ui";
 import {WorkspaceNavigation,type WorkspaceView} from "./workspace-navigation";
@@ -52,27 +49,26 @@ import type { CalendarEvent } from "@/lib/calendar";
 
 const AttachmentPreview=dynamic(()=>import("./attachment-editor").then(module=>module.AttachmentPreview));
 const LegalReader=dynamic(()=>import("./writing-assistants").then(module=>module.LegalReader));
-const DocumentDashboard=dynamic(()=>import("./document-dashboard").then(module=>module.DocumentDashboard),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดเอกสารของฉัน…"/>});
+const DocumentDashboard=dynamic(()=>import("./document-dashboard").then(module=>module.DocumentDashboard));
 const RecoveryPanel=dynamic(()=>import("./recovery-panel").then(module=>module.RecoveryPanel));
-const BudgetTransfers=dynamic(()=>import("./budget-transfers").then(module=>module.BudgetTransfers),{loading:()=> <ChalongLoadingOverlay visible label="กำลังโหลดระบบโอนงบประมาณ…"/>});
-const CorrespondenceRegister=dynamic(()=>import("./correspondence-register").then(module=>module.CorrespondenceRegister),{loading:()=> <ChalongLoadingOverlay visible label="กำลังโหลดทะเบียนรับ–ส่ง…"/>});
-const InventoryWorkspace=dynamic(()=>import("./inventory-workspace").then(module=>module.InventoryWorkspace),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดคลังพัสดุและครุภัณฑ์…"/>});
-const CaseFolderListPage=dynamic(()=>import("./cases/CaseFolderListPage").then(module=>module.CaseFolderListPage),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดแฟ้มงานสารบรรณ…"/>});
-const ProcurementWorkspace=dynamic(()=>import("./procurement-workspace").then(module=>module.ProcurementWorkspace),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดระบบจัดซื้อจัดจ้าง…"/>});
-const PlanPacksWorkspace=dynamic(()=>import("./plan-packs/PlanPacksWorkspace").then(module=>module.PlanPacksWorkspace),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดงานแผนพัฒนาท้องถิ่น…"/>});
-const SpendingPlansWorkspace=dynamic(()=>import("./spending-plans/SpendingPlansWorkspace").then(module=>module.SpendingPlansWorkspace),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดแผนการใช้จ่ายเงินรวม…"/>});
-const OfficeWorkspace=dynamic(()=>import("./office-workspace").then(module=>module.OfficeWorkspace),{loading:()=> <ChalongLoadingOverlay visible label="กำลังโหลดงานธุรการ…"/>});
-const MeetingBookings=dynamic(()=>import("./meeting-bookings").then(module=>module.MeetingBookings),{loading:()=> <ChalongLoadingOverlay visible label="กำลังโหลดระบบจองห้องประชุม…"/>});
-const WorkCalendar=dynamic(()=>import("./work-calendar").then(module=>module.WorkCalendar),{loading:()=> <ChalongLoadingOverlay visible label="กำลังโหลดปฏิทินงาน…"/>});
-const LawLibrary=dynamic(()=>import("./law-library").then(module=>module.LawLibrary),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดคลังกฎหมาย…"/>});
+const BudgetTransfers=dynamic(()=>import("./budget-transfers").then(module=>module.BudgetTransfers));
+const CorrespondenceRegister=dynamic(()=>import("./correspondence-register").then(module=>module.CorrespondenceRegister));
+const InventoryWorkspace=dynamic(()=>import("./inventory-workspace").then(module=>module.InventoryWorkspace));
+const CaseFolderListPage=dynamic(()=>import("./cases/CaseFolderListPage").then(module=>module.CaseFolderListPage));
+const ProcurementWorkspace=dynamic(()=>import("./procurement-workspace").then(module=>module.ProcurementWorkspace));
+const PlanPacksWorkspace=dynamic(()=>import("./plan-packs/PlanPacksWorkspace").then(module=>module.PlanPacksWorkspace));
+const SpendingPlansWorkspace=dynamic(()=>import("./spending-plans/SpendingPlansWorkspace").then(module=>module.SpendingPlansWorkspace));
+const OfficeWorkspace=dynamic(()=>import("./office-workspace").then(module=>module.OfficeWorkspace));
+const MeetingBookings=dynamic(()=>import("./meeting-bookings").then(module=>module.MeetingBookings));
+const WorkCalendar=dynamic(()=>import("./work-calendar").then(module=>module.WorkCalendar));
+const LawLibrary=dynamic(()=>import("./law-library").then(module=>module.LawLibrary));
 const TemplateReference=dynamic(()=>import("./template-reference").then(module=>module.TemplateReference));
 const SetupReadiness=dynamic(()=>import("./setup-readiness").then(module=>module.SetupReadiness));
-const StorageSettings=dynamic(()=>import("./system-center").then(module=>module.StorageSettings),{loading:()=> <ChalongLoadingOverlay visible label="กำลังโหลดที่เก็บและสำรองข้อมูล…"/>});
-const ReportsDashboard=dynamic(()=>import("./system-center").then(module=>module.ReportsDashboard),{loading:()=> <ChalongLoadingOverlay visible label="กำลังโหลดรายงานระบบ…"/>});
-const TemplateGallery=dynamic(()=>import("./template-gallery").then(module=>module.TemplateGallery),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดแบบหนังสือราชการ…"/>});
-const WorkspaceGuide=dynamic(()=>import("./workspace-guide").then(module=>module.WorkspaceGuide),{loading:()=> <ChalongLoadingOverlay visible label="กำลังเปิดคู่มือใช้งาน…"/>});
+const StorageSettings=dynamic(()=>import("./system-center").then(module=>module.StorageSettings));
+const ReportsDashboard=dynamic(()=>import("./system-center").then(module=>module.ReportsDashboard));
+const TemplateGallery=dynamic(()=>import("./template-gallery").then(module=>module.TemplateGallery));
+const WorkspaceGuide=dynamic(()=>import("./workspace-guide").then(module=>module.WorkspaceGuide));
 
-import {getOrganizationDirectory} from '@/app/organization-directory-actions';
 import type {DirectoryOrganization} from '@/lib/organization-directory';
 const OrganizationDirectoryManager=dynamic(()=>import('./organization-directory-manager').then(m=>m.OrganizationDirectoryManager));
 type Organization=typeof organizations[number];
@@ -88,7 +84,7 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
   const [activeCaseFolder,setActiveCaseFolder]=useState<CaseFolder|null>(null);
   const [officeItems,setOfficeItems]=useState(initialOffice),[workdeskDirty,setWorkdeskDirty]=useState(false),[workdeskBusy,setWorkdeskBusy]=useState(false);
   const [assets,setAssets]=useState(initialAssets),[dictionaryDirty,setDictionaryDirty]=useState(false),[dictionaryBusy,setDictionaryBusy]=useState(false);
-  useEffect(()=>{let active=true;const refresh=()=>{getThaiDictionary().then(d=>{if(active)setAssets(a=>({...a,thaiTerms:d.keepTerms}));}).catch(()=>{});};window.addEventListener('sarabun-dictionary-change',refresh);window.addEventListener('focus',refresh);return()=>{active=false;window.removeEventListener('sarabun-dictionary-change',refresh);window.removeEventListener('focus',refresh);};},[]);
+  useEffect(()=>{let active=true;const refresh=()=>{getThaiDictionary().then(d=>{if(!active)return;setAssets(a=>{const prev=a.thaiTerms??[];if(prev.length===d.keepTerms.length&&prev.every((t,i)=>t===d.keepTerms[i]))return a;return {...a,thaiTerms:d.keepTerms};});}).catch(()=>{});};window.addEventListener('sarabun-dictionary-change',refresh);return()=>{active=false;window.removeEventListener('sarabun-dictionary-change',refresh);};},[]);
   const {view,setView,goBack,previousView}=useWorkspaceLocation(initialView==="cases"?"cases":initialView==="procurement"?"procurement":initialView==="plan-packs"?"plan-packs":initialView==="spending-plans"?"spending-plans":initialView==="dashboard"?"dashboard":initialView==="home"?"home":initialView==="templates"?"templates":initialView==="inventory"?"inventory":initialView==="laws"?"laws":initialView==="settings"?"settings":"home");
   const [documents,setDocuments]=useState(initialDocuments);
   const [wordImportOpen,setWordImportOpen]=useState(false);
@@ -102,27 +98,6 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
     if(!desktopApp?.onRequestExit)return;
     return desktopApp.onRequestExit(()=>setExitModalMode('quit'));
   },[]);
-  const [viewSwitchingLabel,setViewSwitchingLabel]=useState<string|null>(null);
-  const viewSwitchTimer=useRef<number|null>(null);
-  const triggerViewTransition=useCallback((next:View)=>{
-    const labels:Partial<Record<View,string>>={
-      home:"กำลังเปิดหน้าหลัก…",
-      dashboard:"กำลังเปิดเอกสารของฉัน…",
-      cases:"กำลังเปิดแฟ้มงานสารบรรณ…",
-      procurement:"กำลังเปิดระบบจัดซื้อจัดจ้าง…",
-      "plan-packs":"กำลังเปิดงานแผนพัฒนาท้องถิ่น…",
-      "spending-plans":"กำลังเปิดแผนการใช้จ่ายเงินรวม…",
-      inventory:"กำลังเปิดคลังพัสดุและครุภัณฑ์…",
-      laws:"กำลังเปิดคลังกฎหมาย…",
-      settings:"กำลังเปิดตั้งค่าระบบ…",
-      templates:"กำลังเปิดแบบหนังสือราชการ…",
-      editor:"กำลังเปิดหน้าจัดทำร่างหนังสือ…",
-    };
-    setViewSwitchingLabel(labels[next]||"กำลังโหลดหน้า…");
-    if(viewSwitchTimer.current)window.clearTimeout(viewSwitchTimer.current);
-    viewSwitchTimer.current=window.setTimeout(()=>setViewSwitchingLabel(null),280);
-  },[]);
-  useEffect(()=>()=>{if(viewSwitchTimer.current)window.clearTimeout(viewSwitchTimer.current)},[]);
   const [commandOpen,setCommandOpen]=useState(false);
   const [deleteDocTarget,setDeleteDocTarget]=useState<SavedDraft|null>(null);
   const [paneMode,setPaneMode]=useState<EditorPaneMode>("split");
@@ -133,7 +108,7 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
   const [overlayTool,setOverlayTool]=useState<{id:string|null;placing:boolean}>({id:null,placing:false});
   const overlayToolRef=useRef(overlayTool);
   function setOverlayMode(id:string|null,placing=false){const tool={id,placing};overlayToolRef.current=tool;setOverlayTool(tool);frame.current?.contentWindow?.postMessage({source:"sarabun-overlay-tool",...tool},"*")}
-  function placeSignature(id:string){setPaneMode("split");setOverlayMode(id,true);requestAnimationFrame(()=>document.querySelector(".preview-pane")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"nearest"}))}
+  function placeSignature(id:string){setPaneMode("split");setOverlayMode(id,true);requestAnimationFrame(()=>document.querySelector(".preview-pane")?.scrollIntoView({behavior:"instant",block:"nearest"}))}
 
   useEffect(()=>{try{const stored=localStorage.getItem("sarabun:sidebar-collapsed");if(stored!==null)setSidebarCollapsed(stored==="true");}catch{}},[]);
   useEffect(()=>{applyPerformanceMode();},[]);
@@ -184,12 +159,12 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
   const [directory,setDirectory]=useState(initialDirectory),[directoryOpen,setDirectoryOpen]=useState(false),[directoryDirty,setDirectoryDirty]=useState(false),[directoryBusy,setDirectoryBusy]=useState(false);
   const directoryDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{if(!directoryOpen)return;const previous=document.activeElement as HTMLElement|null;const dialog=directoryDialog.current;dialog?.showModal();return()=>{dialog?.close();previous?.focus();};},[directoryOpen]);
-  useEffect(()=>{let live=true;const refresh=()=>{getOrganizationDirectory().then(rows=>{if(live)setDirectory(rows);}).catch(()=>{});};window.addEventListener('focus',refresh);return()=>{live=false;window.removeEventListener('focus',refresh);};},[]);
   async function closeDirectory(){if(directoryBusy)return;if(directoryDirty&&!(await appConfirm({title:'ปิดรายชื่อหน่วยงานโดยไม่บันทึก?',description:'มีการแก้ไขรายชื่อหน่วยงานที่ยังไม่ได้บันทึกค้างอยู่',warnings:['ข้อมูลที่แก้ไขค้างไว้จะถูกละทิ้ง'],variant:'warning',confirmLabel:'ปิดหน้าต่าง',cancelLabel:'อยู่แก้ไขต่อ'})))return;setDirectoryOpen(false);}
   const [organization,setOrganization]=useState<Organization>(savedOrganization||{name:"",department:"",address:"",phone:"",prefix:""});
   const [history,setHistory]=useState<{action:string;version:number;at:string}[]|null>(null),[sample,setSample]=useState(false);
-  const frame=useRef<HTMLIFrameElement>(null),imageLoadRevision=useRef(0),previewRetries=useRef(0); const dirty=JSON.stringify(draft)!==baseline;
-  const issues=reviewIssues(draft);
+  const frame=useRef<HTMLIFrameElement>(null),imageLoadRevision=useRef(0),previewRetries=useRef(0);
+  const dirty=useMemo(()=>view==="editor"&&JSON.stringify(draft)!==baseline,[view,draft,baseline]);
+  const issues=useMemo(()=>view==="editor"?reviewIssues(draft):[],[view,draft]);
   const [allowUnnumberedDraft,setAllowUnnumberedDraft]=useState(false);
   useEffect(()=>setAllowUnnumberedDraft(false),[draft]);
   const unnumberedEligible=canUploadUnnumberedDraft(draft);
@@ -270,7 +245,7 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
   useEffect(()=>{if(googleResult)setToast({text:googleResult==="connected"?"เชื่อมต่อ Google Drive เรียบร้อยแล้ว":googleResult==="setup"?"กรุณาตั้งค่า Google OAuth และ SESSION_SECRET ตามคู่มือ": "เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่และตรวจ Redirect URI",error:googleResult!=="connected"})},[googleResult]);
   function refreshPreview(){setReady(false);setPreviewError(false);setOverflow(false);previewRetries.current=0;setPreviewDraft({...draft});void loadAppendixSources(draft)}
   function busyNavigation(){if(casesBusy){setToast({text:"กำลังบันทึกแฟ้มงานสารบรรณ กรุณารอสักครู่"});return true;}if(casesDirty&&!confirm("มีแฟ้มงานสารบรรณที่ยังไม่บันทึก ต้องการละทิ้งการแก้ไขหรือไม่?"))return true;if(procurementBusy){setToast({text:"กำลังบันทึกงานจัดซื้อจัดจ้าง กรุณารอสักครู่"});return true;}if(procurementDirty&&!confirm("มีงานจัดซื้อจัดจ้างที่ยังไม่บันทึก ต้องการละทิ้งการแก้ไขหรือไม่?"))return true;if(planPacksBusy){setToast({text:"กำลังบันทึกงานแผนพัฒนาท้องถิ่น กรุณารอสักครู่"});return true;}if(planPacksDirty&&!confirm("มีงานแผนพัฒนาท้องถิ่นที่ยังไม่บันทึก ต้องการละทิ้งการแก้ไขหรือไม่?"))return true;if(spendingPlansBusy){setToast({text:"กำลังบันทึกแผนการใช้จ่ายเงินรวม กรุณารอสักครู่"});return true;}if(spendingPlansDirty&&!confirm("มีแผนการใช้จ่ายเงินรวมที่ยังไม่บันทึก ต้องการละทิ้งการแก้ไขหรือไม่?"))return true;if(homeLayoutBusy){setToast({text:"กำลังบันทึกหน้าหลัก กรุณารอสักครู่"});return true;}if(homeLayoutDirty&&!confirm("มีการปรับหน้าหลักที่ยังไม่บันทึก ต้องการละทิ้งการแก้ไขหรือไม่?"))return true;if(workdeskBusy){setToast({text:"กำลังบันทึกงาน กรุณารอสักครู่"});return true;}if(workdeskDirty&&!confirm("มีงานที่ยังไม่บันทึก ต้องการออกจากหน้านี้หรือไม่?"))return true;if(dictionaryBusy)return true;if(dictionaryDirty&&!confirm("มีคำที่ยังไม่บันทึก ต้องการละทิ้งการแก้ไขหรือไม่?"))return true;if(inventoryBusy){setToast({text:"กำลังบันทึกพัสดุ กรุณารอสักครู่"});return true;}if(inventoryDirty&&!confirm("มีรายการพัสดุที่ยังไม่บันทึก ต้องการออกจากหน้านี้หรือไม่?"))return true;if(!busyRef.current&&!registerBusy&&!directoryBusy){return directoryDirty&&!confirm("มีรายชื่อหน่วยงานที่ยังไม่บันทึก ต้องการละทิ้งการแก้ไขหรือไม่?");}setToast({text:"กำลังบันทึกหรือประมวลผลเอกสาร กรุณารอให้เสร็จก่อนเปลี่ยนหน้า"});return true}
-  function navigate(next:View,back=false){if(next===view){setMobileNav(false);return true;}if(busyNavigation())return false;if(view==="register"&&registerDirty&&!confirm("มีทะเบียนที่ยังไม่บันทึก ต้องการออกจากหน้านี้หรือไม่?"))return false;if(view==="budget"&&budgetDirty&&!confirm("มีคำขอโอนงบที่ยังไม่บันทึก ต้องการออกจากหน้านี้หรือไม่?"))return false;if(view==="editor"&&dirty&&!confirm("มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้หรือไม่?"))return false;if(!back){setProcurementReturn(null);setCircularReturn(null);setPlanPackReturn(null);setSpendingPlanReturn(null);setCaseFolderReturn(null);}triggerViewTransition(next);if(back)goBack();else setView(next);setMobileNav(false);setHistory(null);return true}
+  function navigate(next:View,back=false){if(next===view){setMobileNav(false);return true;}if(busyNavigation())return false;if(view==="register"&&registerDirty&&!confirm("มีทะเบียนที่ยังไม่บันทึก ต้องการออกจากหน้านี้หรือไม่?"))return false;if(view==="budget"&&budgetDirty&&!confirm("มีคำขอโอนงบที่ยังไม่บันทึก ต้องการออกจากหน้านี้หรือไม่?"))return false;if(view==="editor"&&dirty&&!confirm("มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้หรือไม่?"))return false;if(!back){setProcurementReturn(null);setCircularReturn(null);setPlanPackReturn(null);setSpendingPlanReturn(null);setCaseFolderReturn(null);}if(back)goBack();else setView(next);setMobileNav(false);setHistory(null);return true}
   function openProcurementCase(source:{caseId:string;docId?:string}){if(!navigate("procurement"))return;setCircularReturn(null);setProcurementReturn({caseId:source.caseId,docId:source.docId});}
   function openCircularCase(source:{caseId:string;docId?:string}){if(!navigate("procurement"))return;setProcurementReturn(null);setCircularReturn({caseId:source.caseId,docId:source.docId});}
   function openPlanPack(source:{packId:string;docRole?:'memo'|'form'}){if(!navigate("plan-packs"))return;setPlanPackReturn({packId:source.packId,docRole:source.docRole});}
@@ -304,11 +279,8 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
   const exportPdf=()=>exportDocument('pdf'),exportWord=()=>exportDocument('word');
   function asyncJob(job:()=>Promise<void>){startTransition(async()=>{try{await job()}catch(e){setToast({text:e instanceof Error?e.message:"ดำเนินการไม่สำเร็จ",error:true})}})}
   const currentHeader=homeLayout.layout.headers[view as HeaderTarget];
-  const anyBusy=saving||pending||attachmentBusy||!!exporting||casesBusy||procurementBusy||planPacksBusy||spendingPlansBusy||workdeskBusy||homeLayoutBusy||dictionaryBusy||inventoryBusy||registerBusy||directoryBusy;
   return <div data-home-canvas={view==="home"&&!!homeLayout.layout.canvasColor} data-workspace-fullscreen={fullscreen} data-header-custom={!!currentHeader&&currentHeader.background!=='default'} style={{...(currentHeader?headerAppearanceStyle(currentHeader):{}),...(view==="home"&&homeLayout.layout.canvasColor?homeCanvasStyle(homeLayout.layout.canvasColor):{})} as CSSProperties} data-workspace-view={view} data-workspace-category={workspaceCategories[view]} className={`app-shell ${sidebarCollapsed?"sidebar-collapsed":""}`}>
-    <WorkspaceProgressBar active={anyBusy||!!viewSwitchingLabel} transitionKey={view}/>
-    <ChalongLoadingOverlay visible={pending||attachmentBusy||!!viewSwitchingLabel} label={attachmentBusy?'กำลังอัปโหลดไฟล์แนบ…':viewSwitchingLabel||'กำลังประมวลผล…'}/>
-    <BackgroundActivityPill visible={saving||!!exporting} label={exporting==='pdf'?'กำลังสร้างไฟล์ PDF…':exporting==='word'?'กำลังสร้างไฟล์ Word (.docx)…':'กำลังบันทึกร่าง…'}/>
+    <BackgroundActivityPill visible={saving||!!exporting||attachmentBusy||pending} label={exporting==='pdf'?'กำลังสร้างไฟล์ PDF…':exporting==='word'?'กำลังสร้างไฟล์ Word (.docx)…':attachmentBusy?'กำลังอัปโหลดไฟล์แนบ…':saving?'กำลังบันทึกร่าง…':'กำลังประมวลผล…'}/>
     <a className="skip-link" href="#workspace-content">ข้ามไปยังเนื้อหา</a>
     {directoryOpen&&<dialog ref={directoryDialog} className="organization-directory-dialog" aria-label="จัดการรายชื่อหน่วยงาน" onCancel={e=>{e.preventDefault();closeDirectory();}}><div className="directory-dialog-close"><button type="button" disabled={directoryBusy} onClick={closeDirectory}><X size={16}/>ปิดรายชื่อหน่วยงาน</button></div><OrganizationDirectoryManager entries={directory} onChange={setDirectory} onDirty={setDirectoryDirty} onBusy={setDirectoryBusy}/></dialog>}
     <WorkspaceNavigation view={view} count={documents.length} connected={drive.connected} local={local} organization={organization.name} collapsed={sidebarCollapsed} mobileOpen={mobileNav} onToggle={toggleSidebar} onClose={closeMobileNav} onNavigate={navigate} onOpenCommandPalette={()=>setCommandOpen(true)} onLogout={()=>{if(!busyNavigation()){const hasDesktop=!!(window as unknown as {desktopApp?:{confirmExit?:()=>void}}).desktopApp?.confirmExit;setExitModalMode(hasDesktop?'quit':'logout');}}}/>
@@ -318,7 +290,7 @@ export function Workspace({initialHomeLayout,initialDirectory,initialCalendar,in
     <div className="main-shell" id="workspace-content" tabIndex={-1}>
     <header className="topbar workspace-control-deck"><div className="topbar-left"><button type="button" className={`topbar-stair-menu ${sidebarCollapsed?"is-collapsed":""}`} aria-label={sidebarCollapsed?"เปิดแถบเมนู":"พับแถบเมนู"} title="เปิด/ปิดแถบเมนู ([)" onClick={()=>{if(typeof window!=="undefined"&&window.innerWidth<=900)setMobileNav(true);else toggleSidebar();}}><span className="work-brand-compact" aria-hidden="true"><span className="wb-bar wb-bar-1"/><span className="wb-bar wb-bar-2"/><span className="wb-bar wb-bar-3"/></span></button>{view==="editor"?<div className="topbar-title-group"><button type="button" className="topbar-compact-btn" aria-label={draft.spendingPlanSource&&previousView==="spending-plans"?"กลับแผนการใช้จ่ายเงินรวม":draft.planPackSource&&previousView==="plan-packs"?"กลับงานแผนพัฒนาท้องถิ่น":(draft.procurementSource||draft.circularSource)&&previousView==="procurement"?"กลับงานจัดซื้อจัดจ้าง":draft.caseFolderSource&&previousView==="cases"?"กลับแฟ้มงานสารบรรณ":"กลับรายการ"} disabled={pending||attachmentBusy} onClick={()=>{if(draft.spendingPlanSource&&previousView==="spending-plans")openSpendingPlan(draft.spendingPlanSource);else if(draft.planPackSource&&previousView==="plan-packs")openPlanPack(draft.planPackSource);else if(draft.circularSource&&previousView==="procurement")openCircularCase(draft.circularSource);else if(draft.procurementSource&&previousView==="procurement")openProcurementCase(draft.procurementSource);else if(draft.caseFolderSource&&previousView==="cases")openCaseFolderItem(draft.caseFolderSource);else navigate("dashboard");}}><ArrowLeft size={14}/></button><h1 title={draft.subject.trim()||(saved?"แก้ไขร่างหนังสือ":"จัดทำร่างหนังสือใหม่")}>{draft.subject.trim()||(saved?"แก้ไขร่างหนังสือ":"จัดทำร่างหนังสือใหม่")}</h1><span className="topbar-breadcrumb-sub">{template(draft.type).name}</span><span className={`topbar-save-pill ${dirty?"is-dirty":saved?"is-saved":""}`}>{dirty?"ยังไม่บันทึก":saved?"บันทึกแล้ว":"ฉบับร่าง"}</span></div>:<div className="topbar-title-group"><strong>{{home:"หน้าหลัก",tasks:"งานของฉัน",projects:"โครงการประจำปี",cases:"แฟ้มงานสารบรรณ",procurement:"จัดซื้อจัดจ้าง","plan-packs":"งานแผนพัฒนาท้องถิ่น","spending-plans":"แผนการใช้จ่ายเงินรวม",inventory:"คลังพัสดุและครุภัณฑ์",register:"ทะเบียนรับ–ส่งหนังสือ",budget:"โอนงบประมาณ",reports:"รายงานระบบ",laws:"คลังกฎหมาย",calendar:"ปฏิทินงาน",bookings:"จองห้องประชุม",office:"งานธุรการ",dashboard:"เอกสารของฉัน",templates:"แบบหนังสือราชการ",editor:"จัดทำร่างหนังสือ",settings:"ตั้งค่าระบบ",guide:"คู่มือใช้งาน"}[view]}</strong></div>}</div><div className="topbar-right-actions">{view==="editor"&&<>{draft.procurementSource&&<button type="button" className="topbar-compact-btn" disabled={pending||attachmentBusy} onClick={()=>openProcurementCase(draft.procurementSource!)}><ArrowLeft size={13}/><span>เอกสาร {draft.procurementSource.docId}</span></button>}{draft.circularSource&&<button type="button" className="topbar-compact-btn" disabled={pending||attachmentBusy} onClick={()=>openCircularCase(draft.circularSource!)}><ArrowLeft size={13}/><span>กลับชุดหนังสือเวียน</span></button>}{draft.planPackSource&&<button type="button" className="topbar-compact-btn" disabled={pending||attachmentBusy} onClick={()=>openPlanPack(draft.planPackSource!)}><ArrowLeft size={13}/><span>กลับชุดงานแผนฯ</span></button>}{draft.spendingPlanSource&&<button type="button" className="topbar-compact-btn" disabled={pending||attachmentBusy} onClick={()=>openSpendingPlan(draft.spendingPlanSource!)}><ArrowLeft size={13}/><span>กลับแผนการใช้จ่ายเงินรวม</span></button>}<div className="pane-mode-group" role="group" aria-label="โหมดแบ่งหน้าจอ"><button type="button" className={`pane-mode-btn ${paneMode==="form"?"is-active":""}`} aria-pressed={paneMode==="form"} title="เน้นพิมพ์ฟอร์ม (Ctrl+\)" onClick={()=>setPaneMode("form")}><FileText size={13}/><span>เน้นพิมพ์ฟอร์ม</span></button><button type="button" className={`pane-mode-btn ${paneMode==="split"?"is-active":""}`} aria-pressed={paneMode==="split"} title="แบ่งครึ่งจอ (Ctrl+\)" onClick={()=>setPaneMode("split")}><Columns2 size={13}/><span>แบ่งครึ่งจอ</span></button><button type="button" className={`pane-mode-btn ${paneMode==="preview"?"is-active":""}`} aria-pressed={paneMode==="preview"} title="ดู A4 เต็มจอ (Ctrl+\)" onClick={()=>setPaneMode("preview")}><Eye size={13}/><span>ดู A4 เต็มจอ</span></button></div><button type="button" className="topbar-compact-btn" aria-label={exporting==='word'?'กำลังสร้าง Word…':'ดาวน์โหลด Word'} disabled={pending||overflow||missingOverlayPages.length>0||!ready||attachmentBusy} onClick={()=>asyncJob(exportWord)}><FileText size={14}/><span>{exporting==='word'?'กำลังสร้าง…':'Word'}</span></button><button type="button" className="topbar-compact-btn" aria-label="ดาวน์โหลด PDF" disabled={pending||overflow||missingOverlayPages.length>0||!ready||attachmentBusy} onClick={()=>asyncJob(exportPdf)}><ArrowDownToLine size={14}/><span>PDF</span></button><button type="button" className="topbar-compact-btn is-primary topbar-save-btn" aria-label="บันทึกร่าง" title="บันทึกร่าง (Ctrl+S)" disabled={saving||pending||attachmentBusy} onClick={save}>{saving||pending?<LoaderCircle className="spin" size={14}/>:<Save size={14}/>}<span>{saving?"กำลังบันทึก…":"บันทึก"}</span><kbd className="topbar-save-kbd">Ctrl+S</kbd></button></>}{view!=="editor"&&<button type="button" className="topbar-compact-btn" aria-label="เปิดค้นหาด่วน (Ctrl+K)" onClick={()=>setCommandOpen(true)}><Search size={14}/><span>ค้นหาด่วน</span><kbd style={{fontSize:10,opacity:0.7}}>⌘K</kbd></button>}<TaskAlertBell onOpenTask={task=>{if(view==="tasks"){if(busyNavigation())return false}else if(!navigate("tasks"))return false;setRequestedTask(task);return true}}/></div></header>
     {(view==="editor"||view==="dashboard")&&<RecoveryPanel scope="document" value={draft} enabled={view==="editor"&&dirty&&!attachmentBusy&&!pending} contextKey={(saved?.id||('new-'+draft.type))+'-'+recoveryKey} onRestore={value=>{if(busyNavigation())return;setRecoveryKey(n=>n+1);const recovered={...documentSchema.parse(value),status:"draft" as const};setDraft(recovered);void loadAppendixSources(recovered);setSaved(null);setBaseline('');setPreviewDraft(recovered);setView("editor");setSample(false);}}/>}
-    {(view==="home"||view==="tasks"||view==="projects")&&<Workdesk requestedTask={requestedTask} onTaskOpened={()=>setRequestedTask(null)} fullscreen={fullscreen} onFullscreen={toggleFullscreen} mode={view} homeLayout={homeLayout.layout} initialItems={officeItems} documents={documents} onItemsChange={setOfficeItems} onNavigate={next=>{triggerViewTransition(next);setView(next);setMobileNav(false);setHistory(null)}} onOpenDocument={openDraft} onDirty={setWorkdeskDirty} onBusy={setWorkdeskBusy}/>}
+    {(view==="home"||view==="tasks"||view==="projects")&&<Workdesk requestedTask={requestedTask} onTaskOpened={()=>setRequestedTask(null)} fullscreen={fullscreen} onFullscreen={toggleFullscreen} mode={view} homeLayout={homeLayout.layout} initialItems={officeItems} documents={documents} onItemsChange={setOfficeItems} onNavigate={next=>{setView(next);setMobileNav(false);setHistory(null)}} onOpenDocument={openDraft} onDirty={setWorkdeskDirty} onBusy={setWorkdeskBusy}/>}
     {view==="budget"&&<BudgetTransfers assets={assets} onDirtyChange={setBudgetDirty} onOpenDocument={d=>{setDocuments(list=>[d,...list.filter(x=>x.id!==d.id)]);openDraft(d);}}/>}
     {view==="reports"&&<ReportsDashboard/>}
     {view==="laws"&&<LawLibrary connected={drive.connected} onInsertCitation={citation=>{setDraft(d=>({...d,status:"draft",legalBasis:d.legalBasis.trim()?`${d.legalBasis.trim()}\n- ${citation}`:`- ${citation}`}));setView("editor");setToast({text:"แทรกคำอ้างอิงกฎหมายเข้าเอกสารร่างแล้ว"});}}/>}

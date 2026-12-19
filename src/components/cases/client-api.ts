@@ -70,6 +70,11 @@ export interface AvailableCoreDraftLink {
   updatedAt: string;
   caseId?: string;
   folderName?: string;
+  attachmentCount?: number;
+  appendixImageCount?: number;
+  appendixPageCount?: number;
+  floatingOverlayCount?: number;
+  floatingSignatureCount?: number;
 }
 
 export interface CaseDomainPayload {

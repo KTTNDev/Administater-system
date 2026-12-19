@@ -107,6 +107,11 @@ interface Props {
     sourceDocumentId: string;
     subject: string;
     clearRegistration: boolean;
+    includeAttachments?: boolean;
+    includeAppendixImages?: boolean;
+    includeAppendixPages?: boolean;
+    includeFloatingOverlays?: boolean;
+    includeFloatingSignatures?: boolean;
   }) => Promise<{itemId?: string; document?: SavedDraft}>;
   onAttachCoreDoc: (
     folderId: string,
@@ -611,6 +616,11 @@ export function CaseFolderWorkspace({
     stageId: string;
     subject: string;
     clearRegistration: boolean;
+    includeAttachments: boolean;
+    includeAppendixImages: boolean;
+    includeAppendixPages: boolean;
+    includeFloatingOverlays: boolean;
+    includeFloatingSignatures: boolean;
     openEditorAfter: boolean;
   }) {
     setError('');
@@ -621,6 +631,11 @@ export function CaseFolderWorkspace({
       sourceDocumentId: input.sourceDocumentId,
       subject: input.subject,
       clearRegistration: input.clearRegistration,
+      includeAttachments: input.includeAttachments,
+      includeAppendixImages: input.includeAppendixImages,
+      includeAppendixPages: input.includeAppendixPages,
+      includeFloatingOverlays: input.includeFloatingOverlays,
+      includeFloatingSignatures: input.includeFloatingSignatures,
     });
     if (res.itemId) setSelectedItemId(res.itemId);
     setNotice(`คัดลอกเอกสาร "${input.subject}" เข้าสู่แฟ้มนี้แล้ว`);

@@ -3,6 +3,7 @@ import {z} from 'zod';
 import {requireUser} from '@/lib/auth';
 import {readDraft, writeDraft} from '@/lib/db';
 import {documentSchema, newDraft, today, type SavedDraft} from '@/lib/document';
+import {isSignature} from '@/lib/floating-item';
 import {driveStatus} from '@/lib/drive';
 import {template, type DocumentType} from '@/lib/templates';
 import {
@@ -84,6 +85,11 @@ function buildDomainPayload() {
     updatedAt: d.updatedAt,
     caseId: d.caseFolderSource?.caseId,
     folderName: d.caseFolderSource?.folderName || '',
+    attachmentCount: d.attachmentFiles.length,
+    appendixImageCount: d.appendixImages.length,
+    appendixPageCount: d.appendixPages.length,
+    floatingOverlayCount: d.floatingItems.filter(item => !isSignature(item)).length,
+    floatingSignatureCount: d.floatingItems.filter(item => isSignature(item)).length,
   }));
 
   return {
@@ -150,6 +156,11 @@ const ActionSchema = z.discriminatedUnion('action', [
     sourceDocumentId: z.string().min(1),
     subject: z.string().trim().max(300).optional(),
     clearRegistration: z.boolean().default(true),
+    includeAttachments: z.boolean().default(true),
+    includeAppendixImages: z.boolean().default(true),
+    includeAppendixPages: z.boolean().default(true),
+    includeFloatingOverlays: z.boolean().default(true),
+    includeFloatingSignatures: z.boolean().default(false),
     copies: z.number().int().min(1).max(10).default(1),
   }),
   z.object({
@@ -321,6 +332,17 @@ export async function POST(request: Request) {
           subject: clonedSubject,
           status: 'draft',
           ...(cmd.clearRegistration ? {number: '', date: today()} : {}),
+          ...(!cmd.includeAttachments
+            ? {attachmentFiles: [], attachments: '', additionalEnclosures: ''}
+            : {}),
+          ...(!cmd.includeAppendixImages
+            ? {appendixImages: [], appendixTitle: ''}
+            : {}),
+          ...(!cmd.includeAppendixPages ? {appendixPages: []} : {}),
+          floatingItems: rawDraftFields.floatingItems.filter(item => {
+            const sig = isSignature(item);
+            return sig ? cmd.includeFloatingSignatures : cmd.includeFloatingOverlays;
+          }),
           caseFolderSource: {
             caseId: folder.id,
             itemId,

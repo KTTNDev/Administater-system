@@ -2,7 +2,6 @@
 import {Suspense, useEffect, useState} from 'react';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {Delete, LogIn, ShieldAlert} from 'lucide-react';
-import {ChalongLoadingOverlay} from '@/components/inventory/ChalongLoadingOverlay';
 import {DeveloperCreditFooter} from '@/components/inventory/DeveloperCreditFooter';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'BACK'] as const;
@@ -102,7 +101,6 @@ function MobileInventoryLoginInner() {
         fontFamily: 'system-ui, -apple-system, sans-serif',
       }}
     >
-      <ChalongLoadingOverlay visible={busy} label="กำลังตรวจสอบสิทธิ์และเข้าสู่ระบบ…" />
       <section
         style={{
           width: '100%',
@@ -281,7 +279,7 @@ function MobileInventoryLoginInner() {
               }}
             >
               <LogIn size={17} />
-              <span>เข้าสู่ระบบด้วย PIN</span>
+              <span>{busy ? 'กำลังตรวจสอบสิทธิ์…' : 'เข้าสู่ระบบด้วย PIN'}</span>
             </button>
           </>
         )}

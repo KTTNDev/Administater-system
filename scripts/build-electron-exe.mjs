@@ -30,15 +30,16 @@ function pngToIco(pngBuffer) {
   return Buffer.concat([header, entry, pngBuffer]);
 }
 
-function runCmd(cmd, args, extraEnv = {}) {
-  const res = spawnSync(cmd, args, {
+function runNode(scriptRelPath, args, extraEnv = {}) {
+  const scriptPath = path.join(root, scriptRelPath);
+  const res = spawnSync(process.execPath, [scriptPath, ...args], {
     cwd: root,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
+    shell: false,
     env: {...process.env, ...extraEnv},
   });
   if (res.status !== 0) {
-    throw new Error(`Command failed (${res.status}): ${cmd} ${args.join(' ')}`);
+    throw new Error(`Command failed (${res.status}): node ${scriptRelPath} ${args.join(' ')}`);
   }
 }
 
@@ -59,7 +60,7 @@ async function main() {
 
   if (!skipNext) {
     console.log('=== [2/4] Building Next.js Standalone Desktop Bundle ===');
-    runCmd('npm.cmd', ['run', 'build'], {
+    runNode(path.join('node_modules', 'next', 'dist', 'bin', 'next'), ['build', '--webpack'], {
       SARABUN_BUILD: 'desktop',
       NEXT_PUBLIC_APP_MODE: 'FULL',
     });
@@ -108,7 +109,7 @@ async function main() {
   fs.copyFileSync(process.execPath, path.join(runtimeStageDir, 'node.exe'));
 
   console.log('=== [4/4] Packaging Electron Windows NSIS Installer (.exe) ===');
-  runCmd('npx.cmd', ['electron-builder', '--config', 'electron-builder.yml', '--win', 'nsis']);
+  runNode(path.join('node_modules', 'electron-builder', 'cli.js'), ['--config', 'electron-builder.yml', '--win', 'nsis']);
 
   // Verify bundled standalone runtime can resolve 'next' before declaring build success
   const unpackedStandalone = path.join(root, 'releases', 'electron', 'win-unpacked', 'resources', 'standalone');

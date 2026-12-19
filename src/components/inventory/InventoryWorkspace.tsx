@@ -18,7 +18,7 @@ import {StaffDirectorySheet} from './mobile/sheets/StaffDirectorySheet';
 import {AnnualAuditTab} from './tabs/AnnualAuditTab';
 import {AssetRegistryTab} from './tabs/AssetRegistryTab';
 import {MaterialFifoTab} from './tabs/MaterialFifoTab';
-import {ChalongLoadingOverlay} from './ChalongLoadingOverlay';
+import {WorkspaceLoading} from '../workspace-loading';
 import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
 import {DeveloperCreditFooter} from './DeveloperCreditFooter';
@@ -137,8 +137,8 @@ export function InventoryWorkspace({organization, department, onBusy, onOpenDocu
 
   if (loading && !payload) {
     return (
-      <div className="inv-shell" style={{minHeight: 320, position: 'relative'}}>
-        <ChalongLoadingOverlay visible inline label="กำลังโหลดระบบบริหารคลังวัสดุ FIFO…" />
+      <div className="inv-shell">
+        <WorkspaceLoading label="กำลังโหลดคลังพัสดุและครุภัณฑ์…" />
       </div>
     );
   }

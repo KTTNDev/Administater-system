@@ -34,7 +34,8 @@ import {AiProcurementImportModal} from './modals/AiProcurementImportModal';
 import {BlockingErrorModal} from './modals/BlockingErrorModal';
 import {ExportPdfModal} from './modals/ExportPdfModal';
 import {formAmounts} from './fields';
-import {ChalongLoadingOverlay} from '../inventory/ChalongLoadingOverlay';
+import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
+import {WorkspaceLoading} from '../workspace-loading';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
 import {appConfirm} from '../ui/AppDialogProvider';
 import {procurementFetch,procurementJson} from '@/lib/procurement/storage/client-request';
@@ -71,7 +72,7 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
   const existingCount=(record.externalFiles??[]).length;
   if(existingCount+picked.length>100){setExtUploadError('แนบไฟล์หลักฐานภายนอกได้สูงสุด 100 ไฟล์ต่องาน');return;}
   setUploading(true);setUploadingSlot(slotId);setExtUploadError('');setSelected(slotId);
-  if(scrollToPreview)requestAnimationFrame(()=>{document.getElementById('pw-preview-panel')?.scrollIntoView({behavior:'smooth',block:'start'});});
+  if(scrollToPreview)requestAnimationFrame(()=>{document.getElementById('pw-preview-panel')?.scrollIntoView({behavior:'instant',block:'start'});});
   try{
    const form=new FormData();
    picked.forEach(file=>form.append('files[]',file));
@@ -111,7 +112,7 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
      if(!target)return false;
      let p:HTMLElement|null=target.parentElement;
      while(p){if(p.tagName==='DETAILS')p.setAttribute('open','');p=p.parentElement;}
-     target.scrollIntoView({block:'center',behavior:'smooth'});
+     target.scrollIntoView({block:'center',behavior:'instant'});
      target.focus({preventScroll:true});
      target.classList.remove('pw-field-flash');
      void target.offsetWidth;
@@ -139,7 +140,7 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  async function clone(){if(!record)return;const next=cloneCaseSafely(record);if(await open(next))setMessage('คัดลอกโครงสร้างงานเดิมแล้ว และล้างเลขที่หนังสือ วันที่ และรูปภาพเก่าออกทั้งหมดเพื่อป้องกันข้อมูลค้าง · กรุณากรอกยอดเบิกแล้วก่อนรายการนี้ใหม่');}
  useSaveShortcut(async()=>{if(!record)return;await state.flush();setMessage('บันทึกข้อมูลงานจัดซื้อจัดจ้างเรียบร้อยแล้ว (Ctrl+S)');},Boolean(record));
  const masterModal=masterTab!==null&&<MasterDataDrawer record={state.master} initialTab={masterTab} onSave={state.setMaster} onClose={()=>setMasterTab(null)}/>;
- if(!state.ready)return <div className="pw-workspace" style={{position:'relative',minHeight:'calc(100vh - 80px)'}}>{state.error?<><p role="alert">{state.error}</p><button onClick={()=>location.reload()}>ลองใหม่</button></>:<ChalongLoadingOverlay visible inline label="กำลังโหลดระบบจัดซื้อจัดจ้าง…"/>}</div>;
+ if(!state.ready)return <div className="pw-workspace">{state.error?<><p role="alert">{state.error}</p><button onClick={()=>location.reload()}>ลองใหม่</button></>:<WorkspaceLoading label="กำลังโหลดระบบจัดซื้อจัดจ้าง…"/>}</div>;
  if(circularMode&&!record){
   return (
     <CircularProcurementWorkspace
@@ -158,7 +159,7 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  if(!record){
   return (
     <>
-      <ChalongLoadingOverlay visible={busy} label="กำลังเปิดงานจัดซื้อจัดจ้าง…"/>
+      <BackgroundActivityPill visible={busy} label="กำลังเปิดงานจัดซื้อจัดจ้าง…"/>
       <ProcurementCaseList
         cases={state.cases}
         error={state.error}
@@ -199,9 +200,9 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  const isSelectedExternal=selected==='OTHER'||(!!selectedRow&&selectedRow.source!=='GENERATED');
  const selectedDocTitle=selected==='OTHER'?'เอกสารหลักฐานเพิ่มเติม (ต่อท้ายแฟ้ม)':selectedRow?.title;
  const selectedSlotFiles=externalFiles.filter(f=>f.slotId===selected);
- function selectPreview(id:ExternalDocSlot,scrollToPreview=false){setSelected(id);setExtUploadError('');if(scrollToPreview)requestAnimationFrame(()=>{const el=document.getElementById('pw-preview-panel');if(!el)return;const rect=el.getBoundingClientRect();if(rect.top>window.innerHeight-260||rect.bottom<120)el.scrollIntoView({behavior:'smooth',block:'start'});});}
- function jumpToBinder(){const el=document.getElementById('pw-binder-board') as HTMLDetailsElement|null;if(!el)return;el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}
- return <div className="pw-workspace" aria-busy={exporting}><ChalongLoadingOverlay visible={exporting||uploading||linking} label={exporting?'กำลังสร้างไฟล์เอกสารจัดซื้อจัดจ้าง…':uploading?'กำลังอัปโหลดไฟล์หลักฐาน…':'กำลังเชื่อมต่อร่างหนังสือ…'}/><TopCommandBar procurementType={record.caseInput.procurementType} title={record.caseInput.projectTitleShort??''} mode={record.caseInput.workflowModeOverride==='EGP_OVER_5000'?'โหมด e-GP (7 ฉบับ)':mode==='EGP_OVER_5000'?'สร้างครบ 15 ฉบับ (วงเงินเกิน 5,000 · ใช้แทน e-GP ได้)':'สร้างครบ 15 ฉบับ'} saving={state.saving} dirty={state.dirty} busy={busy} canDownloadSingleWord={!isSelectedExternal} canUndo={!!state.history.length} onUndo={state.undo} onBack={()=>{void state.close().catch(report);}} onSave={()=>{void state.flush().catch(report);}} onClone={()=>void clone()} onMaster={()=>setMasterTab('agency')} onPdf={requestPdf} onWord={single=>requestExport({kind:'docx',single})} onArchiveLocal={()=>void archiveCaseLocal()}/>
+ function selectPreview(id:ExternalDocSlot,scrollToPreview=false){setSelected(id);setExtUploadError('');if(scrollToPreview)requestAnimationFrame(()=>{const el=document.getElementById('pw-preview-panel');if(!el)return;const rect=el.getBoundingClientRect();if(rect.top>window.innerHeight-260||rect.bottom<120)el.scrollIntoView({behavior:'instant',block:'start'});});}
+ function jumpToBinder(){const el=document.getElementById('pw-binder-board') as HTMLDetailsElement|null;if(!el)return;el.open=true;el.scrollIntoView({behavior:'instant',block:'start'});}
+ return <div className="pw-workspace" aria-busy={exporting}><BackgroundActivityPill visible={exporting||uploading||linking} label={exporting?'กำลังสร้างไฟล์เอกสารจัดซื้อจัดจ้าง…':uploading?'กำลังอัปโหลดไฟล์หลักฐาน…':'กำลังเชื่อมต่อร่างหนังสือ…'}/><TopCommandBar procurementType={record.caseInput.procurementType} title={record.caseInput.projectTitleShort??''} mode={record.caseInput.workflowModeOverride==='EGP_OVER_5000'?'โหมด e-GP (7 ฉบับ)':mode==='EGP_OVER_5000'?'สร้างครบ 15 ฉบับ (วงเงินเกิน 5,000 · ใช้แทน e-GP ได้)':'สร้างครบ 15 ฉบับ'} saving={state.saving} dirty={state.dirty} busy={busy} canDownloadSingleWord={!isSelectedExternal} canUndo={!!state.history.length} onUndo={state.undo} onBack={()=>{void state.close().catch(report);}} onSave={()=>{void state.flush().catch(report);}} onClone={()=>void clone()} onMaster={()=>setMasterTab('agency')} onPdf={requestPdf} onWord={single=>requestExport({kind:'docx',single})} onArchiveLocal={()=>void archiveCaseLocal()}/>
  {state.error&&<p className="pw-banner pw-error" role="alert">{state.error} <button onClick={()=>void state.flush().catch(report)}>ลองบันทึกอีกครั้ง</button>{record.version>0&&<button disabled={busy} onClick={async()=>{const ok=await appConfirm({title:'โหลดข้อมูลล่าสุดจากฐานข้อมูล?',description:'ระบบจะดึงข้อมูลฉบับที่บันทึกล่าสุดจากฐานข้อมูลกลับมาแสดงแทนข้อมูลในหน้าจอนี้',warnings:['การแก้ไขที่ยังไม่ได้บันทึกในหน้าต่างนี้ทั้งหมดจะถูกยกเลิกและไม่สามารถกู้คืนได้'],variant:'warning',confirmLabel:'โหลดข้อมูลล่าสุด',cancelLabel:'ยกเลิก'});if(ok)void state.reload().catch(report);}}>เปิดข้อมูลที่บันทึกล่าสุด</button>}</p>}{message&&<p className="pw-banner pw-info" role="status">{message}</p>}{exporting&&<p className="pw-banner" role="status">กำลังจัดหน้าและสร้างไฟล์ โปรดรอสักครู่…</p>}
  {commitInput&&<div className="pw-card pw-row"><strong>บันทึกเลขที่หนังสือล่าสุดลงทะเบียนคุมเลขรัน?</strong><button onClick={async()=>{try{setRegistry(await procurementRepository.advanceNumberingRegistry(commitInput));setCommitInput(null);setMessage('บันทึกทะเบียนคุมเลขรันแล้ว งานถัดไปจะเสนอเลขใหม่ตามทะเบียนทั้ง 5 ประเภท');}catch(e){report(e);}}}>บันทึกเลขลงทะเบียน</button><button onClick={()=>setCommitInput(null)}>ภายหลัง</button></div>}
  <CoreDraftBridge controller={core} disabled={busy} onRequestCreate={()=>void finishEntry()}/>

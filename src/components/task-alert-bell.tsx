@@ -9,19 +9,25 @@ type Alert=TaskAlertSnapshot['alerts'][number];
 export function TaskAlertBell({onOpenTask}:{onOpenTask:(task:OfficeItem)=>boolean}){
  const [snapshot,setSnapshot]=useState<TaskAlertSnapshot|null>(null),[open,setOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [snoozeDates,setSnoozeDates]=useState<Record<string,string>>({});
- const root=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null),serial=useRef(0),mutating=useRef(false);
- async function load(){
-  if(mutating.current)return;const request=++serial.current;
+ const root=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null),serial=useRef(0),mutating=useRef(false),lastLoadedAt=useRef(0);
+ async function load(force=false){
+  if(mutating.current)return;
+  const now=Date.now();
+  if(!force&&now-lastLoadedAt.current<30000)return;
+  lastLoadedAt.current=now;
+  const request=++serial.current;
   try{const data=await getTaskAlerts();if(serial.current===request){setSnapshot(data);setError('')}}catch{if(serial.current===request)setError('โหลดแจ้งเตือนไม่สำเร็จ ลองรีเฟรชกระดิ่ง')}
  }
  useEffect(()=>{
-  void load();
-  const refresh=()=>{if(!document.hidden)void load()};
+  void load(true);
+  const refresh=()=>{if(!document.hidden)void load(false)};
+  const forceRefresh=()=>{if(!document.hidden)void load(true)};
   const settings=()=>{setOpen(false);setSettingsOpen(true)};
   const timer=setInterval(refresh,60000);
-  for(const event of ['focus','sarabun-office-change','sarabun-task-alert-settings-changed'])window.addEventListener(event,refresh);
+  window.addEventListener('sarabun-office-change',forceRefresh);
+  window.addEventListener('sarabun-task-alert-settings-changed',forceRefresh);
   document.addEventListener('visibilitychange',refresh);window.addEventListener('sarabun-task-alert-settings',settings);
-  return()=>{serial.current++;clearInterval(timer);for(const event of ['focus','sarabun-office-change','sarabun-task-alert-settings-changed'])window.removeEventListener(event,refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('sarabun-task-alert-settings',settings)};
+  return()=>{serial.current++;clearInterval(timer);window.removeEventListener('sarabun-office-change',forceRefresh);window.removeEventListener('sarabun-task-alert-settings-changed',forceRefresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('sarabun-task-alert-settings',settings)};
  },[]);
  useEffect(()=>{
   if(!open)return;
@@ -54,7 +60,7 @@ export function TaskAlertBell({onOpenTask}:{onOpenTask:(task:OfficeItem)=>boolea
   <button type="button" className="task-alert-trigger" ref={button} aria-label="แจ้งเตือนงาน" aria-expanded={open} aria-controls="task-alert-panel" onClick={()=>setOpen(v=>!v)}><Bell size={18}/>{unread>0&&<span className="task-alert-badge" aria-hidden="true">{unread>99?'99+':unread}</span>}</button>
   <span className="task-alert-sr" role="status" aria-live="polite" aria-atomic="true">{unread?'งานที่ยังไม่รับทราบ '+unread+' รายการ':'ไม่มีแจ้งเตือนงานที่ยังไม่รับทราบ'}</span>
   {open&&<section className="task-alert-panel" id="task-alert-panel" aria-label="รายการแจ้งเตือนงาน" aria-busy={busy}>
-   <header><h2>แจ้งเตือนงาน</h2><button type="button" aria-label="รีเฟรชแจ้งเตือน" disabled={busy} onClick={()=>void load()}><RefreshCw size={16}/></button><button type="button" aria-label="ตั้งค่าการแจ้งเตือนงาน" disabled={!snapshot||busy} onClick={()=>{setOpen(false);setSettingsOpen(true)}}><Settings2 size={16}/></button><button type="button" aria-label="ปิดแจ้งเตือนงาน" onClick={()=>{setOpen(false);button.current?.focus()}}><X size={17}/></button></header>
+   <header><h2>แจ้งเตือนงาน</h2><button type="button" aria-label="รีเฟรชแจ้งเตือน" disabled={busy} onClick={()=>void load(true)}><RefreshCw size={16}/></button><button type="button" aria-label="ตั้งค่าการแจ้งเตือนงาน" disabled={!snapshot||busy} onClick={()=>{setOpen(false);setSettingsOpen(true)}}><Settings2 size={16}/></button><button type="button" aria-label="ปิดแจ้งเตือนงาน" onClick={()=>{setOpen(false);button.current?.focus()}}><X size={17}/></button></header>
    {error&&<p role="alert" className="task-alert-error">{error}</p>}
    {!snapshot?<p className="task-alert-empty">กำลังโหลดรายการ…</p>:<>
     {!snapshot.settings.enabled&&<p className="task-alert-empty">ปิดการแจ้งเตือนอยู่ เปิดได้ในตั้งค่ากระดิ่ง</p>}
