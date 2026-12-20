@@ -4,6 +4,7 @@ import {
   cluster,
   dateText,
   documentModel,
+  itemsDetailBlocks,
   law21,
   memo,
   paragraph as p,
@@ -63,8 +64,9 @@ export function buildDoc02(x: TemplateContext) {
     );
     const doc = documentModel(x, '2', 'ORDER', `คำสั่ง${a.municipalityName}`, [
       p(
-        `ด้วย ${a.municipalityName} โดย${a.divisionName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ${c.purposeText} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง`,
+        `ด้วย ${a.municipalityName} โดย${a.divisionName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ${c.purposeText} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง${c.itemDetailScope === 'ALL_ITEMS' ? ' ดังนี้' : ''}`,
       ),
+      ...itemsDetailBlocks(x, {includeTotal: false}),
       p(
         `อาศัยอำนาจตามความในพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงแต่งตั้ง${roleTitle}สำหรับการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังต่อไปนี้`,
       ),
@@ -97,7 +99,8 @@ export function buildDoc02(x: TemplateContext) {
 
   return memo(x, '2', `ขออนุมัติมอบหมายหน้าที่การกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, [
     p(x.budgetNarrative, 'เรื่องเดิม'),
-    p(`เนื่องจาก ${a.divisionName} ${a.municipalityName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ เพื่อใช้ในการปฏิบัติงานราชการของ${a.divisionName} ให้เป็นไปอย่างเรียบร้อยและเกิดความสะดวกแก่เจ้าหน้าที่ผู้ปฏิบัติงาน`, 'ข้อเท็จจริง'),
+    p(`เนื่องจาก ${a.divisionName} ${a.municipalityName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ เพื่อใช้ในการปฏิบัติงานราชการของ${a.divisionName} ให้เป็นไปอย่างเรียบร้อยและเกิดความสะดวกแก่เจ้าหน้าที่ผู้ปฏิบัติงาน${c.itemDetailScope === 'ALL_ITEMS' ? ' โดยมีรายละเอียดดังนี้' : ''}`, 'ข้อเท็จจริง'),
+    ...itemsDetailBlocks(x, {includeTotal: true}),
     ...law21(),
     p(`เพื่อความเป็นระเบียบเรียบร้อย และให้การ${t.actionVerb}เป็นไปด้วยความเรียบร้อยถูกต้องตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงมอบหมายให้ ${assigneeText}`, 'ข้อพิจารณาและข้อเสนอ'),
     cluster(['จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และแจ้งเจ้าหน้าที่ที่เกี่ยวข้องดำเนินการต่อไป'], [signatory(c.signatories.divisionDirector)], approvalBoxes(x, 2, '2')),

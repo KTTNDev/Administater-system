@@ -76,4 +76,46 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(ctrl.numberText).toBe('คำสั่ง 100/2570');
     expect(ctrl.status).toBe('COMPLETE');
   });
+
+  it('supports ALL_ITEMS with NUMBERED and TABLE styles across doc1, doc2, doc3, doc6.1, doc7, doc8, doc13', () => {
+    const base = fixture();
+    base.projectTitleShort = 'ครุภัณฑ์คอมพิวเตอร์';
+    base.items = [
+      {id: '1', description: 'เครื่องคอมพิวเตอร์ All In One', quantity: 2, unit: 'เครื่อง', unitPrice: 20000},
+      {id: '2', description: 'เครื่องสำรองไฟฟ้า 1 kVA', quantity: 2, unit: 'เครื่อง', unitPrice: 5700},
+      {id: '3', description: 'โปรแกรมสำนักงาน', quantity: 2, unit: 'ชุด', unitPrice: 4500},
+    ];
+
+    const numberedCase = structuredClone(base);
+    numberedCase.itemDetailScope = 'ALL_ITEMS';
+    numberedCase.itemListStyle = 'NUMBERED';
+    const numberedDrafts = mapProcurementCaseToDrafts(numberedCase, defaultAgency);
+    const d1 = numberedDrafts.find(d => d.docId === '1')!.draft;
+    const d2 = numberedDrafts.find(d => d.docId === '2')!.draft;
+    const d3 = numberedDrafts.find(d => d.docId === '3')!.draft;
+    const d61 = numberedDrafts.find(d => d.docId === '6.1')!.draft;
+    const d7 = numberedDrafts.find(d => d.docId === '7')!.draft;
+    const d8 = numberedDrafts.find(d => d.docId === '8')!.draft;
+    const d13 = numberedDrafts.find(d => d.docId === '13')!.draft;
+
+    expect(d1.body).toContain('รายการที่ ๑');
+    expect(d1.body).toContain('เครื่องคอมพิวเตอร์ All In One');
+    expect(d1.body).toContain('๔๐,๐๐๐.๐๐');
+    expect(d2.body).toContain('รายการที่ ๒');
+    expect(d3.body).toContain('รายการที่ ๓');
+    expect(d61.body).toContain('๒.๑');
+    expect(d7.body).toContain('เครื่องคอมพิวเตอร์ All In One');
+    expect(d8.body).toContain('เครื่องสำรองไฟฟ้า');
+    expect(d13.body).toContain('รายการที่ ๑');
+    expect(d13.body).toContain('๖๐,๔๐๐.๐๐');
+
+    const tableCase = structuredClone(base);
+    tableCase.itemDetailScope = 'ALL_ITEMS';
+    tableCase.itemListStyle = 'TABLE';
+    const tableDrafts = mapProcurementCaseToDrafts(tableCase, defaultAgency);
+    const t1 = tableDrafts.find(d => d.docId === '1')!.draft;
+    const t13 = tableDrafts.find(d => d.docId === '13')!.draft;
+    expect(t1.body).toContain('| ลำดับ | รายการ | จำนวน | หน่วย | ราคา/หน่วย | เป็นเงิน (บาท) |');
+    expect(t13.body).toContain('| ลำดับ | รายการ | จำนวน | หน่วย | ราคา/หน่วย | เป็นเงิน (บาท) |');
+  });
 });

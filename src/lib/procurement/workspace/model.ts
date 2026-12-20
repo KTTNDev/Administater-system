@@ -120,7 +120,7 @@ export function newCase(master=emptyMaster(), procurementType:'BUY'|'HIRE'|'RENT
           allocatedAmount:0,transferInAmount:0,transferOutAmount:0,
         };
   const input:DraftCase = {
-    id:crypto.randomUUID(),procurementType,penaltyRatePercent:procurementType==='BUY'?.2:.1,workflowModeOverride:'AUTO',itemDisplayMode:'AUTO',manualDocumentOverrides:[],
+    id:crypto.randomUUID(),procurementType,penaltyRatePercent:procurementType==='BUY'?.2:.1,workflowModeOverride:'AUTO',itemDisplayMode:'AUTO',itemDetailScope:'COUNT_ONLY',itemListStyle:'NUMBERED',manualDocumentOverrides:[],
     budgetLine,
     budgetSpentBefore:0,purposeText:defaultPurposeForType(procurementType,master.agency.divisionName),
     items:[{id:crypto.randomUUID(),description:'',quantity:1,unit:procurementType==='BUY'?'ชิ้น':procurementType==='RENT'?'รายการ':'งาน',unitPrice:0}],

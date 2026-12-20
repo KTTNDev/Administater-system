@@ -1,7 +1,15 @@
+import {toThaiDigits} from '../../formatting';
 import {memo, paragraph as p, table, vatFooter, cluster, signatory, approvalBoxes, type TemplateContext} from '../helpers';
 export function buildDoc07(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
-  const summary = table(['รายการพิจารณา', 'รายชื่อผู้ยื่นข้อเสนอ', 'ราคาที่เสนอ*', `ราคาที่ตกลง${t.shortVerb}*`], [[`ค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, c.vendor.shopName, x.total, x.total]]);
+  const itemSummary =
+    c.itemDetailScope === 'ALL_ITEMS'
+      ? [
+          `ค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ได้แก่`,
+          ...c.items.map((item, i) => `${toThaiDigits(i + 1)}. ${item.description} (${toThaiDigits(item.quantity)} ${item.unit})`),
+        ].join('\n')
+      : `ค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`;
+  const summary = table(['รายการพิจารณา', 'รายชื่อผู้ยื่นข้อเสนอ', 'ราคาที่เสนอ*', `ราคาที่ตกลง${t.shortVerb}*`], [[itemSummary, c.vendor.shopName, x.total, x.total]]);
   summary.footerRows = vatFooter(x, 4);
   summary.columnWidths = [35, 25, 20, 20];
   return memo(x, '7', `รายงานผลการพิจารณาและขออนุมัติสั่ง${t.shortVerb}`, [

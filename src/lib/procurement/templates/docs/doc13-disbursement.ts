@@ -1,4 +1,4 @@
-import {memo, paragraph as p, table, moneyText, cluster, signatory, approvalBoxes, type TemplateContext} from '../helpers';
+import {memo, paragraph as p, table, itemsDetailBlocks, moneyText, cluster, signatory, approvalBoxes, type TemplateContext} from '../helpers';
 export function buildDoc13(x: TemplateContext) {
   const {c, terms: t} = x;
   const display = (n: number) => n === 0 ? '-' : moneyText(n);
@@ -9,7 +9,8 @@ export function buildDoc13(x: TemplateContext) {
       ['โอนลด', display(c.budgetLine.transferOutAmount), 'รวมเป็นเงิน', moneyText(c.totalBudget)],
       ['เบิกจ่ายแล้ว', display(c.budgetSpentBefore), 'คงเหลือ', moneyText(c.budgetRemainingBefore)],
     ], false),
-    p(`เห็นควรเบิกจ่ายค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ให้แก่ ${c.vendor.shopName} เป็นเงิน ${x.total} บาท (${x.amountWords}) ตามระเบียบฯ ต่อไป`, 'ข้อเท็จจริง'),
+    p(`เห็นควรเบิกจ่ายค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ให้แก่ ${c.vendor.shopName} เป็นเงิน ${x.total} บาท (${x.amountWords}) ตามระเบียบฯ ต่อไป${c.itemDetailScope === 'ALL_ITEMS' ? ' โดยมีรายละเอียดดังนี้' : ''}`, 'ข้อเท็จจริง'),
+    ...itemsDetailBlocks(x, {includeTotal: true}),
     p('จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และโปรดลงนามในฎีกาที่แนบมาด้วยแล้ว', 'ข้อเสนอเพื่อพิจารณา'),
     cluster([], [signatory(c.signatories.divisionDirector)], approvalBoxes(x, 2, '13')),
   ]);

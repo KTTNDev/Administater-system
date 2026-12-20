@@ -74,6 +74,50 @@ export function needsAttachment(x: TemplateContext) {
   return x.c.items.length > SARABUN_RULES.attachment.maxInlineItems || x.c.items.reduce((n, i) => n + [...i.description].length, 0) > SARABUN_RULES.attachment.maxInlineDescriptionChars;
 }
 export const itemsTable = (x: TemplateContext) => ({...table(['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย'], x.c.items.map((item, i) => [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit])), columnWidths: [8, 62, 15, 15]});
+export function itemsPricedTable(x: TemplateContext): TableBlock {
+  const t = table(
+    ['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคา/หน่วย', 'เป็นเงิน (บาท)'],
+    x.c.items.map((item, i) => [
+      toThaiDigits(i + 1),
+      item.description,
+      toThaiDigits(item.quantity),
+      item.unit,
+      moneyText(item.unitPrice),
+      moneyText(x.c.lineTotals[i] ?? item.quantity * item.unitPrice),
+    ]),
+  );
+  t.columnWidths = [8, 40, 10, 10, 15, 17];
+  t.footerRows = [
+    [
+      {text: text(`รวมเป็นเงินทั้งสิ้น (${x.amountWords})`), colspan: 5, align: 'right', bold: true},
+      {text: x.total, align: 'right', bold: true},
+    ],
+  ];
+  return t;
+}
+export function itemsDetailBlocks(
+  x: TemplateContext,
+  options: {includeTotal?: boolean; prefixStyle?: 'ITEM_LABEL' | 'DECIMAL_2'} = {},
+): DocumentBlock[] {
+  if (x.c.itemDetailScope !== 'ALL_ITEMS') return [];
+  if (x.c.itemListStyle === 'TABLE') return [itemsPricedTable(x)];
+  const rows: DocumentBlock[] = x.c.items.map((item, i) => {
+    const lineTotal = moneyText(x.c.lineTotals[i] ?? item.quantity * item.unitPrice);
+    const prefix =
+      options.prefixStyle === 'DECIMAL_2'
+        ? `๒.${toThaiDigits(i + 1)}`
+        : `**รายการที่ ${toThaiDigits(i + 1)}**`;
+    return paragraph(
+      `${prefix} ${item.description} จำนวน ${toThaiDigits(item.quantity)} ${item.unit} เป็นเงิน ${lineTotal} บาท`,
+      undefined,
+      false,
+    );
+  });
+  if (options.includeTotal) {
+    rows.push(paragraph(`รวมเป็นเงินทั้งสิ้น ${x.total} บาท (${x.amountWords})`, undefined, false));
+  }
+  return rows;
+}
 export const law21 = () => [paragraph('๑. พระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐', 'ข้อระเบียบและกฎหมาย'), paragraph('๒. ระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑')];
 export function vatFooter(x: TemplateContext, columns: number): TableBlock['footerRows'] {
   const row = (label: string, value: number, bold = false) => [{text: label, colspan: columns - 1, align: 'right' as const, bold}, {text: moneyText(value), align: 'right' as const, bold}];
