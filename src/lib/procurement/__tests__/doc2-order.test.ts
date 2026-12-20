@@ -118,4 +118,46 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(t1.body).toContain('| ลำดับ | รายการ | จำนวน | หน่วย | ราคา/หน่วย | เป็นเงิน (บาท) |');
     expect(t13.body).toContain('| ลำดับ | รายการ | จำนวน | หน่วย | ราคา/หน่วย | เป็นเงิน (บาท) |');
   });
+
+  it('formats COUNCIL_ACCUMULATED and CUSTOM budget sources across doc1, doc2, doc6.1, doc13', () => {
+    const base = fixture();
+    const councilCase = structuredClone(base);
+    councilCase.budgetSpentBefore = 0;
+    councilCase.budgetLine = {
+      ...councilCase.budgetLine,
+      fiscalYearBE: 2566,
+      sourceType: 'COUNCIL_ACCUMULATED',
+      councilSessionText: 'สมัยสามัญสมัยที่ 4 ประจำปี 2565',
+      councilMeetingDate: '2022-11-24',
+      planName: 'แผนงานอุตสาหกรรมและโยธา',
+      workName: 'งานก่อสร้าง',
+      categoryGroup: 'ค่าที่ดินและสิ่งก่อสร้าง',
+      categoryType: 'ค่าก่อสร้างสิ่งสาธารณูปการ',
+      projectItemName: 'โครงการก่อสร้างถนน ค.ส.ล. ซอยกิ่งหัวพรุ 3 หมู่ที่ 1',
+      allocatedAmount: 367000,
+      transferInAmount: 0,
+      transferOutAmount: 0,
+    };
+
+    const drafts = mapProcurementCaseToDrafts(councilCase, defaultAgency);
+    const d1 = drafts.find(d => d.docId === '1')!.draft;
+    const d61 = drafts.find(d => d.docId === '6.1')!.draft;
+    const d13 = drafts.find(d => d.docId === '13')!.draft;
+
+    expect(d1.body).toContain('ตามที่ประชุมสภา');
+    expect(d1.body).toContain('สมัยสามัญสมัยที่ ๔ ประจำปี ๒๕๖๕');
+    expect(d1.body).toContain('๒๔ พฤศจิกายน ๒๕๖๕');
+    expect(d1.body).toContain('มีมติให้จ่ายเงินสะสม ประจำปี ๒๕๖๖');
+    expect(d1.body).toContain('รายการโครงการก่อสร้างถนน ค.ส.ล. ซอยกิ่งหัวพรุ ๓ หมู่ที่ ๑');
+    expect(d1.body).toContain('๓๖๗,๐๐๐.๐๐ บาท (สามแสนหกหมื่นเจ็ดพันบาทถ้วน)');
+    expect(d61.body).toContain('มีมติให้จ่ายเงินสะสม');
+    expect(d13.body).toContain('มีมติให้จ่ายเงินสะสม');
+
+    const customCase = structuredClone(base);
+    customCase.budgetLine.sourceType = 'CUSTOM';
+    customCase.budgetLine.customBudgetBasis = 'ตามหนังสือกรมส่งเสริมการปกครองท้องถิ่น แจ้งจัดสรรเงินอุดหนุนเฉพาะกิจ ประจำปีงบประมาณ พ.ศ. 2570';
+    const customD1 = mapProcurementCaseToDrafts(customCase, defaultAgency).find(d => d.docId === '1')!.draft;
+    expect(customD1.body).toContain('เงินอุดหนุนเฉพาะกิจ');
+    expect(customD1.body).not.toContain('ตามตาม');
+  });
 });

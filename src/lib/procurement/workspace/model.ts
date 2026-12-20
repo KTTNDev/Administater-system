@@ -23,7 +23,7 @@ const draftEntry = z.object({runningNo:z.preprocess(cleanDigits(),z.string().reg
 const blankOrDate = z.string().refine(s=>!s||/^\d{4}-\d{2}-\d{2}$/.test(s));
 export const DraftCaseSchema = ProcurementCaseInputSchema.extend({
   purposeText:z.string(),projectTitleShort:z.string().optional(),
-  budgetLine:BudgetLineSchema.extend({planName:z.string(),workName:z.string(),categoryGroup:z.string(),categoryType:z.string()}),
+  budgetLine:BudgetLineSchema.extend({planName:z.string(),workName:z.string(),categoryGroup:z.string(),categoryType:z.string(),councilMeetingDate:blankOrDate.optional()}),
   vendor:VendorSchema.extend({shopName:z.string(),contactPersonName:z.string(),address:z.string(),phone:z.string(),taxId:z.preprocess(cleanDigits(13),z.string().regex(/^\d{0,13}$/)),smeExpiryDate:blankOrDate.optional()}),
   items:z.array(z.object({id:z.string().min(1),description:z.string(),quantity:z.number().finite().nonnegative(),unit:z.string(),unitPrice:z.number().finite().nonnegative()})).max(1000),
   inspectors:z.array(z.object({personId:z.string().optional(),fullName:z.string(),position:z.string(),role:z.enum(['INSPECTOR','CHAIRPERSON','MEMBER'])})).max(3),
@@ -146,7 +146,7 @@ export function cleanForExport(input:DraftCase):unknown {
     }
     return val;
   };
-  const clean=(v:unknown):unknown=>Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,val])=>[k,normalizeField(k,val)]).filter(([k,val])=>val!==''||!['date','runningNo','registryLogNo','laasDate','laasPurchaseReportNo','laasContractNo','egpProjectNo','inspectionControlNo','deliveryDate','smeExpiryDate','projectTitleShort','warrantyText'].includes(String(k))).map(([k,val])=>[k,clean(val)])):v;
+  const clean=(v:unknown):unknown=>Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,val])=>[k,normalizeField(k,val)]).filter(([k,val])=>val!==''||!['date','runningNo','registryLogNo','laasDate','laasPurchaseReportNo','laasContractNo','egpProjectNo','inspectionControlNo','deliveryDate','smeExpiryDate','projectTitleShort','warrantyText','councilSessionText','councilMeetingDate','projectItemName','customBudgetBasis'].includes(String(k))).map(([k,val])=>[k,clean(val)])):v;
   const cleaned=clean(input) as Record<string,unknown>;
   if(Array.isArray(cleaned.specAssignees)){
     const valid=(cleaned.specAssignees as Array<{fullName?:string;position?:string}>).filter(m=>m&&m.fullName?.trim()&&m.position?.trim());

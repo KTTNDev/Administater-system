@@ -18,7 +18,35 @@ export function signatory(person: Person, label = '', date?: string, showSignatu
 }
 export function context(c: ComputedProcurementCase, agency: AgencyConfig, options: TemplateOptions = {}) {
   const numbers = formatDocumentNumbers(c.docs, agency);
-  const budgetBasis = text(`เทศบัญญัติงบประมาณรายจ่ายประจำปี พ.ศ. ${c.budgetLine.fiscalYearBE} ${agency.divisionName} ${c.budgetLine.planName} ${c.budgetLine.workName} ${c.budgetLine.categoryGroup} ประเภท${c.budgetLine.categoryType} ตั้งไว้ ${moneyText(c.totalBudget)} บาท`);
+  const bl = c.budgetLine;
+  const sourceType = bl.sourceType ?? 'ANNUAL_BUDGET';
+  const projPart = bl.projectItemName?.trim()
+    ? ` รายการ${bl.projectItemName.trim().replace(/^รายการ\s*/, '')}`
+    : '';
+  const sessionPart = bl.councilSessionText?.trim()
+    ? ` เมื่อคราวประชุม${bl.councilSessionText.trim().replace(/^เมื่อคราวประชุม\s*/, '')}`
+    : '';
+  const datePart = bl.councilMeetingDate ? ` วันที่ ${formatThaiDate(bl.councilMeetingDate)}` : '';
+  const groupPart = bl.categoryGroup.startsWith('หมวด') ? bl.categoryGroup : `หมวด${bl.categoryGroup}`;
+
+  let budgetBasisRaw: string;
+  let budgetNarrative: string;
+  if (sourceType === 'COUNCIL_ACCUMULATED' || sourceType === 'COUNCIL_TRANSFER') {
+    const resolutionAction =
+      sourceType === 'COUNCIL_ACCUMULATED'
+        ? 'มีมติให้จ่ายเงินสะสม'
+        : 'มีมติอนุมัติโอนเงินงบประมาณรายจ่าย';
+    budgetBasisRaw = `ที่ประชุมสภา${agency.municipalityName}${sessionPart}${datePart} ${resolutionAction} ประจำปี ${bl.fiscalYearBE} ${agency.divisionName} ${bl.planName} ${bl.workName} ${groupPart} ประเภท${bl.categoryType}${projPart} งบประมาณตั้งไว้ ${moneyText(c.totalBudget)} บาท`;
+    budgetNarrative = `ตาม${text(budgetBasisRaw)} (${toThaiBahtText(c.totalBudget)}) คงเหลือ ${moneyText(c.budgetRemainingBefore)} บาท (${toThaiBahtText(c.budgetRemainingBefore)}) นั้น`;
+  } else if (sourceType === 'CUSTOM' && bl.customBudgetBasis?.trim()) {
+    const rawCustom = bl.customBudgetBasis.trim();
+    budgetBasisRaw = rawCustom.replace(/^ตาม\s*/, '').replace(/\s*นั้น$/, '');
+    budgetNarrative = rawCustom.startsWith('ตาม') ? text(rawCustom) : `ตาม${text(budgetBasisRaw)} นั้น`;
+  } else {
+    budgetBasisRaw = `เทศบัญญัติงบประมาณรายจ่ายประจำปี พ.ศ. ${bl.fiscalYearBE} ${agency.divisionName} ${bl.planName} ${bl.workName} ${bl.categoryGroup} ประเภท${bl.categoryType}${projPart} ตั้งไว้ ${moneyText(c.totalBudget)} บาท`;
+    budgetNarrative = `ตาม${text(budgetBasisRaw)} (${toThaiBahtText(c.totalBudget)}) นั้น`;
+  }
+  const budgetBasis = text(budgetBasisRaw);
   return {
     c, agency, options, numbers,
     terms: {...c.terms, shortVerb: c.terms.actionVerb, penaltyBaseLabel: c.procurementType === 'BUY' ? 'พัสดุ' : c.procurementType === 'RENT' ? 'ค่าเช่า' : 'งานจ้าง'},
@@ -27,7 +55,7 @@ export function context(c: ComputedProcurementCase, agency: AgencyConfig, option
     inspectorTitle: c.inspectorMode === 'SINGLE' ? 'ผู้ตรวจรับพัสดุ' : 'คณะกรรมการตรวจรับพัสดุ',
     poNumber: text(numbers.doc10_purchaseOrder || `${agency.codes.poPrefix} ........`),
     budgetBasis,
-    budgetNarrative: `ตาม${budgetBasis} (${toThaiBahtText(c.totalBudget)}) นั้น`,
+    budgetNarrative,
     vatInclusionPhrase: c.vendor.isVatRegistered ? 'ซึ่งรวมภาษีมูลค่าเพิ่มและภาษีอื่น ค่าขนส่ง ค่าจดทะเบียน และค่าใช้จ่ายอื่น ๆ ทั้งปวงไว้ด้วยแล้ว' : 'ซึ่งรวมภาษีอื่น ค่าขนส่ง ค่าจดทะเบียน และค่าใช้จ่ายอื่น ๆ ทั้งปวงไว้ด้วยแล้ว (ผู้ประกอบการไม่ได้จดทะเบียนภาษีมูลค่าเพิ่ม)',
   };
 }
