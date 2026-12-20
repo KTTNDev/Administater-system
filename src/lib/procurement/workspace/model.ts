@@ -146,7 +146,7 @@ export function cleanForExport(input:DraftCase):unknown {
     }
     return val;
   };
-  const clean=(v:unknown):unknown=>Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,val])=>[k,normalizeField(k,val)]).filter(([k,val])=>val!==''||!['date','runningNo','registryLogNo','laasDate','laasPurchaseReportNo','laasContractNo','egpProjectNo','inspectionControlNo','deliveryDate','smeExpiryDate','projectTitleShort','warrantyText','councilSessionText','councilMeetingDate','projectItemName','customBudgetBasis'].includes(String(k))).map(([k,val])=>[k,clean(val)])):v;
+  const clean=(v:unknown):unknown=>Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,val])=>[k,normalizeField(k,val)]).filter(([k,val])=>val!==''||!['date','runningNo','registryLogNo','laasDate','laasPurchaseReportNo','laasContractNo','egpProjectNo','inspectionControlNo','deliveryDate','smeExpiryDate','projectTitleShort','warrantyText','councilSessionText','councilMeetingDate','budgetRefNo','projectItemName','customBudgetBasis'].includes(String(k))).map(([k,val])=>[k,clean(val)])):v;
   const cleaned=clean(input) as Record<string,unknown>;
   if(Array.isArray(cleaned.specAssignees)){
     const valid=(cleaned.specAssignees as Array<{fullName?:string;position?:string}>).filter(m=>m&&m.fullName?.trim()&&m.position?.trim());

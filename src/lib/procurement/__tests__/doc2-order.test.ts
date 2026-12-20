@@ -159,5 +159,44 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const customD1 = mapProcurementCaseToDrafts(customCase, defaultAgency).find(d => d.docId === '1')!.draft;
     expect(customD1.body).toContain('เงินอุดหนุนเฉพาะกิจ');
     expect(customD1.body).not.toContain('ตามตาม');
+
+    // Structured council session: COUNCIL_NEW_ITEM with 3 items & 72,000 baht
+    const newItemCase = structuredClone(base);
+    newItemCase.items = [
+      {id: 'c1', description: 'คอมพิวเตอร์ All In One', quantity: 2, unit: 'เครื่อง', unitPrice: 24000},
+      {id: 'c2', description: 'UPS 1 kVA', quantity: 2, unit: 'เครื่อง', unitPrice: 6000},
+      {id: 'c3', description: 'เครื่องพิมพ์', quantity: 1, unit: 'เครื่อง', unitPrice: 12000},
+    ];
+    newItemCase.budgetLine = {
+      ...newItemCase.budgetLine,
+      fiscalYearBE: 2569,
+      sourceType: 'COUNCIL_NEW_ITEM',
+      councilSessionKind: 'ORDINARY',
+      councilSessionNo: 4,
+      councilSessionYearBE: 2569,
+      councilMeetingDate: '2026-11-26',
+      planName: 'แผนงานสร้างความเข้มแข็งของชุมชน',
+      workName: 'งานส่งเสริมและสนับสนุนความเข้มแข็งชุมชน',
+      categoryGroup: 'ค่าครุภัณฑ์',
+      categoryType: 'ครุภัณฑ์คอมพิวเตอร์หรืออิเล็กทรอนิกส์',
+      allocatedAmount: 72000,
+      transferInAmount: 0,
+      transferOutAmount: 0,
+    };
+    const newItemD1 = mapProcurementCaseToDrafts(newItemCase, defaultAgency).find(d => d.docId === '1')!.draft;
+    expect(newItemD1.body).toContain('สมัยสามัญ สมัยที่ ๔ ประจำปี พ.ศ. ๒๕๖๙');
+    expect(newItemD1.body).toContain('ในวันที่ ๒๖ พฤศจิกายน ๒๕๖๙');
+    expect(newItemD1.body).toContain('มีมติให้โอนเงินงบประมาณเพื่อตั้งจ่ายเป็นรายการใหม่');
+    expect(newItemD1.body).toContain('จำนวน ๓ รายการ');
+    expect(newItemD1.body).toContain('เป็นเงินทั้งสิ้น ๗๒,๐๐๐.๐๐ บาท (เจ็ดหมื่นสองพันบาทถ้วน)');
+
+    // Extraordinary session + transfer-in
+    const extraCase = structuredClone(newItemCase);
+    extraCase.budgetLine.sourceType = 'COUNCIL_TRANSFER_IN';
+    extraCase.budgetLine.councilSessionKind = 'EXTRAORDINARY';
+    extraCase.budgetLine.councilSessionNo = 2;
+    const extraD1 = mapProcurementCaseToDrafts(extraCase, defaultAgency).find(d => d.docId === '1')!.draft;
+    expect(extraD1.body).toContain('สมัยวิสามัญ สมัยที่ ๒ ประจำปี พ.ศ. ๒๕๖๙');
+    expect(extraD1.body).toContain('มีมติให้โอนเพิ่มเงินงบประมาณรายจ่าย');
   });
 });

@@ -1,6 +1,7 @@
 
 import {BudgetTaxonomyField} from '@/components/budget-taxonomy-field';
 import {categoryOptionGroups,planOptionGroups,shouldResetTypeForCategory,shouldResetWorkForPlan,typeOptionGroups,workOptionGroups} from '@/lib/budget-taxonomy';
+import {buildBudgetTexts} from '@/lib/procurement/templates/helpers';
 import {defaultCaseTracker,defaultPurposeForType,type CaseWorkStatus} from '@/lib/procurement/workspace/model';
 import {deriveCaseMonthKey,formatThaiMonthYear,NOTE_QUICK_CHIPS,summarizeCaseNumbers,WORK_STATUS_LIST} from '@/lib/procurement/workspace/tracker';
 import {Field,formAmounts,money,type EditorProps} from '../fields';
@@ -48,12 +49,36 @@ export function JobBudgetSection({record,master,update}:EditorProps){
     <Field path="projectTitleShort" label="ชื่อเรื่องย่อ" value={d.projectTitleShort??''} example={hire?'จ้างเหมาซ่อมแซมเครื่องปรับอากาศ':rent?'ห้องประชุมและอุปกรณ์จัดอบรม Workshop':'วัสดุสำนักงาน'} onChange={v=>update(n=>{n.caseInput.projectTitleShort=v;})}/>
     <label className="pw-field">เลือกงบประมาณที่บันทึกไว้<select aria-label="เลือกงบประมาณ" value={master.budgetLines.some(v=>v.id===b.id)?b.id:''} onChange={e=>{const selected=master.budgetLines.find(v=>v.id===e.target.value);if(selected)update(n=>{n.caseInput.budgetLine=structuredClone(selected);});}}><option value="">กรอกเอง หรือเลือกงบประมาณ</option>{master.budgetLines.map(v=><option key={v.id} value={v.id}>{v.fiscalYearBE} · {v.categoryType} · {v.planName}</option>)}</select></label>
     <Field path="budgetLine.fiscalYearBE" label="ปีงบประมาณ พ.ศ." value={b.fiscalYearBE} example="2570" type="number" onChange={v=>update(n=>{n.caseInput.budgetLine.fiscalYearBE=Number(v);})}/>
-    <label className="pw-field">ที่มาของงบประมาณ<select aria-label="ที่มาของงบประมาณ" value={b.sourceType??'ANNUAL_BUDGET'} onChange={e=>update(n=>{n.caseInput.budgetLine.sourceType=e.target.value as typeof b.sourceType;})}><option value="ANNUAL_BUDGET">เทศบัญญัติงบประมาณรายจ่ายประจำปี</option><option value="COUNCIL_ACCUMULATED">มติสภาเทศบาล · จ่ายเงินสะสม</option><option value="COUNCIL_TRANSFER">มติสภาเทศบาล · โอนเงินงบประมาณ</option><option value="CUSTOM">เงินอุดหนุนเฉพาะกิจ / ระบุข้อความที่มาเอง</option></select></label>
-    {(b.sourceType==='COUNCIL_ACCUMULATED'||b.sourceType==='COUNCIL_TRANSFER')&&<>
-      <Field path="budgetLine.councilSessionText" label="สมัยประชุมสภา" value={b.councilSessionText??''} example="สมัยสามัญสมัยที่ 4 ประจำปี 2568" onChange={v=>update(n=>{n.caseInput.budgetLine.councilSessionText=v;})}/>
-      <Field path="budgetLine.councilMeetingDate" label="วันที่ประชุมสภา" type="date" value={b.councilMeetingDate??''} onChange={v=>update(n=>{n.caseInput.budgetLine.councilMeetingDate=v;})}/>
+    <label className="pw-field">ที่มาของงบประมาณ<select aria-label="ที่มาของงบประมาณ" value={b.sourceType??'ANNUAL_BUDGET'} onChange={e=>{const next=e.target.value as typeof b.sourceType;update(n=>{n.caseInput.budgetLine.sourceType=next;if(next&&next.startsWith('COUNCIL_')){n.caseInput.budgetLine.councilSessionKind ||= 'ORDINARY';n.caseInput.budgetLine.councilSessionNo ||= 1;n.caseInput.budgetLine.councilSessionYearBE ||= n.caseInput.budgetLine.fiscalYearBE;}});}}>
+      <option value="ANNUAL_BUDGET">เทศบัญญัติงบประมาณรายจ่ายประจำปี</option>
+      <option value="COUNCIL_NEW_ITEM">มติสภาเทศบาล · โอนเงินงบประมาณตั้งจ่ายเป็นรายการใหม่</option>
+      <option value="COUNCIL_ACCUMULATED">มติสภาเทศบาล · จ่ายขาดเงินสะสม</option>
+      <option value="COUNCIL_TRANSFER_IN">มติสภาเทศบาล · โอนเพิ่มเงินงบประมาณ</option>
+      <option value="COUNCIL_TRANSFER_OUT">มติสภาเทศบาล · โอนลด/เปลี่ยนแปลงงบประมาณ</option>
+      <option value="COUNCIL_TRANSFER">มติสภาเทศบาล · โอนเงินงบประมาณ (ทั่วไป)</option>
+      <option value="EXEC_TRANSFER">อนุมัติผู้บริหาร (นายกฯ) · โอนเงินงบประมาณ</option>
+      <option value="SUPPLEMENTARY_BUDGET">เทศบัญญัติงบประมาณรายจ่ายเพิ่มเติม</option>
+      <option value="CUSTOM">เงินอุดหนุนเฉพาะกิจ / ระบุข้อความที่มาเอง</option>
+    </select></label>
+    {(b.sourceType==='COUNCIL_ACCUMULATED'||b.sourceType==='COUNCIL_NEW_ITEM'||b.sourceType==='COUNCIL_TRANSFER_IN'||b.sourceType==='COUNCIL_TRANSFER_OUT'||b.sourceType==='COUNCIL_TRANSFER')&&<div className="pw-field pw-wide" style={{padding:'10px 12px',borderRadius:8,border:'1px solid var(--t-border, #E4E4E7)',background:'var(--t-surface-subtle, #F8F9FA)'}}>
+      <div className="pw-grid">
+        <label className="pw-field">ประเภทสมัยประชุมสภา<select aria-label="ประเภทสมัยประชุมสภา" value={b.councilSessionKind??'ORDINARY'} onChange={e=>{const kind=e.target.value as 'ORDINARY'|'EXTRAORDINARY';update(n=>{n.caseInput.budgetLine.councilSessionKind=kind;if(kind==='ORDINARY'&&(n.caseInput.budgetLine.councilSessionNo??1)>4)n.caseInput.budgetLine.councilSessionNo=4;});}}><option value="ORDINARY">สมัยสามัญ (สูงสุด 4 สมัย/ปี)</option><option value="EXTRAORDINARY">สมัยวิสามัญ (เรียกประชุมพิเศษ)</option></select></label>
+        <label className="pw-field">สมัยที่<select aria-label="สมัยที่ประชุม" value={b.councilSessionNo??1} onChange={e=>update(n=>{n.caseInput.budgetLine.councilSessionNo=Number(e.target.value);})}>{(b.councilSessionKind==='EXTRAORDINARY'?[1,2,3,4,5,6,7,8,9,10]:[1,2,3,4]).map(num=><option key={num} value={num}>สมัยที่ {num}</option>)}</select></label>
+        <label className="pw-field">ครั้งที่ประชุม (ถ้ามี)<select aria-label="ครั้งที่ประชุม" value={b.councilMeetingNo??''} onChange={e=>update(n=>{n.caseInput.budgetLine.councilMeetingNo=e.target.value?Number(e.target.value):undefined;})}><option value="">ไม่ระบุครั้งที่</option>{[1,2,3,4,5].map(num=><option key={num} value={num}>ครั้งที่ {num}</option>)}</select></label>
+        <Field path="budgetLine.councilSessionYearBE" label="ประจำปี พ.ศ. (ของสมัยประชุม)" type="number" value={b.councilSessionYearBE??b.fiscalYearBE} example="2569" onChange={v=>update(n=>{n.caseInput.budgetLine.councilSessionYearBE=v?Number(v):undefined;})}/>
+        <Field path="budgetLine.councilMeetingDate" label="วันที่ประชุมสภา" type="date" value={b.councilMeetingDate??''} onChange={v=>update(n=>{n.caseInput.budgetLine.councilMeetingDate=v;if(v&&/^\d{4}-\d{2}-\d{2}$/.test(v))n.caseInput.budgetLine.councilSessionYearBE=Number(v.slice(0,4))+543;})}/>
+      </div>
+    </div>}
+    {b.sourceType==='EXEC_TRANSFER'&&<>
+      <Field path="budgetLine.budgetRefNo" label="เลขที่บันทึกอนุมัติโอน" value={b.budgetRefNo??''} example="ภก 52906/..." onChange={v=>update(n=>{n.caseInput.budgetLine.budgetRefNo=v;})}/>
+      <Field path="budgetLine.councilMeetingDate" label="วันที่อนุมัติโอน" type="date" value={b.councilMeetingDate??''} onChange={v=>update(n=>{n.caseInput.budgetLine.councilMeetingDate=v;})}/>
     </>}
-    {b.sourceType==='CUSTOM'&&<div className="pw-field pw-wide"><label htmlFor="pw-budgetLine.customBudgetBasis"><span>ข้อความที่มาของงบประมาณ (พิมพ์ในเรื่องเดิมและวงเงินงบประมาณ)</span></label><textarea id="pw-budgetLine.customBudgetBasis" rows={3} value={b.customBudgetBasis??''} placeholder="ตัวอย่าง: ตามที่ประชุมสภาเทศบาลตำบล... เมื่อคราวประชุมสมัยสามัญสมัยที่ 4 ประจำปี 2568 วันที่ ... มีมติให้จ่ายเงินสะสม..." onChange={e=>update(n=>{n.caseInput.budgetLine.customBudgetBasis=e.target.value;})}/></div>}
+    {b.sourceType==='SUPPLEMENTARY_BUDGET'&&<Field path="budgetLine.budgetRefNo" label="ฉบับที่ (เทศบัญญัติเพิ่มเติม)" value={b.budgetRefNo??''} example="1" onChange={v=>update(n=>{n.caseInput.budgetLine.budgetRefNo=v;})}/>}
+    {b.sourceType==='CUSTOM'&&<div className="pw-field pw-wide"><label htmlFor="pw-budgetLine.customBudgetBasis"><span>ข้อความที่มาของงบประมาณ (พิมพ์ในเรื่องเดิมและวงเงินงบประมาณ)</span></label><textarea id="pw-budgetLine.customBudgetBasis" rows={3} value={b.customBudgetBasis??''} placeholder="ตัวอย่าง: ตามที่ประชุมสภาเทศบาลตำบล... เมื่อคราวประชุมสมัยสามัญ สมัยที่ 4 ประจำปี พ.ศ. 2569..." onChange={e=>update(n=>{n.caseInput.budgetLine.customBudgetBasis=e.target.value;})}/></div>}
+    {b.sourceType&&b.sourceType!=='ANNUAL_BUDGET'&&<div className="pw-field pw-wide" style={{padding:'8px 10px',borderRadius:8,border:'1px dashed var(--t-border-strong, #CBD5E1)',background:'var(--t-surface, #FFFFFF)',fontSize:12,lineHeight:1.6,color:'var(--t-ink, #171717)'}}>
+      <span style={{fontSize:11,fontWeight:600,color:'var(--t-muted, #64748B)',display:'block',marginBottom:2}}>ตัวอย่างข้อความ "เรื่องเดิม" ที่จะแสดงในเอกสาร (อ้างอิงจำนวน {d.items.length} รายการอัตโนมัติ):</span>
+      {buildBudgetTexts(b,record.agency,{totalBudget:allocated,budgetRemainingBefore:before,itemCount:d.items.length}).budgetNarrative}
+    </div>}
     <BudgetTaxonomyField className="pw-field" id="pw-budgetLine.planName" name="budgetLine.planName" label="แผนงาน" value={b.planName} placeholder="เลือกหรือพิมพ์แผนงาน (เช่น แผนงานสังคมสงเคราะห์)" groups={planOptionGroups()} onChange={v=>update(n=>{n.caseInput.budgetLine.planName=v;})} onSelect={v=>update(n=>{n.caseInput.budgetLine.planName=v;if(shouldResetWorkForPlan(v,n.caseInput.budgetLine.workName))n.caseInput.budgetLine.workName='';})}/>
     <BudgetTaxonomyField className="pw-field" id="pw-budgetLine.workName" name="budgetLine.workName" label="งาน" value={b.workName} placeholder="เลือกหรือพิมพ์งานตามแผนงาน" groups={workOptionGroups(b.planName)} onChange={v=>update(n=>{n.caseInput.budgetLine.workName=v;})}/>
     <BudgetTaxonomyField className="pw-field" id="pw-budgetLine.categoryGroup" name="budgetLine.categoryGroup" label="หมวดรายจ่าย" value={b.categoryGroup} placeholder={hire?'เลือกหรือพิมพ์หมวดรายจ่าย (เช่น ค่าใช้สอย)':'เลือกหรือพิมพ์หมวดรายจ่าย (เช่น ค่าวัสดุ)'} groups={categoryOptionGroups()} onChange={v=>update(n=>{n.caseInput.budgetLine.categoryGroup=v;})} onSelect={v=>update(n=>{n.caseInput.budgetLine.categoryGroup=v;if(shouldResetTypeForCategory(v,n.caseInput.budgetLine.categoryType))n.caseInput.budgetLine.categoryType='';})}/>

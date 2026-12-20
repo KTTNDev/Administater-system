@@ -5,7 +5,18 @@ export const AgencyConfigSchema = z.object({ municipalityName: text, officeTitle
 export const PersonSchema = z.object({ id: text, fullName: text, position: text, actingLine: z.string().optional(), actingTarget: z.string().optional() }).strict();
 export const SignatoryChainSchema = z.object({ procurementOfficer: PersonSchema, divisionDirector: PersonSchema, municipalClerk: PersonSchema, mayor: PersonSchema }).strict();
 export const VendorSchema = z.object({ id: text, shopName: text, contactPersonName: text, contactPersonTitle: text.default('ผู้จัดการ'), businessTypeTag: text.default('ขายส่ง,ขายปลีก,ให้บริการ,ผู้ผลิต'), address: text, phone: text, taxId: z.string().regex(/^\d{13}$/), isVatRegistered: z.boolean(), isSmeRegistered: z.boolean().default(false), smeExpiryDate: ISODateSchema.optional() }).strict();
-export const BudgetLineSchema = z.object({ id: text, fiscalYearBE: z.number().int().min(2400).max(2742), sourceType: z.enum(['ANNUAL_BUDGET', 'COUNCIL_ACCUMULATED', 'COUNCIL_TRANSFER', 'CUSTOM']).optional(), councilSessionText: z.string().trim().max(200).optional(), councilMeetingDate: ISODateSchema.optional(), projectItemName: z.string().trim().max(300).optional(), customBudgetBasis: z.string().trim().max(1500).optional(), planName: text, workName: text, categoryGroup: text, categoryType: text, allocatedAmount: money, transferInAmount: money.default(0), transferOutAmount: money.default(0) }).strict();
+export const BudgetSourceTypeSchema = z.enum([
+  'ANNUAL_BUDGET',
+  'COUNCIL_ACCUMULATED',
+  'COUNCIL_NEW_ITEM',
+  'COUNCIL_TRANSFER_IN',
+  'COUNCIL_TRANSFER_OUT',
+  'COUNCIL_TRANSFER',
+  'EXEC_TRANSFER',
+  'SUPPLEMENTARY_BUDGET',
+  'CUSTOM',
+]);
+export const BudgetLineSchema = z.object({ id: text, fiscalYearBE: z.number().int().min(2400).max(2742), sourceType: BudgetSourceTypeSchema.optional(), councilSessionKind: z.enum(['ORDINARY', 'EXTRAORDINARY']).optional(), councilSessionNo: z.number().int().min(1).max(20).optional(), councilMeetingNo: z.number().int().min(1).max(20).optional(), councilSessionYearBE: z.number().int().min(2400).max(2742).optional(), councilSessionText: z.string().trim().max(200).optional(), councilMeetingDate: ISODateSchema.optional(), budgetRefNo: z.string().trim().max(120).optional(), projectItemName: z.string().trim().max(300).optional(), customBudgetBasis: z.string().trim().max(1500).optional(), planName: text, workName: text, categoryGroup: text, categoryType: text, allocatedAmount: money, transferInAmount: money.default(0), transferOutAmount: money.default(0) }).strict();
 export const LineItemSchema = z.object({ id: text, description: text, quantity: z.number().finite().positive().max(1000000), unit: text, unitPrice: money }).strict();
 export const InspectorMemberSchema = z.object({ personId: text.optional(), fullName: text, position: text, role: z.enum(['INSPECTOR', 'CHAIRPERSON', 'MEMBER']) }).strict();
 export const RegistryEntrySchema = z.object({ runningNo: z.string().regex(/^\d+$/).optional(), date: ISODateSchema.optional() }).strict();
