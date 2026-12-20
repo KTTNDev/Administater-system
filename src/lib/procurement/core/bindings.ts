@@ -30,7 +30,7 @@ export function listCoreDraftBindings(caseId:string):LinkedCoreDraft[]{
 }
 
 /** Creates missing links once, or explicitly refreshes existing content. Whole bundle is atomic. */
-export async function bindProcurementCoreDrafts(caseId:string,caseVersion:number,mode:'create'|'sync',expectedVersions:Partial<Record<GeneratedDocId,number>>={},options:{docIds?:readonly GeneratedDocId[];skipEditedInCore?:boolean}={}) {
+export async function bindProcurementCoreDrafts(caseId:string,caseVersion:number,mode:'create'|'sync',expectedVersions:Partial<Record<GeneratedDocId,number>>={},options:{docIds?:readonly GeneratedDocId[];skipEditedInCore?:boolean;allowDuplicateNumber?:boolean}={}) {
   const record=sqliteRepository.getCase(caseId);
   if(!record)throw new Error('ไม่พบงานจัดซื้อจัดจ้าง');
   if(record.version!==caseVersion)throw new ConflictError();
@@ -70,7 +70,8 @@ export async function bindProcurementCoreDrafts(caseId:string,caseVersion:number
   const saved=writeDraftBatch(work.map(item=>{
     const linked=byDoc.get(item.docId);
     const reservationOwner={caseId,docId:item.docId};
-    return linked?{input:syncProcurementDraft(linked.draft!,item.draft),id:linked.draft_id,version:linked.draft!.version,reservationOwner}:{input:item.draft,reservationOwner};
+    const allowDuplicateNumber=options.allowDuplicateNumber;
+    return linked?{input:syncProcurementDraft(linked.draft!,item.draft),id:linked.draft_id,version:linked.draft!.version,reservationOwner,allowDuplicateNumber}:{input:item.draft,reservationOwner,allowDuplicateNumber};
   }),saved=>{
     // Check source/link versions after acquiring the write lock as well as before async photo work.
     const latest=sqliteRepository.getCase(caseId);

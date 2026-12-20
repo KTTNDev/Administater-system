@@ -19,10 +19,37 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
     return()=>{generation.current++;};
   },[caseId]);
   function publish(rows:LinkedCoreDraft[]){setLinks(rows);onDraftsChanged?.(rows.flatMap(row=>row.draft?[row.draft]:[]));}
-  async function perform(action:(id:string,version:number)=>Promise<void>){
+  async function perform(action:(id:string,version:number,allowDuplicateNumber:boolean)=>Promise<void>){
     if(!caseId||disabled||lock.current)return;
     lock.current=true;setBusy(true);onBusy(true);setError('');setMessage('');
-    try{const version=await flush();if(!version)throw Error('กรุณาบันทึกข้อมูลหลักของงานก่อนสร้างร่าง');await action(caseId,version);}
+    try{
+      const version=await flush();
+      if(!version)throw Error('กรุณาบันทึกข้อมูลหลักของงานก่อนสร้างร่าง');
+      try{
+        await action(caseId,version,false);
+      }catch(firstErr){
+        const errCode=(firstErr as Error&{code?:string})?.code;
+        const firstMsg=firstErr instanceof Error?firstErr.message:String(firstErr);
+        if(errCode==='DUPLICATE_NUMBER'||firstMsg.includes('ซ้ำกับ')||firstMsg.includes('เลขที่หนังสือซ้ำ')){
+          const parts=firstMsg.split(/;\s*/).map(s=>s.trim()).filter(Boolean);
+          const proceed=await appConfirm({
+            title:'พบเลขที่หนังสือซ้ำในระบบ',
+            description:'ระบบตรวจพบเลขที่หนังสือซ้ำตามจุดด้านล่าง คุณสามารถกลับไปแก้เลขที่ลายแทง หรือเลือก "ยืนยันสร้างต่อแม้เลขซ้ำ" ได้ทันที (ไม่ส่งผลกระทบต่อฐานข้อมูลหรือไฟล์เอกสาร)',
+            warnings:parts.length?parts.map((p,idx)=>`${idx+1}. ${p}`):[firstMsg],
+            variant:'warning',
+            confirmLabel:'ยืนยันสร้างต่อแม้เลขซ้ำ',
+            cancelLabel:'กลับไปแก้เลข',
+          });
+          if(!proceed){
+            setError(firstMsg);
+            return;
+          }
+          await action(caseId,version,true);
+        }else{
+          throw firstErr;
+        }
+      }
+    }
     catch(e){
       const msg=e instanceof Error?e.message:String(e);
       setError(msg);
@@ -37,7 +64,7 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
     }
     finally{lock.current=false;setBusy(false);onBusy(false);}
   }
-  async function saveSet(){await perform(async(id,version)=>{
+  async function saveSet(){await perform(async(id,version,allowDuplicateNumber)=>{
     let rows=await api(id);const existing=rows.length>0;
     const editedRows=rows.filter(r=>r.editedInCore);
     const untouchedCount=rows.length-editedRows.length;
@@ -74,16 +101,16 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
         if(!ok)return;
       }
     }
-    if(rows.length<15)rows=await api(id,{caseId:id,caseVersion:version,mode:'create'});
-    if(existing)rows=await api(id,{caseId:id,caseVersion:version,mode:'sync',skipEditedInCore,expectedVersions:Object.fromEntries(rows.filter(row=>row.draft).map(row=>[row.doc_id,row.draft!.version]))});
+    if(rows.length<15)rows=await api(id,{caseId:id,caseVersion:version,mode:'create',allowDuplicateNumber});
+    if(existing)rows=await api(id,{caseId:id,caseVersion:version,mode:'sync',skipEditedInCore,allowDuplicateNumber,expectedVersions:Object.fromEntries(rows.filter(row=>row.draft).map(row=>[row.doc_id,row.draft!.version]))});
     publish(rows);setMessage(existing?(skipEditedInCore?`อัปเดตเฉพาะ ${untouchedCount} ฉบับที่ยังไม่แก้เองแล้ว (ปกป้อง ${editedRows.length} ฉบับที่แก้ในหน้าเขียนไว้ครบ)`:'อัปเดตเนื้อหาแล้ว โดยเก็บลายเซ็น Text Box รูปภาพ และไฟล์แนบเดิมไว้'):'เชื่อมร่างครบ 15 ฉบับแล้ว เปิดแก้ไขได้ในระบบร่างหนังสือ');
     const warnings=[...new Set(rows.flatMap(row=>row.localFileWarning?[row.localFileWarning]:[]))];
     if(warnings.length)setError('บันทึกฐานข้อมูลแล้ว แต่ทำสำเนาไฟล์ในเครื่องไม่ครบ: '+warnings.join('; '));
   });}
-  async function open(docId:string){await perform(async(id,version)=>{
+  async function open(docId:string){await perform(async(id,version,allowDuplicateNumber)=>{
     let rows=await api(id);
     // Opening creates missing links once and never implicitly Syncs edited Core content.
-    if(!rows.some(row=>row.doc_id===docId))rows=await api(id,{caseId:id,caseVersion:version,mode:'create'});
+    if(!rows.some(row=>row.doc_id===docId))rows=await api(id,{caseId:id,caseVersion:version,mode:'create',allowDuplicateNumber});
     publish(rows);const draft=rows.find(row=>row.doc_id===docId)?.draft;
     if(!draft)throw Error('ร่างอยู่ในถังขยะ กรุณากู้คืนร่างเดิมก่อนเปิด');
     setOpening(draft);

@@ -20,6 +20,10 @@ export async function procurementJson<T>(url:string,init:RequestInit={},fallback
   try{data=await response.json();}catch{
     throw Error(response.status===401||response.redirected?'กรุณาเปิดระบบและเข้าสู่ระบบใหม่ โดยเก็บหน้านี้ไว้ก่อนเพื่อไม่ให้ข้อมูลที่ยังไม่บันทึกหาย':`ระบบส่งข้อมูลกลับมาไม่ถูกต้อง (${response.status}) กรุณาลองอีกครั้ง`);
   }
-  if(!response.ok)throw Error(data?.error||data?.issues?.map((i:{messageTh?:string;message?:string})=>i.messageTh||i.message).filter(Boolean).join('; ')||fallback);
+  if(!response.ok){
+    const err=new Error(data?.error||data?.issues?.map((i:{messageTh?:string;message?:string})=>i.messageTh||i.message).filter(Boolean).join('; ')||fallback) as Error&{code?:string};
+    if(typeof data?.code==='string')err.code=data.code;
+    throw err;
+  }
   return data as T;
 }

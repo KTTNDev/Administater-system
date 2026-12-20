@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {requireUser} from '@/lib/auth';
+import {DuplicateNumberError} from '@/lib/db';
 import {bindProcurementCoreDrafts,listCoreDraftBindings,CoreSyncConflict} from '@/lib/procurement/core/bindings';
 import {ConflictError} from '@/lib/procurement/storage/sqlite';
 import {guardExportRequest,readExportJson,exportFailure,PRIVATE_HEADERS} from '@/lib/procurement/exporters/api';
@@ -12,7 +13,11 @@ export async function GET(request:Request){
 export async function POST(request:Request){
   try{
     await guardExportRequest(request);
-    const input=z.object({caseId:z.string().min(1).max(200),caseVersion:z.number().int().positive(),mode:z.enum(['create','sync']),expectedVersions:z.record(z.enum(CORE_DOC_IDS),z.number().int().positive()).optional(),docIds:z.array(z.enum(CORE_DOC_IDS)).max(20).optional(),skipEditedInCore:z.boolean().optional()}).parse(await readExportJson(request));
-    return Response.json(await bindProcurementCoreDrafts(input.caseId,input.caseVersion,input.mode,input.expectedVersions,{docIds:input.docIds,skipEditedInCore:input.skipEditedInCore}),{headers:PRIVATE_HEADERS});
-  }catch(e){if(e instanceof ConflictError||e instanceof CoreSyncConflict)return Response.json({error:e.message},{status:409,headers:PRIVATE_HEADERS});return exportFailure(e);}
+    const input=z.object({caseId:z.string().min(1).max(200),caseVersion:z.number().int().positive(),mode:z.enum(['create','sync']),expectedVersions:z.record(z.enum(CORE_DOC_IDS),z.number().int().positive()).optional(),docIds:z.array(z.enum(CORE_DOC_IDS)).max(20).optional(),skipEditedInCore:z.boolean().optional(),allowDuplicateNumber:z.boolean().optional()}).parse(await readExportJson(request));
+    return Response.json(await bindProcurementCoreDrafts(input.caseId,input.caseVersion,input.mode,input.expectedVersions,{docIds:input.docIds,skipEditedInCore:input.skipEditedInCore,allowDuplicateNumber:input.allowDuplicateNumber}),{headers:PRIVATE_HEADERS});
+  }catch(e){
+    if(e instanceof DuplicateNumberError)return Response.json({error:e.message,code:e.code},{status:409,headers:PRIVATE_HEADERS});
+    if(e instanceof ConflictError||e instanceof CoreSyncConflict)return Response.json({error:e.message},{status:409,headers:PRIVATE_HEADERS});
+    return exportFailure(e);
+  }
 }

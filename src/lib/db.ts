@@ -71,6 +71,18 @@ export function listDrafts(): SavedDraft[] {
 export function readDraft(id: string) { const row = db().prepare("SELECT d.*, (SELECT COUNT(*) FROM signed_scans s WHERE s.document_id=d.id) signed_scan_count FROM documents d WHERE d.id = ? AND d.deleted_at IS NULL").get(id) as Row | undefined; if (!row) throw new Error("ไม่พบร่างหนังสือ หรืออยู่ในถังขยะ"); return decode(row); }
 export const normalizeNumber=(value:string)=>value.normalize('NFKC').replace(/[๐-๙]/g,digit=>String('๐๑๒๓๔๕๖๗๘๙'.indexOf(digit))).replace(/\s+/g,'').replace(/\/0+(?=\d+$)/,'/').toLocaleLowerCase('th-TH');
 const isSampleDomainCase=(inputCase:{projectTitleShort?:string;vendor?:{id?:string}})=>!!inputCase.projectTitleShort?.trim().startsWith('[ตัวอย่าง]')||inputCase.vendor?.id==='sample-vendor';
+export class DuplicateNumberError extends Error {
+  readonly code = 'DUPLICATE_NUMBER' as const;
+  constructor(message: string) {
+    super(message);
+    this.name = 'DuplicateNumberError';
+  }
+}
+const formatDocRef=(input:Draft,owner?:{caseId:string;docId:string})=>{
+  const docNo=input.number?.trim()||'';
+  const docId=owner?.docId??input.procurementSource?.docId;
+  return docId?`เอกสารข้อ ${docId} (เลขที่ "${docNo}")`:`เลขที่ "${docNo}"`;
+};
 // Call inside the same write transaction as the insert/update.
 export function checkNumber(input:Draft,id:string,reservationOwner?:{caseId:string;docId:string}){
   const number=normalizeNumber(input.number),year=Number(input.date.slice(0,4));
@@ -79,6 +91,7 @@ export function checkNumber(input:Draft,id:string,reservationOwner?:{caseId:stri
   const exists=(table:string)=>!!c.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
   const link=exists('procurement_core_drafts')?c.prepare('SELECT case_id,doc_id FROM procurement_core_drafts WHERE draft_id=?').get(id):undefined;
   const owner=reservationOwner??(link?{caseId:String(link.case_id),docId:String(link.doc_id)}:undefined);
+  const selfRef=formatDocRef(input,owner);
   const domainCases=exists('procurement_domain_cases')?c.prepare('SELECT data FROM procurement_domain_cases').all().map(row=>StoredCaseSchema.parse(JSON.parse(String(row.data)))):[];
   const sampleCaseIds=new Set<string>(domainCases.filter(r=>isSampleDomainCase(r.caseInput)).map(r=>r.caseInput.id));
   const ownerIsRealCase=!!owner&&domainCases.some(r=>r.caseInput.id===owner.caseId&&!isSampleDomainCase(r.caseInput));
@@ -90,34 +103,55 @@ export function checkNumber(input:Draft,id:string,reservationOwner?:{caseId:stri
     const entries=[...MEMO_TRACK.map((key,index)=>({docId:ids[index],number:numbers[key],date:inputCase.docs[key].date})),{docId:'6.2',number:numbers.doc6_2_inspectorOrder,date:inputCase.docs.doc6_2_inspectorOrder.date},{docId:'9',number:numbers.doc9_contractNotice,date:inputCase.docs.doc9_contractNotice.date},{docId:'10',number:numbers.doc10_purchaseOrder,date:inputCase.docs.doc10_purchaseOrder.date}];
     for(const entry of entries){
       if(owner?.caseId===inputCase.id&&owner.docId===entry.docId)continue;
-      if(entry.number&&normalizeNumber(entry.number)===number&&(entry.docId==='10'||entry.date&&Number(entry.date.slice(0,4))===year))throw Error('เลขที่หนังสือซ้ำ: ถูกจองในงานจัดซื้อจัดจ้างชุดใหม่แล้ว');
+      if(entry.number&&normalizeNumber(entry.number)===number&&(entry.docId==='10'||entry.date&&Number(entry.date.slice(0,4))===year)){
+        const otherTitle=inputCase.projectTitleShort||inputCase.budgetLine.categoryType||'งานจัดซื้อจัดจ้าง';
+        const sameCase=owner?.caseId===inputCase.id;
+        throw new DuplicateNumberError(
+          sameCase
+            ? `${selfRef} ซ้ำกับเอกสารข้อ ${entry.docId} ในงานเดียวกัน`
+            : `${selfRef} ซ้ำกับงานจัดซื้อจัดจ้าง "${otherTitle}" (เอกสารข้อ ${entry.docId})`,
+        );
+      }
     }
   }
   if(db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='procurement_cases'").get())for(const row of db().prepare('SELECT data FROM procurement_cases').all()){
     const other=JSON.parse(String(row.data));if(other.sample)continue;
-    if(other.register?.entries?.some((entry:{register:string;owner:string;year:number;prefix:string;number:string})=>['internal','external'].includes(entry.register)&&entry.register===input.type&&entry.owner.trim()===input.organization.trim()&&entry.year===year+543&&entry.number&&normalizeNumber(entry.prefix+'/'+entry.number)===number))throw new Error('เลขที่หนังสือนี้อยู่ในลายแทงจัดซื้อจัดจ้างแล้ว (รวมเลขยกเลิก)');
+    if(other.register?.entries?.some((entry:{register:string;owner:string;year:number;prefix:string;number:string})=>['internal','external'].includes(entry.register)&&entry.register===input.type&&entry.owner.trim()===input.organization.trim()&&entry.year===year+543&&entry.number&&normalizeNumber(entry.prefix+'/'+entry.number)===number))throw new DuplicateNumberError(`${selfRef} อยู่ในลายแทงจัดซื้อจัดจ้างเดิมแล้ว (รวมเลขยกเลิก)`);
   }
   const reservation=db().prepare('SELECT document_id FROM document_numbers WHERE year=? AND number=?').get(year,number);
-  if(reservation&&reservation.document_id!==id)throw new Error('เลขที่หนังสือนี้ถูกจองแล้วในปีเดียวกัน');
-  for(const row of db().prepare('SELECT id,data FROM documents WHERE id<>?').all(id)){
+  if(reservation&&reservation.document_id!==id)throw new DuplicateNumberError(`${selfRef} ถูกจองไว้ในทะเบียนเลขแล้วในปีเดียวกัน`);
+  for(const row of db().prepare('SELECT id,data,deleted_at FROM documents WHERE id<>?').all(id)){
     const other=JSON.parse(String(row.data));
     const otherCaseId=other.procurementSource?.caseId?String(other.procurementSource.caseId):'';
     if(ownerIsRealCase&&otherCaseId&&sampleCaseIds.has(otherCaseId)&&otherCaseId!==owner!.caseId)continue;
     const fiscalOrder=input.layout==='procurement-po'||input.procurementSource?.docId==='10'||other.layout==='procurement-po'||other.procurementSource?.docId==='10';
-    if((fiscalOrder||Number(String(other.date).slice(0,4))===year)&&normalizeNumber(other.number||'')===number)throw new Error('เลขที่หนังสือซ้ำในปีเดียวกัน (รวมเอกสารในถังขยะ) กรุณาตรวจทะเบียน');
+    if((fiscalOrder||Number(String(other.date).slice(0,4))===year)&&normalizeNumber(other.number||'')===number){
+      const otherSubject=String(other.subject||'ไม่ระบุเรื่อง').slice(0,55);
+      const otherDate=String(other.date||'');
+      const inTrash=row.deleted_at!==null&&row.deleted_at!==undefined;
+      throw new DuplicateNumberError(`${selfRef} ซ้ำกับ${inTrash?'เอกสารในถังขยะ':'เอกสารในระบบ'}: "${otherSubject}"${otherDate?` (วันที่ ${otherDate})`:''}`);
+    }
   }
 }
-export type DraftWrite = {input:Draft;id?:string;version?:number;reservationOwner?:{caseId:string;docId:string}};
+export type DraftWrite = {input:Draft;id?:string;version?:number;reservationOwner?:{caseId:string;docId:string};allowDuplicateNumber?:boolean};
 /** All document writes and relationship changes commit together; mirrors run only after commit. */
 export function writeDraftBatch(writes:readonly DraftWrite[], onSaved?:(saved:SavedDraft[])=>void) {
   const parsed=writes.map(write=>({...write,input:documentSchema.parse(write.input)}));
   const now = new Date().toISOString();
   const saved = db().transaction(() => {
-    const results=parsed.map(({input,id,version,reservationOwner})=>{
+    const dupErrors:string[]=[];
+    const prepared=parsed.map(({input,id,version,reservationOwner,allowDuplicateNumber})=>{
+      const key = id || randomUUID();
+      const previous=id?readDraft(id):null;
+      if(!allowDuplicateNumber&&(!previous||normalizeNumber(previous.number)!==normalizeNumber(input.number)||previous.date.slice(0,4)!==input.date.slice(0,4))){
+        try{checkNumber(input,key,reservationOwner);}
+        catch(err){if(err instanceof DuplicateNumberError)dupErrors.push(err.message);else throw err;}
+      }
+      return {input,id,version,key};
+    });
+    if(dupErrors.length)throw new DuplicateNumberError(dupErrors.join('; '));
+    const results=prepared.map(({input,id,version,key})=>{
     const data=JSON.stringify(input);
-    const key = id || randomUUID();
-    const previous=id?readDraft(id):null;
-    if(!previous||normalizeNumber(previous.number)!==normalizeNumber(input.number)||previous.date.slice(0,4)!==input.date.slice(0,4))checkNumber(input,key,reservationOwner);
     if (id) {
       const result = db().prepare("UPDATE documents SET data=?, version=version+1, updated_at=? WHERE id=? AND version=? AND deleted_at IS NULL").run(data, now, id, version ?? -1);
       if (!result.changes) throw new Error("ร่างนี้ถูกแก้ไขหรือลบจากหน้าต่างอื่นแล้ว กรุณาเปิดร่างล่าสุดก่อนบันทึก");
