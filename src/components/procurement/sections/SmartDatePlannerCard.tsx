@@ -121,7 +121,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
     <section
       aria-label="วางแผนและขยับวันที่อัตโนมัติ"
       style={{
-        background: '#F2F4F7',
+        background: 'var(--t-canvas, #F2F4F7)',
         border: `1px solid ${plan.deadlineExceeded || plan.outOfOrderCount > 0 ? '#FCA5A5' : '#CBD5E1'}`,
         borderRadius: 12,
         padding: '12px 14px',
@@ -144,7 +144,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
             background: 'transparent',
             border: 'none',
             padding: 0,
-            color: '#0F172A',
+            color: 'var(--t-ink, #0F172A)',
             fontWeight: 700,
             fontSize: '0.92rem',
             cursor: 'pointer',
@@ -164,9 +164,9 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                 gap: 5,
                 padding: '3px 9px',
                 borderRadius: 999,
-                background: '#FEE2E2',
+                background: 'var(--t-danger-bg, #FEE2E2)',
                 border: '1px solid #FCA5A5',
-                color: '#991B1B',
+                color: 'var(--t-danger-text, #991B1B)',
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 fontVariantNumeric: 'tabular-nums',
@@ -183,9 +183,9 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                 gap: 5,
                 padding: '3px 9px',
                 borderRadius: 999,
-                background: '#FEF3C7',
+                background: 'var(--t-warn-bg, #FEF3C7)',
                 border: '1px solid #FCD34D',
-                color: '#92400E',
+                color: 'var(--t-warn-text, #92400E)',
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 fontVariantNumeric: 'tabular-nums',
@@ -204,7 +204,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                 borderRadius: 999,
                 background: '#DCFCE7',
                 border: '1px solid #86EFAC',
-                color: '#166534',
+                color: 'var(--t-ok-text, #166534)',
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 fontVariantNumeric: 'tabular-nums',
@@ -225,7 +225,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
           style={{
             padding: '7px 10px',
             borderRadius: 8,
-            background: '#EFF6FF',
+            background: 'var(--t-accent-soft-bg, #EFF6FF)',
             border: '1px solid #BFDBFE',
             color: '#1E3A8A',
             fontSize: '0.8rem',
@@ -256,11 +256,11 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
               gap: 10,
               padding: 10,
               borderRadius: 9,
-              background: '#E6EBF0',
+              background: 'var(--t-canvas, #E6EBF0)',
               border: '1px solid #CBD5E1',
             }}
           >
-            <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.78rem', fontWeight: 600, color: '#334155', margin: 0}}>
+            <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.78rem', fontWeight: 600, color: 'var(--t-ink, #334155)', margin: 0}}>
               <span>วันเริ่มเรื่อง (เอกสาร 1)</span>
               <input
                 type="date"
@@ -271,14 +271,14 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                   padding: '6px 8px',
                   borderRadius: 7,
                   border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   fontSize: '0.82rem',
                   fontVariantNumeric: 'tabular-nums',
                 }}
               />
             </label>
 
-            <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.78rem', fontWeight: 600, color: '#334155', margin: 0}}>
+            <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.78rem', fontWeight: 600, color: 'var(--t-ink, #334155)', margin: 0}}>
               <span>กำหนดส่งมอบ (วัน)</span>
               <input
                 type="number"
@@ -297,14 +297,14 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                   padding: '6px 8px',
                   borderRadius: 7,
                   border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   fontSize: '0.82rem',
                   fontVariantNumeric: 'tabular-nums',
                 }}
               />
             </label>
 
-            <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.78rem', fontWeight: 600, color: '#334155', margin: 0}}>
+            <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.78rem', fontWeight: 600, color: 'var(--t-ink, #334155)', margin: 0}}>
               <span>วันเส้นตายจริง (Hard Deadline)</span>
               <input
                 type="date"
@@ -320,7 +320,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                   padding: '6px 8px',
                   borderRadius: 7,
                   border: `1px solid ${plan.deadlineExceeded ? '#DC2626' : '#CBD5E1'}`,
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   fontSize: '0.82rem',
                   fontVariantNumeric: 'tabular-nums',
                 }}
@@ -328,9 +328,9 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
             </label>
 
             <div style={{display: 'flex', flexDirection: 'column', gap: 4, justifyContent: 'flex-end'}}>
-              <span style={{fontSize: '0.75rem', color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+              <span style={{fontSize: '0.75rem', color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
                 ครบกำหนดส่งมอบ:{' '}
-                <strong style={{color: '#05386B'}}>
+                <strong style={{color: 'var(--t-accent-strong, #05386B)'}}>
                   {plan.deliveryDue ? formatThaiShortDate(plan.deliveryDue.effectiveDueDate) : '-'}
                 </strong>
                 {plan.deliveryDue?.shiftedForHoliday ? ' (เลื่อนหนีวันหยุด)' : ''}
@@ -347,7 +347,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                     padding: '6px 10px',
                     borderRadius: 7,
                     border: '1px solid #05386B',
-                    background: '#05386B',
+                    background: 'var(--t-primary-bg, #05386B)',
                     color: '#FFFFFF',
                     fontSize: '0.78rem',
                     fontWeight: 600,
@@ -369,8 +369,8 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                       padding: '6px 10px',
                       borderRadius: 7,
                       border: '1px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      color: '#334155',
+                      background: 'var(--t-surface, #FFFFFF)',
+                      color: 'var(--t-ink, #334155)',
                       fontSize: '0.78rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -388,7 +388,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
           {issueSteps.length > 0 && (
             <div
               style={{
-                background: '#FEF2F2',
+                background: 'var(--t-danger-bg, #FEF2F2)',
                 border: '1px solid #FECACA',
                 borderRadius: 9,
                 padding: '9px 12px',
@@ -399,7 +399,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                 flexWrap: 'wrap',
               }}
             >
-              <div style={{fontSize: '0.8rem', color: '#991B1B', flex: '1 1 280px'}}>
+              <div style={{fontSize: '0.8rem', color: 'var(--t-danger-text, #991B1B)', flex: '1 1 280px'}}>
                 <strong>พบวันที่ไม่สอดคล้อง {issueSteps.length} รายการ:</strong>
                 <ul style={{margin: '4px 0 0', paddingLeft: 18}}>
                   {issueSteps.slice(0, 5).map(s => (
@@ -435,10 +435,10 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
           )}
 
           {/* Compact Interactive Schedule Matrix (edit any date -> cascades downstream!) */}
-          <div style={{overflowX: 'auto', border: '1px solid #CBD5E1', borderRadius: 9, background: '#FFFFFF'}}>
+          <div style={{overflowX: 'auto', border: '1px solid #CBD5E1', borderRadius: 9, background: 'var(--t-surface, #FFFFFF)'}}>
             <table style={{width: '100%', borderCollapse: 'collapse', fontSize: '0.79rem'}}>
               <thead>
-                <tr style={{background: '#E6EBF0', color: '#475569', textAlign: 'left'}}>
+                <tr style={{background: 'var(--t-canvas, #E6EBF0)', color: 'var(--t-muted, #475569)', textAlign: 'left'}}>
                   <th style={{padding: '6px 8px', width: 54}}>ฉบับ</th>
                   <th style={{padding: '6px 8px'}}>รายการเอกสาร</th>
                   <th style={{padding: '6px 8px', width: 145}}>วันที่ใช้งาน (แก้เพื่อขยับต่อ)</th>
@@ -458,10 +458,10 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                         background: isBad ? '#FEF2F2' : isWarn ? '#FFFBEB' : undefined,
                       }}
                     >
-                      <td style={{padding: '5px 8px', fontWeight: 700, color: '#05386B', fontVariantNumeric: 'tabular-nums'}}>
+                      <td style={{padding: '5px 8px', fontWeight: 700, color: 'var(--t-accent-strong, #05386B)', fontVariantNumeric: 'tabular-nums'}}>
                         {step.docId}
                       </td>
-                      <td style={{padding: '5px 8px', color: '#0F172A', fontWeight: 500}}>{step.label}</td>
+                      <td style={{padding: '5px 8px', color: 'var(--t-ink, #0F172A)', fontWeight: 500}}>{step.label}</td>
                       <td style={{padding: '4px 8px'}}>
                         <input
                           type="date"
@@ -474,13 +474,13 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                             padding: '4px 6px',
                             borderRadius: 6,
                             border: `1px solid ${isBad ? '#DC2626' : isWarn ? '#D97706' : '#CBD5E1'}`,
-                            background: '#FFFFFF',
+                            background: 'var(--t-surface, #FFFFFF)',
                             fontSize: '0.78rem',
                             fontVariantNumeric: 'tabular-nums',
                           }}
                         />
                       </td>
-                      <td style={{padding: '5px 8px', color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                      <td style={{padding: '5px 8px', color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
                         {formatThaiShortDate(step.recommendedDate)}
                       </td>
                       <td style={{padding: '5px 8px', fontSize: '0.75rem'}}>
@@ -489,7 +489,7 @@ export function SmartDatePlannerCard({record, update, busy}: Props) {
                             {step.warningTh}
                           </span>
                         ) : (
-                          <span style={{color: '#64748B', fontVariantNumeric: 'tabular-nums'}}>
+                          <span style={{color: 'var(--t-muted, #64748B)', fontVariantNumeric: 'tabular-nums'}}>
                             ไม่ก่อน {formatThaiShortDate(step.minDate)}
                             {step.maxDate ? ` · ไม่เกิน ${formatThaiShortDate(step.maxDate)}` : ''}
                           </span>

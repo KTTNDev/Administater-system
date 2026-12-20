@@ -50,10 +50,10 @@ interface Props {
 }
 
 const STATUS_BADGE: Record<string, {label: string; bg: string; color: string; dot: string}> = {
-  AVAILABLE: {label: 'พร้อมใช้', bg: '#ECFDF5', color: '#047857', dot: '#10B981'},
-  LOANED: {label: 'กำลังถูกยืม', bg: '#FFFBEB', color: '#B45309', dot: '#F59E0B'},
-  MAINTENANCE: {label: 'ชำรุด / ซ่อมบำรุง', bg: '#FEF3C7', color: '#92400E', dot: '#D97706'},
-  DISPOSED: {label: 'จำหน่าย / สูญหาย', bg: '#F4F4F5', color: '#52525B', dot: '#71717A'},
+  AVAILABLE: {label: 'พร้อมใช้', bg: '#ECFDF5', color: 'var(--t-ok-text, #047857)', dot: '#10B981'},
+  LOANED: {label: 'กำลังถูกยืม', bg: '#FFFBEB', color: 'var(--t-warn-text, #B45309)', dot: '#F59E0B'},
+  MAINTENANCE: {label: 'ชำรุด / ซ่อมบำรุง', bg: '#FEF3C7', color: 'var(--t-warn-text, #92400E)', dot: '#D97706'},
+  DISPOSED: {label: 'จำหน่าย / สูญหาย', bg: '#F4F4F5', color: 'var(--t-muted, #52525B)', dot: '#71717A'},
 };
 
 function formatDateTimeArabic(iso?: string): string {
@@ -268,7 +268,7 @@ export function AssetDetailDrawer({
         style={{
           width: 'min(480px, 100vw)',
           height: '100%',
-          background: '#FFFFFF',
+          background: 'var(--t-surface, #FFFFFF)',
           borderLeft: '1px solid rgba(228,228,231,0.9)',
           boxShadow: '-12px 0 32px rgba(9,9,11,0.08)',
           display: 'flex',
@@ -288,7 +288,7 @@ export function AssetDetailDrawer({
           }}
         >
           <div style={{minWidth: 0}}>
-            <div style={{fontSize: 12, color: '#71717A', fontWeight: 600, fontVariantNumeric: 'tabular-nums'}}>
+            <div style={{fontSize: 12, color: 'var(--t-muted, #71717A)', fontWeight: 600, fontVariantNumeric: 'tabular-nums'}}>
               {toArabicDigits(asset.assetCode)}
             </div>
             <h2 style={{margin: '2px 0 0', fontSize: 17, fontWeight: 700, color: '#09090B', lineHeight: 1.3}}>
@@ -301,7 +301,7 @@ export function AssetDetailDrawer({
             aria-label="ปิดแถบรายละเอียดครุภัณฑ์"
             style={{
               border: '1px solid rgba(228,228,231,0.9)',
-              background: '#FAFAFA',
+              background: 'var(--t-surface-subtle, #FAFAFA)',
               borderRadius: 8,
               width: 32,
               height: 32,
@@ -309,7 +309,7 @@ export function AssetDetailDrawer({
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              color: '#52525B',
+              color: 'var(--t-muted, #52525B)',
             }}
           >
             <X size={16} />
@@ -323,7 +323,7 @@ export function AssetDetailDrawer({
             gap: 6,
             padding: '10px 20px',
             borderBottom: '1px solid rgba(228,228,231,0.75)',
-            background: '#FAFAFA',
+            background: 'var(--t-surface-subtle, #FAFAFA)',
           }}
         >
           {(
@@ -386,7 +386,7 @@ export function AssetDetailDrawer({
                   borderRadius: 12,
                   overflow: 'hidden',
                   border: '1px solid rgba(228,228,231,0.85)',
-                  background: '#F4F4F5',
+                  background: 'var(--t-canvas, #F4F4F5)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -432,7 +432,7 @@ export function AssetDetailDrawer({
                   padding: '12px 14px',
                   borderRadius: 10,
                   border: '1px solid rgba(228,228,231,0.85)',
-                  background: '#FAFAFA',
+                  background: 'var(--t-surface-subtle, #FAFAFA)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -440,7 +440,7 @@ export function AssetDetailDrawer({
                 }}
               >
                 <div>
-                  <div style={{fontSize: 11.5, color: '#71717A', fontWeight: 600}}>จุดเก็บ / จุดติดตั้งปัจจุบัน</div>
+                  <div style={{fontSize: 11.5, color: 'var(--t-muted, #71717A)', fontWeight: 600}}>จุดเก็บ / จุดติดตั้งปัจจุบัน</div>
                   <div
                     data-testid="drawer-asset-location"
                     style={{display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 700, color: '#09090B', marginTop: 2}}
@@ -461,25 +461,25 @@ export function AssetDetailDrawer({
               {/* Metadata Grid */}
               <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10}}>
                 <div style={{padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(228,228,231,0.85)'}}>
-                  <div style={{fontSize: 11.5, color: '#71717A'}}>ยี่ห้อ / รุ่น</div>
+                  <div style={{fontSize: 11.5, color: 'var(--t-muted, #71717A)'}}>ยี่ห้อ / รุ่น</div>
                   <div style={{fontSize: 13.5, fontWeight: 600, color: '#09090B', marginTop: 2}}>
                     {asset.brandModel || '-'}
                   </div>
                 </div>
                 <div style={{padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(228,228,231,0.85)'}}>
-                  <div style={{fontSize: 11.5, color: '#71717A'}}>ผู้รับผิดชอบ</div>
+                  <div style={{fontSize: 11.5, color: 'var(--t-muted, #71717A)'}}>ผู้รับผิดชอบ</div>
                   <div style={{fontSize: 13.5, fontWeight: 600, color: '#09090B', marginTop: 2}}>
                     {asset.custodianName || '-'}
                   </div>
                 </div>
                 <div style={{padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(228,228,231,0.85)'}}>
-                  <div style={{fontSize: 11.5, color: '#71717A'}}>วันที่ได้มา</div>
+                  <div style={{fontSize: 11.5, color: 'var(--t-muted, #71717A)'}}>วันที่ได้มา</div>
                   <div style={{fontSize: 13.5, fontWeight: 600, color: '#09090B', marginTop: 2, fontVariantNumeric: 'tabular-nums'}}>
                     {toArabicDigits(asset.acquisitionDate || asset.acquiredDate || '-')}
                   </div>
                 </div>
                 <div style={{padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(228,228,231,0.85)'}}>
-                  <div style={{fontSize: 11.5, color: '#71717A'}}>ราคาทุน</div>
+                  <div style={{fontSize: 11.5, color: 'var(--t-muted, #71717A)'}}>ราคาทุน</div>
                   <div style={{fontSize: 13.5, fontWeight: 700, color: '#09090B', marginTop: 2, fontVariantNumeric: 'tabular-nums'}}>
                     {toArabicDigits(price.toLocaleString('en-US'))} บาท
                   </div>
@@ -546,7 +546,7 @@ export function AssetDetailDrawer({
                   ประวัติการย้ายที่เก็บ ({toArabicDigits(asset.locationHistory?.length ?? 0)})
                 </div>
                 {!asset.locationHistory || asset.locationHistory.length === 0 ? (
-                  <div style={{padding: 12, borderRadius: 8, border: '1px dashed #D4D4D8', fontSize: 12.5, color: '#71717A'}}>
+                  <div style={{padding: 12, borderRadius: 8, border: '1px dashed #D4D4D8', fontSize: 12.5, color: 'var(--t-muted, #71717A)'}}>
                     ยังไม่มีประวัติการย้ายที่เก็บ
                   </div>
                 ) : (
@@ -558,15 +558,15 @@ export function AssetDetailDrawer({
                           padding: '10px 12px',
                           borderRadius: 8,
                           border: '1px solid rgba(228,228,231,0.85)',
-                          background: '#FFFFFF',
+                          background: 'var(--t-surface, #FFFFFF)',
                         }}
                       >
                         <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: '#09090B'}}>
-                          <span style={{color: '#52525B'}}>{log.fromLocation}</span>
+                          <span style={{color: 'var(--t-muted, #52525B)'}}>{log.fromLocation}</span>
                           <ArrowRight size={13} color="#0F766E" />
                           <span style={{color: '#0F766E'}}>{log.toLocation}</span>
                         </div>
-                        <div style={{display: 'flex', gap: 12, marginTop: 4, fontSize: 11.5, color: '#71717A', fontVariantNumeric: 'tabular-nums'}}>
+                        <div style={{display: 'flex', gap: 12, marginTop: 4, fontSize: 11.5, color: 'var(--t-muted, #71717A)', fontVariantNumeric: 'tabular-nums'}}>
                           <span style={{display: 'inline-flex', alignItems: 'center', gap: 4}}>
                             <Clock size={11} /> {formatDateTimeArabic(log.movedAt)}
                           </span>
@@ -575,7 +575,7 @@ export function AssetDetailDrawer({
                           </span>
                         </div>
                         {log.note && (
-                          <div style={{fontSize: 12, color: '#52525B', marginTop: 4}}>หมายเหตุ: {log.note}</div>
+                          <div style={{fontSize: 12, color: 'var(--t-muted, #52525B)', marginTop: 4}}>หมายเหตุ: {log.note}</div>
                         )}
                       </div>
                     ))}
@@ -589,7 +589,7 @@ export function AssetDetailDrawer({
                   ประวัติการยืม-คืน ({toArabicDigits(assetLoans.length)})
                 </div>
                 {assetLoans.length === 0 ? (
-                  <div style={{padding: 12, borderRadius: 8, border: '1px dashed #D4D4D8', fontSize: 12.5, color: '#71717A'}}>
+                  <div style={{padding: 12, borderRadius: 8, border: '1px dashed #D4D4D8', fontSize: 12.5, color: 'var(--t-muted, #71717A)'}}>
                     ยังไม่มีประวัติการยืม-คืน
                   </div>
                 ) : (
@@ -611,7 +611,7 @@ export function AssetDetailDrawer({
                           <div style={{fontSize: 13, fontWeight: 700, color: '#09090B'}}>
                             ยค. {toArabicDigits(loan.loanRunningNo)}/{toArabicDigits(loan.fiscalYearBE)} · {loan.borrowerName}
                           </div>
-                          <div style={{fontSize: 12, color: '#71717A', fontVariantNumeric: 'tabular-nums'}}>
+                          <div style={{fontSize: 12, color: 'var(--t-muted, #71717A)', fontVariantNumeric: 'tabular-nums'}}>
                             {toArabicDigits(loan.loanDate)} → {toArabicDigits(loan.actualReturnDate ?? loan.dueReturnDate)}
                           </div>
                         </div>
@@ -638,8 +638,8 @@ export function AssetDetailDrawer({
 
           {section === 'MOVE' && (
             <form onSubmit={submitMove} style={{display: 'flex', flexDirection: 'column', gap: 12}}>
-              <div style={{padding: '10px 12px', borderRadius: 8, background: '#FAFAFA', border: '1px solid rgba(228,228,231,0.85)'}}>
-                <div style={{fontSize: 11.5, color: '#71717A'}}>ตำแหน่งเก็บปัจจุบัน</div>
+              <div style={{padding: '10px 12px', borderRadius: 8, background: 'var(--t-surface-subtle, #FAFAFA)', border: '1px solid rgba(228,228,231,0.85)'}}>
+                <div style={{fontSize: 11.5, color: 'var(--t-muted, #71717A)'}}>ตำแหน่งเก็บปัจจุบัน</div>
                 <div style={{fontSize: 14, fontWeight: 700, color: '#09090B', marginTop: 2}}>{location}</div>
               </div>
 
@@ -718,7 +718,7 @@ export function AssetDetailDrawer({
                     borderRadius: 10,
                     overflow: 'hidden',
                     border: '1px solid rgba(228,228,231,0.9)',
-                    background: '#F4F4F5',
+                    background: 'var(--t-canvas, #F4F4F5)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -817,19 +817,19 @@ export function AssetDetailDrawer({
                 padding: 16,
                 borderRadius: 12,
                 border: '1px solid #FECACA',
-                background: '#FEF2F2',
+                background: 'var(--t-danger-bg, #FEF2F2)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 10,
               }}
             >
-              <div style={{display: 'flex', alignItems: 'center', gap: 6, color: '#991B1B', fontWeight: 700, fontSize: 14}}>
+              <div style={{display: 'flex', alignItems: 'center', gap: 6, color: 'var(--t-danger-text, #991B1B)', fontWeight: 700, fontSize: 14}}>
                 <AlertTriangle size={16} />
                 {canHardDelete ? 'ลบครุภัณฑ์ออกจากทะเบียนถาวร' : 'จัดเก็บ (Archive) ครุภัณฑ์'}
               </div>
 
               {activeLoan ? (
-                <div style={{fontSize: 13, color: '#991B1B', lineHeight: 1.5}}>
+                <div style={{fontSize: 13, color: 'var(--t-danger-text, #991B1B)', lineHeight: 1.5}}>
                   ไม่สามารถลบครุภัณฑ์นี้ได้ เนื่องจากกำลังถูกยืมโดย <strong>{activeLoan.borrowerName}</strong> กรุณารับคืนครุภัณฑ์ก่อน
                 </div>
               ) : (
@@ -839,7 +839,7 @@ export function AssetDetailDrawer({
                       ? 'ครุภัณฑ์นี้ยังไม่มีประวัติการยืม-คืนหรือการย้ายที่เก็บ สามารถลบออกจากระบบได้ทันที'
                       : 'ครุภัณฑ์นี้มีประวัติการยืม-คืนหรือการย้ายที่เก็บแล้ว ระบบจะจัดเก็บ (Archive) เพื่อคงความถูกต้องของหลักฐานทางราชการ'}
                   </div>
-                  <div style={{fontSize: 12.5, color: '#991B1B', fontWeight: 600}}>
+                  <div style={{fontSize: 12.5, color: 'var(--t-danger-text, #991B1B)', fontWeight: 600}}>
                     พิมพ์คำว่า &quot;{DELETE_CONFIRM_KEYWORD}&quot; หรือชื่อครุภัณฑ์ &quot;{asset.name}&quot; เพื่อยืนยัน
                   </div>
                   <input
@@ -848,14 +848,14 @@ export function AssetDetailDrawer({
                     onChange={e => setConfirmText(e.target.value)}
                     placeholder={DELETE_CONFIRM_KEYWORD}
                     aria-label="พิมพ์คำยืนยันการลบครุภัณฑ์"
-                    style={{padding: '9px 11px', borderRadius: 8, border: '1px solid #FCA5A5', background: '#FFFFFF', fontSize: 13.5}}
+                    style={{padding: '9px 11px', borderRadius: 8, border: '1px solid #FCA5A5', background: 'var(--t-surface, #FFFFFF)', fontSize: 13.5}}
                   />
                   <input
                     type="text"
                     value={deleteReason}
                     onChange={e => setDeleteReason(e.target.value)}
                     placeholder="เหตุผลในการลบ / จำหน่าย (ถ้ามี)"
-                    style={{padding: '8px 11px', borderRadius: 8, border: '1px solid #E4E4E7', background: '#FFFFFF', fontSize: 13}}
+                    style={{padding: '8px 11px', borderRadius: 8, border: '1px solid #E4E4E7', background: 'var(--t-surface, #FFFFFF)', fontSize: 13}}
                   />
                   <button
                     type="button"

@@ -83,7 +83,7 @@ export function SelectiveCoreSyncModal({
           maxHeight: '84vh',
           display: 'flex',
           flexDirection: 'column',
-          background: '#F2F4F7',
+          background: 'var(--t-canvas, #F2F4F7)',
           border: '1px solid #CBD5E1',
           borderRadius: 14,
           boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
@@ -94,7 +94,7 @@ export function SelectiveCoreSyncModal({
         <div
           style={{
             padding: '12px 16px',
-            background: '#FFFFFF',
+            background: 'var(--t-surface, #FFFFFF)',
             borderBottom: '1px solid #E2E8F0',
             display: 'flex',
             alignItems: 'center',
@@ -102,7 +102,7 @@ export function SelectiveCoreSyncModal({
             gap: 10,
           }}
         >
-          <strong style={{fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8, color: '#0F172A'}}>
+          <strong style={{fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--t-ink, #0F172A)'}}>
             <ShieldCheck size={18} strokeWidth={1.75} color="#05386B" />
             เลือกฉบับที่ต้องการอัปเดตเนื้อหา
           </strong>
@@ -124,9 +124,9 @@ export function SelectiveCoreSyncModal({
               style={{
                 padding: '9px 11px',
                 borderRadius: 9,
-                background: '#FFFBEB',
+                background: 'var(--t-warn-bg, #FFFBEB)',
                 border: '1px solid #FCD34D',
-                color: '#92400E',
+                color: 'var(--t-warn-text, #92400E)',
                 fontSize: 12.5,
                 display: 'flex',
                 alignItems: 'flex-start',
@@ -143,7 +143,7 @@ export function SelectiveCoreSyncModal({
 
           {/* Quick select bar */}
           <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6}}>
-            <span style={{fontSize: 12.5, fontWeight: 600, color: '#334155', fontVariantNumeric: 'tabular-nums'}}>
+            <span style={{fontSize: 12.5, fontWeight: 600, color: 'var(--t-ink, #334155)', fontVariantNumeric: 'tabular-nums'}}>
               เลือกอัปเดต {selectedIds.length} / {items.length} ฉบับ
             </span>
             <div style={{display: 'flex', gap: 6, flexWrap: 'wrap'}}>
@@ -225,7 +225,7 @@ export function SelectiveCoreSyncModal({
                         style={{
                           fontSize: 13,
                           fontWeight: 600,
-                          color: '#0F172A',
+                          color: 'var(--t-ink, #0F172A)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -278,7 +278,7 @@ export function SelectiveCoreSyncModal({
           </div>
 
           {overwritingEditedCount > 0 && (
-            <div style={{fontSize: 12, color: '#B45309', fontWeight: 600}}>
+            <div style={{fontSize: 12, color: 'var(--t-warn-text, #B45309)', fontWeight: 600}}>
               หมายเหตุ: คุณเลือกเขียนทับ {overwritingEditedCount} ฉบับที่เคยแก้ไขไว้ในหน้าเขียน (ลายเซ็น กล่องข้อความอิสระ และไฟล์แนบเดิมจะยังคงอยู่)
             </div>
           )}
@@ -288,7 +288,7 @@ export function SelectiveCoreSyncModal({
         <div
           style={{
             padding: '10px 16px',
-            background: '#FFFFFF',
+            background: 'var(--t-surface, #FFFFFF)',
             borderTop: '1px solid #E2E8F0',
             display: 'flex',
             alignItems: 'center',

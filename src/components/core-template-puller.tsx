@@ -352,7 +352,7 @@ export function CoreTemplatePuller({
     <section
       aria-label="ดึงข้อมูลจากเอกสารเดิมมาเป็นต้นแบบ"
       style={{
-        background: '#F2F4F7',
+        background: 'var(--t-canvas, #F2F4F7)',
         border: '1px solid #CBD5E1',
         borderRadius: 10,
         padding: '8px 12px',
@@ -374,7 +374,7 @@ export function CoreTemplatePuller({
             background: 'transparent',
             border: 'none',
             padding: 0,
-            color: '#05386B',
+            color: 'var(--t-accent-strong, #05386B)',
             fontWeight: 700,
             fontSize: '0.84rem',
             cursor: 'pointer',
@@ -391,7 +391,7 @@ export function CoreTemplatePuller({
             alignItems: 'center',
             gap: 5,
             fontSize: '0.76rem',
-            color: '#475569',
+            color: 'var(--t-muted, #475569)',
           }}
         >
           <ShieldCheck size={13} strokeWidth={1.75} color="#15803d" />
@@ -404,8 +404,8 @@ export function CoreTemplatePuller({
           role="status"
           style={{
             fontSize: '0.79rem',
-            color: '#065F46',
-            background: '#ECFDF5',
+            color: 'var(--t-ok-text, #065F46)',
+            background: 'var(--t-accent-soft-bg, #ECFDF5)',
             border: '1px solid #A7F3D0',
             borderRadius: 7,
             padding: '6px 10px',
@@ -435,7 +435,7 @@ export function CoreTemplatePuller({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                    background: '#FFFFFF',
+                    background: 'var(--t-surface, #FFFFFF)',
                     border: '1px solid #CBD5E1',
                     borderRadius: 7,
                     padding: '5px 9px',
@@ -457,7 +457,7 @@ export function CoreTemplatePuller({
                   />
                 </div>
 
-                <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', color: '#334155', margin: 0}}>
+                <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', color: 'var(--t-ink, #334155)', margin: 0}}>
                   <input
                     type="checkbox"
                     checked={sameTypeOnly}
@@ -477,7 +477,7 @@ export function CoreTemplatePuller({
                 }}
               >
                 {candidates.length === 0 ? (
-                  <div style={{padding: 12, textAlign: 'center', fontSize: '0.8rem', color: '#64748b'}}>
+                  <div style={{padding: 12, textAlign: 'center', fontSize: '0.8rem', color: 'var(--t-muted, #64748b)'}}>
                     ไม่พบเอกสารต้นแบบที่ตรงกับเงื่อนไข
                   </div>
                 ) : (
@@ -496,7 +496,7 @@ export function CoreTemplatePuller({
                           gap: 8,
                           padding: '7px 10px',
                           borderRadius: 8,
-                          background: '#FFFFFF',
+                          background: 'var(--t-surface, #FFFFFF)',
                           border: '1px solid #CBD5E1',
                         }}
                       >
@@ -507,7 +507,7 @@ export function CoreTemplatePuller({
                               style={{
                                 fontSize: '0.82rem',
                                 fontWeight: 600,
-                                color: '#0f172a',
+                                color: 'var(--t-ink, #0f172a)',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
                                 whiteSpace: 'nowrap',
@@ -518,7 +518,7 @@ export function CoreTemplatePuller({
                             <div
                               style={{
                                 fontSize: '0.72rem',
-                                color: '#64748b',
+                                color: 'var(--t-muted, #64748b)',
                                 fontVariantNumeric: 'tabular-nums',
                                 display: 'flex',
                                 flexWrap: 'wrap',
@@ -532,12 +532,12 @@ export function CoreTemplatePuller({
                                 {doc.date ? ` · ${doc.date}` : ''}
                               </span>
                               {attCount > 0 && (
-                                <span style={{color: '#1D4ED8', fontWeight: 600}}>
+                                <span style={{color: 'var(--t-accent-strong, #1D4ED8)', fontWeight: 600}}>
                                   ไฟล์แนบ {attCount}
                                 </span>
                               )}
                               {imgCount > 0 && (
-                                <span style={{color: '#047857', fontWeight: 600}}>
+                                <span style={{color: 'var(--t-ok-text, #047857)', fontWeight: 600}}>
                                   รูปภาพ {imgCount}
                                 </span>
                               )}
@@ -547,7 +547,7 @@ export function CoreTemplatePuller({
                                 </span>
                               )}
                               {floatCount > 0 && (
-                                <span style={{color: '#B45309', fontWeight: 600}}>
+                                <span style={{color: 'var(--t-warn-text, #B45309)', fontWeight: 600}}>
                                   กล่องอิสระ {floatCount}
                                 </span>
                               )}
@@ -572,7 +572,7 @@ export function CoreTemplatePuller({
             /* STEP 2: CHOOSE EXACT PARTS TO PULL BEFORE APPLYING */
             <div
               style={{
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 border: '1px solid #93C5FD',
                 borderRadius: 9,
                 padding: 12,
@@ -583,10 +583,10 @@ export function CoreTemplatePuller({
             >
               <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8}}>
                 <div style={{minWidth: 0}}>
-                  <div style={{fontSize: '0.74rem', color: '#1D4ED8', fontWeight: 700}}>
+                  <div style={{fontSize: '0.74rem', color: 'var(--t-accent-strong, #1D4ED8)', fontWeight: 700}}>
                     เลือกส่วนที่ต้องการดึงจากเอกสารต้นฉบับ
                   </div>
-                  <div style={{fontSize: '0.86rem', fontWeight: 700, color: '#0F172A', marginTop: 2}}>
+                  <div style={{fontSize: '0.86rem', fontWeight: 700, color: 'var(--t-ink, #0F172A)', marginTop: 2}}>
                     {selectedSource.subject || template(selectedSource.type).name}
                   </div>
                 </div>
@@ -594,7 +594,7 @@ export function CoreTemplatePuller({
                   type="button"
                   onClick={() => setSelectedSource(null)}
                   aria-label="กลับไปเลือกเอกสารอื่น"
-                  style={{border: '1px solid #CBD5E1', background: '#F8FAFC', borderRadius: 6, padding: '3px 7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.76rem'}}
+                  style={{border: '1px solid #CBD5E1', background: 'var(--t-surface-subtle, #F8FAFC)', borderRadius: 6, padding: '3px 7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.76rem'}}
                 >
                   <X size={13} />
                   เปลี่ยนฉบับ
@@ -693,7 +693,7 @@ export function CoreTemplatePuller({
                         padding: '7px 9px',
                         borderRadius: 8,
                         border: `1px solid ${checked ? '#93C5FD' : '#E2E8F0'}`,
-                        background: checked ? '#EFF6FF' : '#F8FAFC',
+                        background: checked ? 'var(--t-accent-soft-bg, #EFF6FF)' : 'var(--t-surface, #F8FAFC)',
                         textAlign: 'left',
                         cursor: 'pointer',
                       }}
@@ -704,11 +704,11 @@ export function CoreTemplatePuller({
                         <Square size={15} strokeWidth={1.75} color="#64748B" style={{flexShrink: 0, marginTop: 2}} />
                       )}
                       <div style={{minWidth: 0, flex: 1}}>
-                        <div style={{fontWeight: 600, color: '#0F172A', display: 'inline-flex', alignItems: 'center', gap: 4, fontVariantNumeric: 'tabular-nums'}}>
+                        <div style={{fontWeight: 600, color: 'var(--t-ink, #0F172A)', display: 'inline-flex', alignItems: 'center', gap: 4, fontVariantNumeric: 'tabular-nums'}}>
                           <IconComp size={12} strokeWidth={1.75} />
                           <span>{label}</span>
                         </div>
-                        <div style={{fontSize: '0.72rem', color: '#475569', marginTop: 1}}>{sub}</div>
+                        <div style={{fontSize: '0.72rem', color: 'var(--t-muted, #475569)', marginTop: 1}}>{sub}</div>
                       </div>
                     </button>
                   );
@@ -721,14 +721,14 @@ export function CoreTemplatePuller({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    background: '#F8FAFC',
+                    background: 'var(--t-surface-subtle, #F8FAFC)',
                     border: '1px solid #CBD5E1',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 5,
                   }}
                 >
-                  <div style={{fontSize: '0.76rem', fontWeight: 700, color: '#334155', fontVariantNumeric: 'tabular-nums'}}>
+                  <div style={{fontSize: '0.76rem', fontWeight: 700, color: 'var(--t-ink, #334155)', fontVariantNumeric: 'tabular-nums'}}>
                     เลือกไฟล์แนบ PDF ที่ต้องการดึง ({selectedSource.attachmentFiles.filter(a => selectedAttachIds[a.id] !== false).length} / {selectedSource.attachmentFiles.length} ไฟล์)
                   </div>
                   <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
@@ -773,7 +773,7 @@ export function CoreTemplatePuller({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    background: '#F8FAFC',
+                    background: 'var(--t-surface-subtle, #F8FAFC)',
                     border: '1px solid #CBD5E1',
                     display: 'flex',
                     flexDirection: 'column',
@@ -781,7 +781,7 @@ export function CoreTemplatePuller({
                   }}
                 >
                   <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6}}>
-                    <span style={{fontSize: '0.76rem', fontWeight: 700, color: '#334155', fontVariantNumeric: 'tabular-nums'}}>
+                    <span style={{fontSize: '0.76rem', fontWeight: 700, color: 'var(--t-ink, #334155)', fontVariantNumeric: 'tabular-nums'}}>
                       เลือกรูปภาพประกอบที่ต้องการดึง ({selectedSource.appendixImages.filter(img => selectedImageIds[img.id] !== false).length} / {selectedSource.appendixImages.length} ภาพ)
                     </span>
                     <div style={{display: 'flex', gap: 5}}>
@@ -851,7 +851,7 @@ export function CoreTemplatePuller({
               {/* Footer row */}
               <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingTop: 4, borderTop: '1px solid #E2E8F0'}}>
                 {opts.includeHeader ? (
-                  <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', color: '#334155', margin: 0, cursor: 'pointer'}}>
+                  <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', color: 'var(--t-ink, #334155)', margin: 0, cursor: 'pointer'}}>
                     <input
                       type="checkbox"
                       checked={opts.clearNumberAndDate}

@@ -192,7 +192,7 @@ export function CoreAiProofreadPanel({
         marginTop: 12,
         padding: 12,
         borderRadius: 10,
-        background: '#F2F4F7',
+        background: 'var(--t-canvas, #F2F4F7)',
         border: '1px solid #CBD5E1',
         display: 'flex',
         flexDirection: 'column',
@@ -201,8 +201,8 @@ export function CoreAiProofreadPanel({
     >
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap'}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 7}}>
-          <Sparkles size={16} strokeWidth={1.75} style={{color: '#1D4ED8'}} />
-          <strong style={{fontSize: 13.5, color: '#0F172A'}}>ตรวจทานภาษาราชการและแก้คำผิดด้วย AI</strong>
+          <Sparkles size={16} strokeWidth={1.75} style={{color: 'var(--t-accent-strong, #1D4ED8)'}} />
+          <strong style={{fontSize: 13.5, color: 'var(--t-ink, #0F172A)'}}>ตรวจทานภาษาราชการและแก้คำผิดด้วย AI</strong>
         </div>
         <div style={{display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
           {fixableCount >= 2 && (
@@ -259,7 +259,7 @@ export function CoreAiProofreadPanel({
             borderRadius: 8,
             background: '#DCFCE7',
             border: '1px solid #86EFAC',
-            color: '#166534',
+            color: 'var(--t-ok-text, #166534)',
             fontSize: 12.5,
             fontWeight: 600,
             display: 'flex',
@@ -278,8 +278,8 @@ export function CoreAiProofreadPanel({
           style={{
             padding: '8px 10px',
             borderRadius: 8,
-            background: '#FEE2E2',
-            color: '#991B1B',
+            background: 'var(--t-danger-bg, #FEE2E2)',
+            color: 'var(--t-danger-text, #991B1B)',
             fontSize: 12.5,
             display: 'flex',
             alignItems: 'center',
@@ -302,7 +302,7 @@ export function CoreAiProofreadPanel({
               flexWrap: 'wrap',
               padding: '8px 10px',
               borderRadius: 8,
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
               border: '1px solid #E2E8F0',
             }}
           >
@@ -323,16 +323,16 @@ export function CoreAiProofreadPanel({
                 <span style={{width: 6, height: 6, borderRadius: '50%', background: readinessMeta.dot}} />
                 {readinessMeta.label}
               </span>
-              <span style={{fontSize: 12.5, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums'}}>
+              <span style={{fontSize: 12.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)', fontVariantNumeric: 'tabular-nums'}}>
                 คะแนนความเรียบร้อย {result.overallScore} / 100
               </span>
             </div>
-            <span style={{fontSize: 11.5, color: '#64748B'}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-muted, #64748B)'}}>
               {result.mode === 'ai' ? 'ตรวจโดย Gemini AI' : 'โหมดตรวจเบื้องต้นในเครื่อง'}
             </span>
           </div>
 
-          <p style={{margin: 0, fontSize: 12.5, color: '#334155', lineHeight: 1.55}}>{result.summary}</p>
+          <p style={{margin: 0, fontSize: 12.5, color: 'var(--t-ink, #334155)', lineHeight: 1.55}}>{result.summary}</p>
 
           {result.findings.length === 0 ? (
             <div
@@ -343,7 +343,7 @@ export function CoreAiProofreadPanel({
                 padding: '8px 10px',
                 borderRadius: 8,
                 background: '#DCFCE7',
-                color: '#166534',
+                color: 'var(--t-ok-text, #166534)',
                 fontSize: 12.5,
                 fontWeight: 600,
               }}
@@ -393,7 +393,7 @@ export function CoreAiProofreadPanel({
                       </div>
                     )}
 
-                    <div style={{fontSize: 12, color: '#0F172A'}}>
+                    <div style={{fontSize: 12, color: 'var(--t-ink, #0F172A)'}}>
                       <strong>คำแนะนำ:</strong> {f.suggestion}
                     </div>
 
@@ -409,19 +409,19 @@ export function CoreAiProofreadPanel({
                           borderTop: `1px dashed ${applied ? '#86EFAC' : st.border}`,
                         }}
                       >
-                        <div style={{fontSize: 12, color: '#1E293B', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
-                          <span style={{textDecoration: 'line-through', color: '#B91C1C', background: '#FEE2E2', padding: '1px 6px', borderRadius: 4}}>
+                        <div style={{fontSize: 12, color: 'var(--t-ink, #1E293B)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+                          <span style={{textDecoration: 'line-through', color: 'var(--t-danger-text, #B91C1C)', background: 'var(--t-danger-bg, #FEE2E2)', padding: '1px 6px', borderRadius: 4}}>
                             {f.findText}
                           </span>
                           <span>→</span>
-                          <span style={{fontWeight: 700, color: '#15803D', background: '#DCFCE7', padding: '1px 6px', borderRadius: 4}}>
+                          <span style={{fontWeight: 700, color: 'var(--t-ok-text, #15803D)', background: '#DCFCE7', padding: '1px 6px', borderRadius: 4}}>
                             {f.replaceText}
                           </span>
                         </div>
 
                         {applied ? (
                           <div style={{display: 'inline-flex', alignItems: 'center', gap: 6}}>
-                            <span style={{fontSize: 11.5, fontWeight: 700, color: '#15803D'}}>
+                            <span style={{fontSize: 11.5, fontWeight: 700, color: 'var(--t-ok-text, #15803D)'}}>
                               แก้ไขแล้ว ({applied.fieldLabels.join(', ')})
                             </span>
                             <button
@@ -434,8 +434,8 @@ export function CoreAiProofreadPanel({
                                 padding: '3px 8px',
                                 borderRadius: 6,
                                 border: '1px solid #CBD5E1',
-                                background: '#FFFFFF',
-                                color: '#334155',
+                                background: 'var(--t-surface, #FFFFFF)',
+                                color: 'var(--t-ink, #334155)',
                                 fontSize: 11.5,
                                 fontWeight: 600,
                                 cursor: 'pointer',
@@ -456,7 +456,7 @@ export function CoreAiProofreadPanel({
                               padding: '4px 10px',
                               borderRadius: 7,
                               border: '1px solid #05386B',
-                              background: '#05386B',
+                              background: 'var(--t-primary-bg, #05386B)',
                               color: '#FFFFFF',
                               fontSize: 12,
                               fontWeight: 700,

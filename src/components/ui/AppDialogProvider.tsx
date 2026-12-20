@@ -210,7 +210,7 @@ export function AppDialogProvider() {
       <div
         style={{
           width: 'min(480px, 100%)',
-          background: '#F2F4F7',
+          background: 'var(--t-canvas, #F2F4F7)',
           border: '1px solid #CBD5E1',
           borderRadius: 14,
           boxShadow: '0 24px 56px rgba(15, 23, 42, 0.26)',
@@ -269,11 +269,11 @@ export function AppDialogProvider() {
               style={{
                 padding: '9px 12px',
                 borderRadius: 8,
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 border: '1px solid #CBD5E1',
                 fontSize: 13.5,
                 fontWeight: 700,
-                color: '#0F172A',
+                color: 'var(--t-ink, #0F172A)',
               }}
             >
               {current.itemName}
@@ -284,7 +284,7 @@ export function AppDialogProvider() {
             style={{
               margin: 0,
               fontSize: 13.5,
-              color: '#1E293B',
+              color: 'var(--t-ink, #1E293B)',
               lineHeight: 1.6,
             }}
           >
@@ -332,7 +332,7 @@ export function AppDialogProvider() {
             gap: 8,
             padding: '12px 18px',
             borderTop: '1px solid #CBD5E1',
-            background: '#E6EBF0',
+            background: 'var(--t-canvas, #E6EBF0)',
           }}
         >
           {current.kind === 'confirm' && (
@@ -344,8 +344,8 @@ export function AppDialogProvider() {
                 padding: '0 16px',
                 borderRadius: 8,
                 border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
-                color: '#334155',
+                background: 'var(--t-surface, #FFFFFF)',
+                color: 'var(--t-ink, #334155)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',

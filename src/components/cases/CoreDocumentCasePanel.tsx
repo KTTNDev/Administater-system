@@ -463,7 +463,7 @@ export function CoreDocumentCasePanel({
       data-case-panel="true"
       aria-label="จัดเก็บเข้าแฟ้มงานสารบรรณ"
       style={{
-        background: activeFolder ? '#eff6ff' : '#f8fafc',
+        background: activeFolder ? 'var(--t-accent-soft-bg, #eff6ff)' : 'var(--t-surface, #f8fafc)',
         border: `1px solid ${activeFolder ? '#93c5fd' : '#cbd5e1'}`,
         borderRadius: 12,
         padding: '10px 14px',
@@ -492,10 +492,10 @@ export function CoreDocumentCasePanel({
             flex: '1 1 300px',
             fontSize: '0.86rem',
             fontWeight: 600,
-            color: '#1e293b',
+            color: 'var(--t-ink, #1e293b)',
           }}
         >
-          <FolderOpen size={16} style={{color: '#05386B', flexShrink: 0}} />
+          <FolderOpen size={16} style={{color: 'var(--t-accent-strong, #05386B)', flexShrink: 0}} />
           <span style={{whiteSpace: 'nowrap'}}>จัดเก็บเข้าแฟ้มงาน</span>
 
           <button
@@ -513,7 +513,7 @@ export function CoreDocumentCasePanel({
               padding: '6px 10px',
               borderRadius: 8,
               border: `1px solid ${pickerOpen ? '#05386B' : '#cbd5e1'}`,
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
               color: activeFolder ? '#0f172a' : '#64748b',
               fontSize: '0.84rem',
               fontWeight: activeFolder ? 600 : 400,
@@ -526,7 +526,7 @@ export function CoreDocumentCasePanel({
                 ? `${activeParentFolder ? `${activeParentFolder.title} / ` : ''}${activeFolder.title} (ปีงบ ${activeFolder.fiscalYearBE})`
                 : 'ไม่จัดเข้าแฟ้ม (เอกสารเดี่ยว)'}
             </span>
-            <ChevronDown size={14} style={{flexShrink: 0, color: '#64748b'}} />
+            <ChevronDown size={14} style={{flexShrink: 0, color: 'var(--t-muted, #64748b)'}} />
           </button>
 
           {pickerOpen && (
@@ -541,7 +541,7 @@ export function CoreDocumentCasePanel({
                 minWidth: 320,
                 maxHeight: 360,
                 zIndex: 80,
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 border: '1px solid #cbd5e1',
                 borderRadius: 10,
                 boxShadow: '0 14px 36px rgba(15, 23, 42, 0.18)',
@@ -555,13 +555,13 @@ export function CoreDocumentCasePanel({
                 style={{
                   padding: '8px 10px',
                   borderBottom: '1px solid #e2e8f0',
-                  background: '#F2F4F7',
+                  background: 'var(--t-canvas, #F2F4F7)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
                 }}
               >
-                <Search size={14} style={{color: '#64748b', flexShrink: 0}} />
+                <Search size={14} style={{color: 'var(--t-muted, #64748b)', flexShrink: 0}} />
                 <input
                   type="text"
                   value={pickerSearch}
@@ -574,7 +574,7 @@ export function CoreDocumentCasePanel({
                     background: 'transparent',
                     fontSize: '0.82rem',
                     outline: 'none',
-                    color: '#0f172a',
+                    color: 'var(--t-ink, #0f172a)',
                   }}
                 />
                 {pickerSearch && (
@@ -582,7 +582,7 @@ export function CoreDocumentCasePanel({
                     type="button"
                     onClick={() => setPickerSearch('')}
                     aria-label="ล้างคำค้นหา"
-                    style={{border: 'none', background: 'transparent', padding: 2, cursor: 'pointer', color: '#64748b'}}
+                    style={{border: 'none', background: 'transparent', padding: 2, cursor: 'pointer', color: 'var(--t-muted, #64748b)'}}
                   >
                     <X size={13} />
                   </button>
@@ -615,7 +615,7 @@ export function CoreDocumentCasePanel({
                 </button>
 
                 {groupedByYear.length === 0 ? (
-                  <div style={{padding: '14px 8px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b'}}>
+                  <div style={{padding: '14px 8px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--t-muted, #64748b)'}}>
                     ไม่พบแฟ้มงานที่ตรงกับคำค้นหา
                   </div>
                 ) : (
@@ -643,8 +643,8 @@ export function CoreDocumentCasePanel({
                             gap: 8,
                             padding: '7px 9px',
                             border: 'none',
-                            background: '#F2F4F7',
-                            color: '#0f172a',
+                            background: 'var(--t-canvas, #F2F4F7)',
+                            color: 'var(--t-ink, #0f172a)',
                             fontSize: '0.82rem',
                             fontWeight: 700,
                             textAlign: 'left',
@@ -658,11 +658,11 @@ export function CoreDocumentCasePanel({
                                 height: 18,
                                 borderRadius: 4,
                                 border: '1px solid #cbd5e1',
-                                background: '#FFFFFF',
+                                background: 'var(--t-surface, #FFFFFF)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: '#05386B',
+                                color: 'var(--t-accent-strong, #05386B)',
                               }}
                             >
                               {yearOpen ? <Minus size={11} strokeWidth={2.5} /> : <Plus size={11} strokeWidth={2.5} />}
@@ -673,7 +673,7 @@ export function CoreDocumentCasePanel({
                             style={{
                               fontSize: '0.72rem',
                               fontWeight: 600,
-                              color: '#475569',
+                              color: 'var(--t-muted, #475569)',
                               fontVariantNumeric: 'tabular-nums',
                             }}
                           >
@@ -682,7 +682,7 @@ export function CoreDocumentCasePanel({
                         </button>
 
                         {yearOpen && (
-                          <div style={{padding: 4, display: 'flex', flexDirection: 'column', gap: 2, background: '#FFFFFF'}}>
+                          <div style={{padding: 4, display: 'flex', flexDirection: 'column', gap: 2, background: 'var(--t-surface, #FFFFFF)'}}>
                             {group.items.map(({root, children, monthLabel}) => {
                               const hasChildren = children.length > 0;
                               const parentOpen =
@@ -703,11 +703,11 @@ export function CoreDocumentCasePanel({
                                           height: 20,
                                           borderRadius: 4,
                                           border: '1px solid #cbd5e1',
-                                          background: '#F2F4F7',
+                                          background: 'var(--t-canvas, #F2F4F7)',
                                           display: 'inline-flex',
                                           alignItems: 'center',
                                           justifyContent: 'center',
-                                          color: '#334155',
+                                          color: 'var(--t-ink, #334155)',
                                           flexShrink: 0,
                                           cursor: 'pointer',
                                         }}
@@ -743,12 +743,12 @@ export function CoreDocumentCasePanel({
                                       </span>
                                       <span style={{display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0}}>
                                         {hasChildren && (
-                                          <span style={{fontSize: '0.7rem', color: '#64748b', background: '#F2F4F7', padding: '1px 5px', borderRadius: 4}}>
+                                          <span style={{fontSize: '0.7rem', color: 'var(--t-muted, #64748b)', background: 'var(--t-canvas, #F2F4F7)', padding: '1px 5px', borderRadius: 4}}>
                                             {children.length} ย่อย
                                           </span>
                                         )}
                                         {monthLabel && (
-                                          <span style={{fontSize: '0.7rem', color: '#94a3b8'}}>{monthLabel}</span>
+                                          <span style={{fontSize: '0.7rem', color: 'var(--t-muted, #94a3b8)'}}>{monthLabel}</span>
                                         )}
                                         {isRootSelected && <Check size={13} color="#05386B" />}
                                       </span>
@@ -773,7 +773,7 @@ export function CoreDocumentCasePanel({
                                               padding: '5px 7px',
                                               border: 'none',
                                               borderRadius: 6,
-                                              background: isChildSelected ? '#EFF6FF' : '#F8FAFC',
+                                              background: isChildSelected ? 'var(--t-accent-soft-bg, #EFF6FF)' : 'var(--t-surface, #F8FAFC)',
                                               color: isChildSelected ? '#05386B' : '#334155',
                                               fontSize: '0.8rem',
                                               fontWeight: isChildSelected ? 700 : 400,
@@ -782,7 +782,7 @@ export function CoreDocumentCasePanel({
                                             }}
                                           >
                                             <span style={{display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0}}>
-                                              <CornerDownRight size={12} style={{color: '#64748b', flexShrink: 0}} />
+                                              <CornerDownRight size={12} style={{color: 'var(--t-muted, #64748b)', flexShrink: 0}} />
                                               <span style={{overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
                                                 {child.title}
                                               </span>
@@ -805,7 +805,7 @@ export function CoreDocumentCasePanel({
               </div>
 
               {/* Footer: Create New Folder */}
-              <div style={{padding: '6px 8px', borderTop: '1px solid #e2e8f0', background: '#F2F4F7'}}>
+              <div style={{padding: '6px 8px', borderTop: '1px solid #e2e8f0', background: 'var(--t-canvas, #F2F4F7)'}}>
                 <button
                   type="button"
                   onClick={() => {
@@ -821,8 +821,8 @@ export function CoreDocumentCasePanel({
                     padding: '6px 10px',
                     borderRadius: 6,
                     border: '1px dashed #05386B',
-                    background: '#FFFFFF',
-                    color: '#05386B',
+                    background: 'var(--t-surface, #FFFFFF)',
+                    color: 'var(--t-accent-strong, #05386B)',
                     fontSize: '0.8rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -889,13 +889,13 @@ export function CoreDocumentCasePanel({
             gap: 8,
             flexWrap: 'wrap',
             alignItems: 'center',
-            background: '#fff',
+            background: 'var(--t-surface, #fff)',
             border: '1px solid #bfdbfe',
             borderRadius: 8,
             padding: 8,
           }}
         >
-          <FolderPlus size={15} style={{color: '#05386B'}} />
+          <FolderPlus size={15} style={{color: 'var(--t-accent-strong, #05386B)'}} />
           <input
             aria-label="ชื่อแฟ้มงานใหม่"
             placeholder="ชื่อแฟ้มงาน / แฟ้มย่อยใหม่..."
@@ -918,7 +918,7 @@ export function CoreDocumentCasePanel({
               padding: '6px 9px',
               borderRadius: 6,
               border: '1px solid #cbd5e1',
-              background: '#fff',
+              background: 'var(--t-surface, #fff)',
               fontSize: '0.82rem',
             }}
           >
@@ -966,7 +966,7 @@ export function CoreDocumentCasePanel({
       )}
 
       {error && (
-        <div style={{color: '#b91c1c', fontSize: '0.8rem'}} role="alert">
+        <div style={{color: 'var(--t-danger-text, #b91c1c)', fontSize: '0.8rem'}} role="alert">
           {error}
         </div>
       )}
@@ -1029,7 +1029,7 @@ export function CoreDocumentCasePanel({
                   left: 0,
                   width: 'min(92vw, 370px)',
                   zIndex: 85,
-                  background: '#ffffff',
+                  background: 'var(--t-surface, #ffffff)',
                   border: '1px solid #cbd5e1',
                   borderRadius: 10,
                   boxShadow: '0 14px 36px rgba(15, 23, 42, 0.16)',
@@ -1039,14 +1039,14 @@ export function CoreDocumentCasePanel({
                 <div
                   style={{
                     padding: '8px 10px',
-                    background: '#f2f4f7',
+                    background: 'var(--t-canvas, #f2f4f7)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                   }}
                 >
-                  <strong style={{fontSize: '0.8rem', color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: 5}}>
+                  <strong style={{fontSize: '0.8rem', color: 'var(--t-ink, #0f172a)', display: 'inline-flex', alignItems: 'center', gap: 5}}>
                     <Sparkles size={13} strokeWidth={1.75} color="#2563eb" />
                     คลิกเพื่อแทรกที่ตำแหน่งเคอร์เซอร์
                   </strong>
@@ -1054,7 +1054,7 @@ export function CoreDocumentCasePanel({
                     type="button"
                     aria-label="ปิดหน้าต่างตัวแปร"
                     onClick={() => setVarPopoverOpen(false)}
-                    style={{border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', padding: 2}}
+                    style={{border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--t-muted, #64748b)', padding: 2}}
                   >
                     <X size={14} strokeWidth={1.75} />
                   </button>
@@ -1062,7 +1062,7 @@ export function CoreDocumentCasePanel({
 
                 <div style={{maxHeight: 210, overflowY: 'auto', padding: 6, display: 'flex', flexDirection: 'column', gap: 4}}>
                   {activeFolder.variables.length === 0 ? (
-                    <div style={{padding: '10px 8px', fontSize: '0.78rem', color: '#64748b', textAlign: 'center'}}>
+                    <div style={{padding: '10px 8px', fontSize: '0.78rem', color: 'var(--t-muted, #64748b)', textAlign: 'center'}}>
                       ยังไม่มีตัวแปรในแฟ้มนี้ เพิ่มได้ทันทีด้านล่าง
                     </div>
                   ) : (
@@ -1084,13 +1084,13 @@ export function CoreDocumentCasePanel({
                           padding: '6px 8px',
                           borderRadius: 7,
                           border: '1px solid #e2e8f0',
-                          background: '#f8fafc',
+                          background: 'var(--t-surface-subtle, #f8fafc)',
                           cursor: 'pointer',
                           textAlign: 'left',
                         }}
                       >
                         <div style={{minWidth: 0, flex: 1}}>
-                          <div style={{fontSize: '0.8rem', fontWeight: 600, color: '#0f172a'}}>
+                          <div style={{fontSize: '0.8rem', fontWeight: 600, color: 'var(--t-ink, #0f172a)'}}>
                             {v.label}
                           </div>
                           <div
@@ -1108,8 +1108,8 @@ export function CoreDocumentCasePanel({
                         <code
                           style={{
                             fontSize: '0.7rem',
-                            color: '#1d4ed8',
-                            background: '#eff6ff',
+                            color: 'var(--t-accent-strong, #1d4ed8)',
+                            background: 'var(--t-accent-soft-bg, #eff6ff)',
                             padding: '2px 6px',
                             borderRadius: 5,
                             flexShrink: 0,
@@ -1127,13 +1127,13 @@ export function CoreDocumentCasePanel({
                   style={{
                     padding: 8,
                     borderTop: '1px solid #e2e8f0',
-                    background: '#f2f4f7',
+                    background: 'var(--t-canvas, #f2f4f7)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 6,
                   }}
                 >
-                  <div style={{fontSize: '0.76rem', fontWeight: 600, color: '#334155'}}>
+                  <div style={{fontSize: '0.76rem', fontWeight: 600, color: 'var(--t-ink, #334155)'}}>
                     สร้างตัวแปรใหม่แล้วแทรกทันที
                   </div>
                   <div style={{display: 'flex', gap: 5}}>
@@ -1148,7 +1148,7 @@ export function CoreDocumentCasePanel({
                         padding: '5px 8px',
                         borderRadius: 6,
                         border: '1px solid #cbd5e1',
-                        background: '#ffffff',
+                        background: 'var(--t-surface, #ffffff)',
                         fontSize: '0.78rem',
                       }}
                     />
@@ -1160,7 +1160,7 @@ export function CoreDocumentCasePanel({
                         padding: '5px 6px',
                         borderRadius: 6,
                         border: '1px solid #cbd5e1',
-                        background: '#ffffff',
+                        background: 'var(--t-surface, #ffffff)',
                         fontSize: '0.76rem',
                       }}
                     >
@@ -1188,7 +1188,7 @@ export function CoreDocumentCasePanel({
                         padding: '5px 8px',
                         borderRadius: 6,
                         border: '1px solid #cbd5e1',
-                        background: '#ffffff',
+                        background: 'var(--t-surface, #ffffff)',
                         fontSize: '0.78rem',
                       }}
                     />
@@ -1203,7 +1203,7 @@ export function CoreDocumentCasePanel({
                         padding: '5px 10px',
                         borderRadius: 6,
                         border: 'none',
-                        background: '#05386B',
+                        background: 'var(--t-primary-bg, #05386B)',
                         color: '#ffffff',
                         fontSize: '0.76rem',
                         fontWeight: 600,
@@ -1265,7 +1265,7 @@ export function CoreDocumentCasePanel({
                         left: 0,
                         width: 'min(94vw, 440px)',
                         zIndex: 85,
-                        background: '#ffffff',
+                        background: 'var(--t-surface, #ffffff)',
                         border: '1px solid #cbd5e1',
                         borderRadius: 10,
                         boxShadow: '0 14px 36px rgba(15, 23, 42, 0.16)',
@@ -1275,14 +1275,14 @@ export function CoreDocumentCasePanel({
                       <div
                         style={{
                           padding: '8px 10px',
-                          background: '#f2f4f7',
+                          background: 'var(--t-canvas, #f2f4f7)',
                           borderBottom: '1px solid #e2e8f0',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
                         }}
                       >
-                        <strong style={{fontSize: '0.8rem', color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: 5}}>
+                        <strong style={{fontSize: '0.8rem', color: 'var(--t-ink, #0f172a)', display: 'inline-flex', alignItems: 'center', gap: 5}}>
                           <Link2 size={13} strokeWidth={1.75} color="#7c3aed" />
                           อ้างถึงเลขหนังสืออัตโนมัติ (อัปเดตตามฉบับจริง)
                         </strong>
@@ -1290,7 +1290,7 @@ export function CoreDocumentCasePanel({
                           type="button"
                           aria-label="ปิดหน้าต่างอ้างอิง"
                           onClick={() => setRefPopoverOpen(false)}
-                          style={{border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', padding: 2}}
+                          style={{border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--t-muted, #64748b)', padding: 2}}
                         >
                           <X size={14} strokeWidth={1.75} />
                         </button>
@@ -1298,7 +1298,7 @@ export function CoreDocumentCasePanel({
 
                       <div style={{maxHeight: 280, overflowY: 'auto', padding: 6, display: 'flex', flexDirection: 'column', gap: 5}}>
                         {totalRefTargets === 0 ? (
-                          <div style={{padding: '12px 8px', fontSize: '0.78rem', color: '#64748b', textAlign: 'center'}}>
+                          <div style={{padding: '12px 8px', fontSize: '0.78rem', color: 'var(--t-muted, #64748b)', textAlign: 'center'}}>
                             ยังไม่มีเอกสารฉบับอื่นในแฟ้มนี้
                           </div>
                         ) : (
@@ -1314,7 +1314,7 @@ export function CoreDocumentCasePanel({
                                   padding: '7px 8px',
                                   borderRadius: 7,
                                   border: '1px solid #e2e8f0',
-                                  background: '#f8fafc',
+                                  background: 'var(--t-surface-subtle, #f8fafc)',
                                 }}
                               >
                                 <div style={{minWidth: 0, flex: 1}}>
@@ -1322,7 +1322,7 @@ export function CoreDocumentCasePanel({
                                     style={{
                                       fontSize: '0.8rem',
                                       fontWeight: 600,
-                                      color: '#0f172a',
+                                      color: 'var(--t-ink, #0f172a)',
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',
                                       whiteSpace: 'nowrap',
@@ -1330,7 +1330,7 @@ export function CoreDocumentCasePanel({
                                   >
                                     {doc.subject || template(doc.type).name}
                                   </div>
-                                  <div style={{fontSize: '0.72rem', color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                                  <div style={{fontSize: '0.72rem', color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
                                     {template(doc.type).name} · เลขที่ {doc.number || 'รอออกเลข'}
                                     {doc.date ? ` · ${doc.date}` : ''}
                                   </div>
@@ -1367,8 +1367,8 @@ export function CoreDocumentCasePanel({
                                       padding: '4px 8px',
                                       borderRadius: 6,
                                       border: '1px solid #cbd5e1',
-                                      background: '#ffffff',
-                                      color: '#334155',
+                                      background: 'var(--t-surface, #ffffff)',
+                                      color: 'var(--t-ink, #334155)',
                                       fontSize: '0.74rem',
                                       fontWeight: 600,
                                       cursor: 'pointer',
@@ -1391,7 +1391,7 @@ export function CoreDocumentCasePanel({
                                   padding: '7px 8px',
                                   borderRadius: 7,
                                   border: '1px solid #e2e8f0',
-                                  background: '#f8fafc',
+                                  background: 'var(--t-surface-subtle, #f8fafc)',
                                 }}
                               >
                                 <div style={{minWidth: 0, flex: 1}}>
@@ -1399,7 +1399,7 @@ export function CoreDocumentCasePanel({
                                     style={{
                                       fontSize: '0.8rem',
                                       fontWeight: 600,
-                                      color: '#0f172a',
+                                      color: 'var(--t-ink, #0f172a)',
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',
                                       whiteSpace: 'nowrap',
@@ -1407,7 +1407,7 @@ export function CoreDocumentCasePanel({
                                   >
                                     {slot.title}
                                   </div>
-                                  <div style={{fontSize: '0.72rem', color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+                                  <div style={{fontSize: '0.72rem', color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
                                     เอกสารภายนอก · เลขที่ {slot.externalDocNo || 'รอระบุ'}
                                   </div>
                                 </div>
@@ -1443,8 +1443,8 @@ export function CoreDocumentCasePanel({
                                       padding: '4px 8px',
                                       borderRadius: 6,
                                       border: '1px solid #cbd5e1',
-                                      background: '#ffffff',
-                                      color: '#334155',
+                                      background: 'var(--t-surface, #ffffff)',
+                                      color: 'var(--t-ink, #334155)',
                                       fontSize: '0.74rem',
                                       fontWeight: 600,
                                       cursor: 'pointer',
@@ -1483,7 +1483,7 @@ export function CoreDocumentCasePanel({
                   padding: '4px 8px',
                   borderRadius: 6,
                   border: '1px solid #cbd5e1',
-                  background: '#fff',
+                  background: 'var(--t-surface, #fff)',
                   fontSize: '0.8rem',
                 }}
               >
@@ -1508,7 +1508,7 @@ export function CoreDocumentCasePanel({
                 padding: '3px 8px',
                 borderRadius: 999,
                 background: '#dcfce7',
-                color: '#166534',
+                color: 'var(--t-ok-text, #166534)',
                 fontSize: '0.75rem',
                 fontWeight: 600,
               }}

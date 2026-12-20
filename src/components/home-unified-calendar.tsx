@@ -307,12 +307,12 @@ export function HomeUnifiedCalendar({
                 height: 28,
                 borderRadius: 7,
                 border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                color: '#334155',
+                color: 'var(--t-ink, #334155)',
               }}
             >
               <ChevronLeft size={15} strokeWidth={1.75} />
@@ -325,10 +325,10 @@ export function HomeUnifiedCalendar({
                 padding: '0 10px',
                 borderRadius: 7,
                 border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 fontSize: '0.76rem',
                 fontWeight: 600,
-                color: '#05386B',
+                color: 'var(--t-accent-strong, #05386B)',
                 cursor: 'pointer',
               }}
             >
@@ -343,12 +343,12 @@ export function HomeUnifiedCalendar({
                 height: 28,
                 borderRadius: 7,
                 border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                color: '#334155',
+                color: 'var(--t-ink, #334155)',
               }}
             >
               <ChevronRight size={15} strokeWidth={1.75} />
@@ -368,39 +368,39 @@ export function HomeUnifiedCalendar({
             flexWrap: 'wrap',
             padding: '8px 12px',
             borderRadius: 10,
-            background: '#FFFFFF',
+            background: 'var(--t-surface, #FFFFFF)',
             border: '1px solid #CBD5E1',
             fontSize: '0.8rem',
             fontVariantNumeric: 'tabular-nums',
           }}
         >
           <div style={{display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
-            <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#0F172A'}}>
-              <BellRing size={14} strokeWidth={1.75} style={{color: '#1D4ED8'}} />
+            <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
+              <BellRing size={14} strokeWidth={1.75} style={{color: 'var(--t-accent-strong, #1D4ED8)'}} />
               สรุปเส้นตายประจำวัน
             </span>
             {digestStats.overdue > 0 && (
-              <span style={{display: 'inline-flex', alignItems: 'center', gap: 5, color: '#991B1B', fontWeight: 600}}>
+              <span style={{display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--t-danger-text, #991B1B)', fontWeight: 600}}>
                 <span style={{width: 6, height: 6, borderRadius: '50%', background: '#DC2626'}} />
                 เกินกำหนด {digestStats.overdue}
               </span>
             )}
             {digestStats.dueToday > 0 && (
-              <span style={{display: 'inline-flex', alignItems: 'center', gap: 5, color: '#92400E', fontWeight: 600}}>
+              <span style={{display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--t-warn-text, #92400E)', fontWeight: 600}}>
                 <span style={{width: 6, height: 6, borderRadius: '50%', background: '#D97706'}} />
                 ครบวันนี้ {digestStats.dueToday}
               </span>
             )}
             {digestStats.soon > 0 && (
               <span style={{display: 'inline-flex', alignItems: 'center', gap: 5, color: '#1E40AF', fontWeight: 600}}>
-                <span style={{width: 6, height: 6, borderRadius: '50%', background: '#2563EB'}} />
+                <span style={{width: 6, height: 6, borderRadius: '50%', background: 'var(--t-primary-bg, #2563EB)'}} />
                 ภายใน 3 วัน {digestStats.soon}
               </span>
             )}
           </div>
 
           <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-            {lineNotice && <span style={{fontSize: '0.76rem', color: '#475569'}}>{lineNotice}</span>}
+            {lineNotice && <span style={{fontSize: '0.76rem', color: 'var(--t-muted, #475569)'}}>{lineNotice}</span>}
             <button
               type="button"
               disabled={sendingLine}
@@ -412,8 +412,8 @@ export function HomeUnifiedCalendar({
                 padding: '4px 10px',
                 borderRadius: 7,
                 border: '1px solid #CBD5E1',
-                background: '#F8FAFC',
-                color: '#0F172A',
+                background: 'var(--t-surface-subtle, #F8FAFC)',
+                color: 'var(--t-ink, #0F172A)',
                 fontSize: '0.76rem',
                 fontWeight: 600,
                 cursor: sendingLine ? 'wait' : 'pointer',
@@ -570,7 +570,7 @@ export function HomeUnifiedCalendar({
               paddingTop: 8,
               borderTop: '1px solid #EEF2F6',
               fontSize: '0.72rem',
-              color: '#64748B',
+              color: 'var(--t-muted, #64748B)',
             }}
           >
             {[
@@ -626,8 +626,8 @@ export function HomeUnifiedCalendar({
               <div
                 style={{
                   fontSize: '0.78rem',
-                  color: '#475569',
-                  background: '#F2F4F7',
+                  color: 'var(--t-muted, #475569)',
+                  background: 'var(--t-canvas, #F2F4F7)',
                   border: '1px solid #CBD5E1',
                   borderRadius: 7,
                   padding: '6px 9px',
@@ -638,11 +638,11 @@ export function HomeUnifiedCalendar({
             )}
 
             {loading ? (
-              <div style={{fontSize: '0.8rem', color: '#64748B', padding: '6px 0'}}>
+              <div style={{fontSize: '0.8rem', color: 'var(--t-muted, #64748B)', padding: '6px 0'}}>
                 กำลังโหลดกำหนดการ…
               </div>
             ) : selectedEvents.length === 0 ? (
-              <div style={{fontSize: '0.8rem', color: '#64748B', padding: '4px 0'}}>
+              <div style={{fontSize: '0.8rem', color: 'var(--t-muted, #64748B)', padding: '4px 0'}}>
                 ไม่มีกำหนดการงานในวันที่เลือก
               </div>
             ) : (
@@ -726,7 +726,7 @@ export function HomeUnifiedCalendar({
             </div>
 
             {upcomingEvents.length === 0 ? (
-              <div style={{fontSize: '0.78rem', color: '#64748B'}}>
+              <div style={{fontSize: '0.78rem', color: 'var(--t-muted, #64748B)'}}>
                 ยังไม่มีกำหนดการค้างใน 30 วันข้างหน้า
               </div>
             ) : (

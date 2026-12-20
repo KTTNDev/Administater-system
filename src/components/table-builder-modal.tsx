@@ -160,7 +160,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
         style={{
           width: 'min(940px, 96vw)',
           maxHeight: '90vh',
-          background: '#F2F4F7',
+          background: 'var(--t-canvas, #F2F4F7)',
           border: '1px solid #CBD5E1',
           borderRadius: 12,
           boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
@@ -176,14 +176,14 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '10px 16px',
-            background: '#0D1014',
+            background: 'var(--t-primary-bg, #0D1014)',
             color: '#F8FAFC',
           }}
         >
           <div style={{display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14.5}}>
             <Table2 size={17} color="#00E664" />
             <span>{initialTable ? 'แก้ไขตาราง' : 'สร้างตารางแบบกำหนดเอง'}</span>
-            <span style={{fontSize: 11.5, color: '#94A3B8', fontWeight: 500}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-muted, #94A3B8)', fontWeight: 500}}>
               ({table.rows.length} แถว × {colCount} คอลัมน์ · กว้าง {table.widthPct}%)
             </span>
           </div>
@@ -215,13 +215,13 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             alignItems: 'center',
             gap: 10,
             padding: '8px 14px',
-            background: '#FFFFFF',
+            background: 'var(--t-surface, #FFFFFF)',
             borderBottom: '1px solid #E2E8F0',
             fontSize: 12,
           }}
         >
           <div style={{display: 'inline-flex', alignItems: 'center', gap: 4}}>
-            <span style={{fontWeight: 600, color: '#475569'}}>ความกว้างตาราง:</span>
+            <span style={{fontWeight: 600, color: 'var(--t-muted, #475569)'}}>ความกว้างตาราง:</span>
             {[60, 75, 85, 100].map(pct => (
               <button
                 key={pct}
@@ -232,7 +232,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
                   padding: '0 8px',
                   borderRadius: 6,
                   border: '1px solid #CBD5E1',
-                  background: table.widthPct === pct ? '#0D1014' : '#F8FAFC',
+                  background: table.widthPct === pct ? 'var(--t-primary-bg, #0D1014)' : 'var(--t-secondary-bg, #F8FAFC)',
                   color: table.widthPct === pct ? '#00E664' : '#334155',
                   fontWeight: 600,
                   fontSize: 11.5,
@@ -265,7 +265,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             />
           </div>
 
-          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 600, color: '#475569'}}>
+          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 600, color: 'var(--t-muted, #475569)'}}>
             จัดวาง:
             <select
               value={table.align}
@@ -280,7 +280,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             </select>
           </label>
 
-          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 600, color: '#475569'}}>
+          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 600, color: 'var(--t-muted, #475569)'}}>
             ตัวอักษร:
             <select
               value={table.fontPt}
@@ -295,7 +295,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             </select>
           </label>
 
-          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', color: '#1E293B'}}>
+          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', color: 'var(--t-ink, #1E293B)'}}>
             <input
               type="checkbox"
               checked={table.compact}
@@ -304,7 +304,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             <span>ย่อช่องกระชับ</span>
           </label>
 
-          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', color: '#1E293B'}}>
+          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', color: 'var(--t-ink, #1E293B)'}}>
             <input
               type="checkbox"
               checked={table.bordered}
@@ -313,7 +313,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             <span>มีเส้นขอบ</span>
           </label>
 
-          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', color: '#1E293B'}}>
+          <label style={{display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', color: 'var(--t-ink, #1E293B)'}}>
             <input
               type="checkbox"
               checked={table.headerRow}
@@ -331,7 +331,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             alignItems: 'center',
             gap: 6,
             padding: '7px 14px',
-            background: '#F8FAFC',
+            background: 'var(--t-surface-subtle, #F8FAFC)',
             borderBottom: '1px solid #E2E8F0',
             fontSize: 12,
           }}
@@ -456,11 +456,11 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
         </div>
 
         {/* Interactive Table Grid */}
-        <div style={{flex: 1, overflow: 'auto', padding: 14, background: '#E6EBF0'}}>
-          <div style={{fontSize: 11.5, color: '#475569', marginBottom: 8}}>
+        <div style={{flex: 1, overflow: 'auto', padding: 14, background: 'var(--t-canvas, #E6EBF0)'}}>
+          <div style={{fontSize: 11.5, color: 'var(--t-muted, #475569)', marginBottom: 8}}>
             เคล็ดลับ: กด <strong>Shift + คลิก</strong> หรือ <strong>คลิกลากคลุม</strong> หลายช่องเพื่อกด <strong>ผสานเซลล์ (Merge)</strong> · ปรับ % ความกว้างแต่ละคอลัมน์ได้ด้านบนตาราง
             {colSum !== 100 && (
-              <span style={{marginLeft: 8, color: '#B45309', fontWeight: 600}}>
+              <span style={{marginLeft: 8, color: 'var(--t-warn-text, #B45309)', fontWeight: 600}}>
                 (ผลรวมคอลัมน์ตอนนี้ {colSum}% — ระบบจะปรับสัดส่วนให้อัตโนมัติตอนบันทึก)
               </span>
             )}
@@ -475,7 +475,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
                   : table.align === 'right'
                     ? '0 0 0 auto'
                     : '0 auto 0 0',
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
               padding: 10,
               borderRadius: 8,
               border: '1px solid #CBD5E1',
@@ -501,7 +501,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
                     justifyContent: 'center',
                     gap: 2,
                     fontSize: 11,
-                    color: '#64748B',
+                    color: 'var(--t-muted, #64748B)',
                   }}
                 >
                   <input
@@ -597,7 +597,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
                               fontSize: 'inherit',
                               fontWeight: cell.bold || isHeader ? 700 : 400,
                               textAlign: cell.align || 'left',
-                              color: '#0F172A',
+                              color: 'var(--t-ink, #0F172A)',
                               padding: 0,
                               lineHeight: 1.35,
                             }}
@@ -620,7 +620,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
             justifyContent: 'flex-end',
             gap: 8,
             padding: '10px 14px',
-            background: '#FFFFFF',
+            background: 'var(--t-surface, #FFFFFF)',
             borderTop: '1px solid #E2E8F0',
           }}
         >
@@ -632,8 +632,8 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
               padding: '0 14px',
               borderRadius: 7,
               border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              color: '#334155',
+              background: 'var(--t-surface, #FFFFFF)',
+              color: 'var(--t-ink, #334155)',
               fontWeight: 600,
               fontSize: 13,
               cursor: 'pointer',
@@ -654,7 +654,7 @@ export function TableBuilderModal({open, initialTable, onSave, onClose}: Props) 
               padding: '0 16px',
               borderRadius: 7,
               border: '1px solid #00E664',
-              background: '#00E664',
+              background: 'var(--t-primary-hover, #00E664)',
               color: '#06140A',
               fontWeight: 700,
               fontSize: 13,
@@ -678,8 +678,8 @@ const toolBtnStyle: React.CSSProperties = {
   padding: '0 9px',
   borderRadius: 6,
   border: '1px solid #CBD5E1',
-  background: '#FFFFFF',
-  color: '#1E293B',
+  background: 'var(--t-surface, #FFFFFF)',
+  color: 'var(--t-ink, #1E293B)',
   fontSize: 12,
   fontWeight: 600,
   cursor: 'pointer',

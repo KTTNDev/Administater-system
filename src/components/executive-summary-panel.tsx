@@ -120,7 +120,7 @@ export function ExecutiveSummaryPanel() {
 
   if (loading) {
     return (
-      <section style={{marginBottom: 16, padding: 16, borderRadius: 12, background: '#F2F4F7', border: '1px solid #CBD5E1', display: 'flex', alignItems: 'center', gap: 8, color: '#64748B', fontSize: 13}}>
+      <section style={{marginBottom: 16, padding: 16, borderRadius: 12, background: 'var(--t-canvas, #F2F4F7)', border: '1px solid #CBD5E1', display: 'flex', alignItems: 'center', gap: 8, color: 'var(--t-muted, #64748B)', fontSize: 13}}>
         <Loader2 size={15} className="spin" />
         กำลังรวบรวมสรุปภาพรวมผู้บริหาร…
       </section>
@@ -136,7 +136,7 @@ export function ExecutiveSummaryPanel() {
         marginBottom: 18,
         padding: 16,
         borderRadius: 14,
-        background: '#F2F4F7',
+        background: 'var(--t-canvas, #F2F4F7)',
         border: '1px solid #CBD5E1',
         display: 'flex',
         flexDirection: 'column',
@@ -146,10 +146,10 @@ export function ExecutiveSummaryPanel() {
     >
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap'}}>
         <div>
-          <h2 style={{margin: 0, fontSize: 16, fontWeight: 700, color: '#0F172A'}}>
+          <h2 style={{margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
             สรุปภาพรวมสำหรับผู้บริหาร — {data.monthLabel}
           </h2>
-          <span style={{fontSize: 12.5, color: '#64748B'}}>
+          <span style={{fontSize: 12.5, color: 'var(--t-muted, #64748B)'}}>
             ภาพรวมเอกสารราชการ จัดซื้อจัดจ้าง แฟ้มงาน และกำหนดการสำคัญแบบเรียลไทม์
           </span>
         </div>
@@ -165,39 +165,39 @@ export function ExecutiveSummaryPanel() {
       </div>
 
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10}}>
-        <div style={{padding: '12px 14px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#64748B'}}>
-            <FileText size={14} strokeWidth={1.75} style={{color: '#2563EB'}} />
+        <div style={{padding: '12px 14px', borderRadius: 10, background: 'var(--t-surface, #FFFFFF)', border: '1px solid #E2E8F0'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--t-muted, #64748B)'}}>
+            <FileText size={14} strokeWidth={1.75} style={{color: 'var(--t-accent-strong, #2563EB)'}} />
             หนังสือราชการทั้งหมด
           </div>
-          <div style={{fontSize: 22, fontWeight: 700, color: '#0F172A', marginTop: 4}}>{data.documents.total} ฉบับ</div>
-          <div style={{fontSize: 12, color: '#475569'}}>เดือนนี้ {data.documents.thisMonth} ฉบับ · ตรวจแล้ว {data.documents.reviewed}</div>
+          <div style={{fontSize: 22, fontWeight: 700, color: 'var(--t-ink, #0F172A)', marginTop: 4}}>{data.documents.total} ฉบับ</div>
+          <div style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>เดือนนี้ {data.documents.thisMonth} ฉบับ · ตรวจแล้ว {data.documents.reviewed}</div>
         </div>
 
-        <div style={{padding: '12px 14px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#64748B'}}>
-            <BriefcaseBusiness size={14} strokeWidth={1.75} style={{color: '#059669'}} />
+        <div style={{padding: '12px 14px', borderRadius: 10, background: 'var(--t-surface, #FFFFFF)', border: '1px solid #E2E8F0'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--t-muted, #64748B)'}}>
+            <BriefcaseBusiness size={14} strokeWidth={1.75} style={{color: 'var(--t-ok-text, #059669)'}} />
             งานจัดซื้อจัดจ้าง
           </div>
-          <div style={{fontSize: 22, fontWeight: 700, color: '#0F172A', marginTop: 4}}>{data.procurement.totalCases} งาน</div>
-          <div style={{fontSize: 12, color: '#475569'}}>วงเงินรวม {fmtMoney(data.procurement.totalAmount)} บาท</div>
+          <div style={{fontSize: 22, fontWeight: 700, color: 'var(--t-ink, #0F172A)', marginTop: 4}}>{data.procurement.totalCases} งาน</div>
+          <div style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>วงเงินรวม {fmtMoney(data.procurement.totalAmount)} บาท</div>
         </div>
 
-        <div style={{padding: '12px 14px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#64748B'}}>
+        <div style={{padding: '12px 14px', borderRadius: 10, background: 'var(--t-surface, #FFFFFF)', border: '1px solid #E2E8F0'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--t-muted, #64748B)'}}>
             <FolderOpen size={14} strokeWidth={1.75} style={{color: '#7C3AED'}} />
             แฟ้มงานสารบรรณ
           </div>
-          <div style={{fontSize: 22, fontWeight: 700, color: '#0F172A', marginTop: 4}}>{data.caseFolders.totalFolders} แฟ้ม</div>
-          <div style={{fontSize: 12, color: '#475569'}}>แฟ้มย่อย {data.caseFolders.subFolders} · เอกสาร {data.caseFolders.totalItems} รายการ</div>
+          <div style={{fontSize: 22, fontWeight: 700, color: 'var(--t-ink, #0F172A)', marginTop: 4}}>{data.caseFolders.totalFolders} แฟ้ม</div>
+          <div style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>แฟ้มย่อย {data.caseFolders.subFolders} · เอกสาร {data.caseFolders.totalItems} รายการ</div>
         </div>
 
-        <div style={{padding: '12px 14px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#64748B'}}>
+        <div style={{padding: '12px 14px', borderRadius: 10, background: 'var(--t-surface, #FFFFFF)', border: '1px solid #E2E8F0'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--t-muted, #64748B)'}}>
             <Package size={14} strokeWidth={1.75} style={{color: '#D97706'}} />
             คลังพัสดุ & คลังกฎหมาย
           </div>
-          <div style={{fontSize: 22, fontWeight: 700, color: '#0F172A', marginTop: 4}}>
+          <div style={{fontSize: 22, fontWeight: 700, color: 'var(--t-ink, #0F172A)', marginTop: 4}}>
             {data.inventory.totalItems} / {data.laws.total}
           </div>
           <div style={{fontSize: 12, color: data.inventory.lowStockCount > 0 ? '#B91C1C' : '#475569'}}>
@@ -214,7 +214,7 @@ export function ExecutiveSummaryPanel() {
             style={{
               padding: '6px 11px',
               borderRadius: 8,
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
               border: '1px solid #E2E8F0',
               fontSize: 12,
               display: 'inline-flex',
@@ -222,18 +222,18 @@ export function ExecutiveSummaryPanel() {
               gap: 6,
             }}
           >
-            <span style={{color: '#475569'}}>{st.label}:</span>
-            <strong style={{color: '#0F172A'}}>{st.count}</strong>
-            <span style={{color: '#64748B'}}>({fmtMoney(st.amount)} บ.)</span>
+            <span style={{color: 'var(--t-muted, #475569)'}}>{st.label}:</span>
+            <strong style={{color: 'var(--t-ink, #0F172A)'}}>{st.count}</strong>
+            <span style={{color: 'var(--t-muted, #64748B)'}}>({fmtMoney(st.amount)} บ.)</span>
           </div>
         ))}
       </div>
 
       {/* Upcoming deadlines */}
       {data.upcomingDeadlines.length > 0 && (
-        <div style={{background: '#FFFFFF', borderRadius: 10, border: '1px solid #E2E8F0', padding: '10px 12px'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#0F172A', marginBottom: 6}}>
-            <CalendarClock size={14} strokeWidth={1.75} style={{color: '#DC2626'}} />
+        <div style={{background: 'var(--t-surface, #FFFFFF)', borderRadius: 10, border: '1px solid #E2E8F0', padding: '10px 12px'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)', marginBottom: 6}}>
+            <CalendarClock size={14} strokeWidth={1.75} style={{color: 'var(--t-danger-text, #DC2626)'}} />
             กำหนดการสำคัญที่ต้องติดตาม (14 วัน)
           </div>
           <div style={{display: 'flex', flexDirection: 'column', gap: 5}}>
@@ -252,8 +252,8 @@ export function ExecutiveSummaryPanel() {
                 }}
               >
                 <div style={{minWidth: 0}}>
-                  <strong style={{color: '#0F172A'}}>{d.title}</strong>
-                  <span style={{color: '#64748B', marginLeft: 8}}>{d.detail}</span>
+                  <strong style={{color: 'var(--t-ink, #0F172A)'}}>{d.title}</strong>
+                  <span style={{color: 'var(--t-muted, #64748B)', marginLeft: 8}}>{d.detail}</span>
                 </div>
                 <span style={{fontWeight: 600, whiteSpace: 'nowrap', color: d.overdue ? '#B91C1C' : '#1D4ED8'}}>
                   {d.date} {d.overdue ? '· เกินกำหนด' : ''}

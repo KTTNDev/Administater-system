@@ -305,8 +305,8 @@ export function MaterialFifoTab({
                         padding: '1px 6px',
                         borderRadius: 999,
                         fontSize: 11,
-                        background: '#fee2e2',
-                        color: '#991b1b',
+                        background: 'var(--t-danger-bg, #fee2e2)',
+                        color: 'var(--t-danger-text, #991b1b)',
                       }}
                     >
                       {(String(kpis.lowCount))}
@@ -335,7 +335,7 @@ export function MaterialFifoTab({
                 fontSize: 12.5,
                 minHeight: 36,
                 width: '100%',
-                background: '#fafafa',
+                background: 'var(--t-surface-subtle, #fafafa)',
               }}
             />
             {!search && (
@@ -379,7 +379,7 @@ export function MaterialFifoTab({
                   gap: 6,
                   fontSize: 12,
                   fontWeight: 600,
-                  color: '#334155',
+                  color: 'var(--t-ink, #334155)',
                   marginLeft: 6,
                   cursor: 'pointer',
                 }}
@@ -570,7 +570,7 @@ export function MaterialFifoTab({
                     padding: '10px 12px',
                     borderRadius: 10,
                     border: '1px solid #e2eae7',
-                    background: '#ffffff',
+                    background: 'var(--t-surface, #ffffff)',
                     cursor: materialById.has(ev.materialId) ? 'pointer' : 'default',
                   }}
                 >
@@ -594,10 +594,10 @@ export function MaterialFifoTab({
                       >
                         {ev.kind === 'IN' ? 'รับเข้า' : 'เบิกออก'}
                       </span>
-                      <strong style={{fontSize: 13.5, color: '#0f172a'}}>{ev.materialName}</strong>
-                      <span style={{fontSize: 11.5, color: '#475569'}}>· {ev.docNo}</span>
+                      <strong style={{fontSize: 13.5, color: 'var(--t-ink, #0f172a)'}}>{ev.materialName}</strong>
+                      <span style={{fontSize: 11.5, color: 'var(--t-muted, #475569)'}}>· {ev.docNo}</span>
                     </div>
-                    <div style={{fontSize: 12, color: '#64748b', marginTop: 2}}>
+                    <div style={{fontSize: 12, color: 'var(--t-muted, #64748b)', marginTop: 2}}>
                       {ev.formattedTime} · {ev.actorOrSource}
                     </div>
                   </div>
@@ -617,7 +617,7 @@ export function MaterialFifoTab({
                       )}
                     </div>
                     {ev.balanceAfter !== undefined && (
-                      <div style={{fontSize: 11.5, color: '#475569'}}>
+                      <div style={{fontSize: 11.5, color: 'var(--t-muted, #475569)'}}>
                         คงเหลือ {(String(ev.balanceAfter))} {ev.materialUnit}
                         {ev.balanceAmountAfter !== undefined && (
                           <> · {(formatBaht(ev.balanceAmountAfter))} บ.</>
@@ -711,7 +711,7 @@ export function MaterialFifoTab({
                               size={36}
                             />
                             <div style={{minWidth: 0}}>
-                              <div style={{fontWeight: 600, color: '#18181b'}}>
+                              <div style={{fontWeight: 600, color: 'var(--t-ink, #18181b)'}}>
                                 {material.name}
                                 {material.isArchived && (
                                   <span
@@ -720,8 +720,8 @@ export function MaterialFifoTab({
                                       fontSize: 10.5,
                                       padding: '1px 6px',
                                       borderRadius: 999,
-                                      background: '#f4f4f5',
-                                      color: '#71717a',
+                                      background: 'var(--t-canvas, #f4f4f5)',
+                                      color: 'var(--t-muted, #71717a)',
                                     }}
                                   >
                                     ปิดใช้งาน
@@ -732,7 +732,7 @@ export function MaterialFifoTab({
                                 <div
                                   style={{
                                     fontSize: 11.5,
-                                    color: '#71717a',
+                                    color: 'var(--t-muted, #71717a)',
                                     whiteSpace: 'nowrap',
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',

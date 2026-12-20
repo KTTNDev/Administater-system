@@ -160,7 +160,7 @@ export function SqliteBackupCard() {
         marginBottom: 18,
         padding: 16,
         borderRadius: 12,
-        background: '#F2F4F7',
+        background: 'var(--t-canvas, #F2F4F7)',
         border: '1px solid #CBD5E1',
         display: 'flex',
         flexDirection: 'column',
@@ -170,7 +170,7 @@ export function SqliteBackupCard() {
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap'}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
           <DatabaseBackup size={18} strokeWidth={1.75} color="#05386B" />
-          <h3 style={{margin: 0, fontSize: '0.96rem', fontWeight: 700, color: '#0F172A'}}>
+          <h3 style={{margin: 0, fontSize: '0.96rem', fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
             1. ฐานข้อมูลหลัก (เก็บในเครื่อง) + สำรองลง Google Drive PC
           </h3>
         </div>
@@ -210,23 +210,23 @@ export function SqliteBackupCard() {
           gap: 8,
           padding: '8px 10px',
           borderRadius: 8,
-          background: '#FFFFFF',
+          background: 'var(--t-surface, #FFFFFF)',
           border: '1px solid #D5DCE4',
           fontSize: '0.8rem',
-          color: '#334155',
+          color: 'var(--t-ink, #334155)',
           flexWrap: 'wrap',
         }}
       >
         <HardDrive size={14} strokeWidth={1.75} color="#05386B" />
         <span>ฐานข้อมูลหลัก (ห้ามวางบน Google Drive):</span>
-        <code style={{fontSize: '0.78rem', color: '#05386B'}}>{data?.liveDbPath || '...'}</code>
+        <code style={{fontSize: '0.78rem', color: 'var(--t-accent-strong, #05386B)'}}>{data?.liveDbPath || '...'}</code>
         {data?.liveDbPath && /^(g:\\|.*my drive)/i.test(data.liveDbPath) ? (
-          <span style={{marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, color: '#B45309', fontWeight: 600}}>
+          <span style={{marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--t-warn-text, #B45309)', fontWeight: 600}}>
             <AlertTriangle size={13} strokeWidth={1.75} />
             ควรย้ายฐานข้อมูลหลักไปไว้ไดรฟ์ในเครื่อง (เช่น F:)
           </span>
         ) : (
-          <span style={{marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, color: '#15803D', fontWeight: 600}}>
+          <span style={{marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--t-ok-text, #15803D)', fontWeight: 600}}>
             <ShieldCheck size={13} strokeWidth={1.75} />
             อยู่บนเครื่อง (ปลอดภัย ไม่ติดล็อก)
           </span>
@@ -239,9 +239,9 @@ export function SqliteBackupCard() {
           style={{
             padding: '8px 10px',
             borderRadius: 8,
-            background: '#ECFDF5',
+            background: 'var(--t-accent-soft-bg, #ECFDF5)',
             border: '1px solid #A7F3D0',
-            color: '#065F46',
+            color: 'var(--t-ok-text, #065F46)',
             fontSize: '0.82rem',
             display: 'flex',
             alignItems: 'center',
@@ -259,9 +259,9 @@ export function SqliteBackupCard() {
           style={{
             padding: '8px 10px',
             borderRadius: 8,
-            background: '#FEF2F2',
+            background: 'var(--t-danger-bg, #FEF2F2)',
             border: '1px solid #FECACA',
-            color: '#991B1B',
+            color: 'var(--t-danger-text, #991B1B)',
             fontSize: '0.82rem',
             display: 'flex',
             alignItems: 'center',
@@ -275,7 +275,7 @@ export function SqliteBackupCard() {
 
       {/* Config Form */}
       <div style={{display: 'grid', gridTemplateColumns: '1fr auto', gap: 10, alignItems: 'end'}}>
-        <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.8rem', fontWeight: 600, color: '#334155', margin: 0}}>
+        <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.8rem', fontWeight: 600, color: 'var(--t-ink, #334155)', margin: 0}}>
           <span>โฟลเดอร์สำรองบน Google Drive PC</span>
           <input
             type="text"
@@ -287,13 +287,13 @@ export function SqliteBackupCard() {
               padding: '7px 10px',
               borderRadius: 7,
               border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
               fontSize: '0.84rem',
             }}
           />
         </label>
 
-        <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.8rem', fontWeight: 600, color: '#334155', margin: 0}}>
+        <label style={{display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.8rem', fontWeight: 600, color: 'var(--t-ink, #334155)', margin: 0}}>
           <span>เก็บย้อนหลัง (ชุด)</span>
           <select
             value={keepCount}
@@ -303,7 +303,7 @@ export function SqliteBackupCard() {
               padding: '7px 10px',
               borderRadius: 7,
               border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
               fontSize: '0.84rem',
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -316,7 +316,7 @@ export function SqliteBackupCard() {
       </div>
 
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap'}}>
-        <label style={{display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: '0.82rem', color: '#1E293B', margin: 0, cursor: 'pointer'}}>
+        <label style={{display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: '0.82rem', color: 'var(--t-ink, #1E293B)', margin: 0, cursor: 'pointer'}}>
           <input
             type="checkbox"
             checked={autoDaily}
@@ -339,8 +339,8 @@ export function SqliteBackupCard() {
               padding: '7px 12px',
               borderRadius: 8,
               border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              color: '#334155',
+              background: 'var(--t-surface, #FFFFFF)',
+              color: 'var(--t-ink, #334155)',
               fontSize: '0.82rem',
               fontWeight: 600,
               cursor: busy !== null || !targetFolder.trim() ? 'not-allowed' : 'pointer',
@@ -361,8 +361,8 @@ export function SqliteBackupCard() {
               padding: '7px 12px',
               borderRadius: 8,
               border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              color: '#334155',
+              background: 'var(--t-surface, #FFFFFF)',
+              color: 'var(--t-ink, #334155)',
               fontSize: '0.82rem',
               fontWeight: 600,
               cursor: 'pointer',
@@ -383,7 +383,7 @@ export function SqliteBackupCard() {
               padding: '7px 14px',
               borderRadius: 8,
               border: '1px solid #05386B',
-              background: '#05386B',
+              background: 'var(--t-primary-bg, #05386B)',
               color: '#FFFFFF',
               fontSize: '0.82rem',
               fontWeight: 600,
@@ -400,7 +400,7 @@ export function SqliteBackupCard() {
       {data && data.backups.length > 0 && (
         <div
           style={{
-            background: '#FFFFFF',
+            background: 'var(--t-surface, #FFFFFF)',
             border: '1px solid #D5DCE4',
             borderRadius: 9,
             padding: '10px 12px',
@@ -409,7 +409,7 @@ export function SqliteBackupCard() {
             gap: 6,
           }}
         >
-          <div style={{fontSize: '0.78rem', fontWeight: 700, color: '#475569'}}>
+          <div style={{fontSize: '0.78rem', fontWeight: 700, color: 'var(--t-muted, #475569)'}}>
             ไฟล์สำรองล่าสุดใน Google Drive PC ({data.backups.length} ไฟล์)
           </div>
           <div style={{display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 160, overflowY: 'auto'}}>
@@ -424,13 +424,13 @@ export function SqliteBackupCard() {
                   fontSize: '0.78rem',
                   padding: '4px 6px',
                   borderRadius: 6,
-                  background: '#F8FAFC',
+                  background: 'var(--t-surface-subtle, #F8FAFC)',
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
-                <span style={{fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{b.name}</span>
+                <span style={{fontWeight: 600, color: 'var(--t-ink, #0F172A)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{b.name}</span>
                 <div style={{display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0}}>
-                  <span style={{color: '#64748B'}}>
+                  <span style={{color: 'var(--t-muted, #64748B)'}}>
                     {formatMb(b.bytes)} · {formatThaiTimestamp(b.modifiedAt)}
                   </span>
                   <button
@@ -444,8 +444,8 @@ export function SqliteBackupCard() {
                       padding: '3px 9px',
                       borderRadius: 6,
                       border: '1px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      color: '#0F172A',
+                      background: 'var(--t-surface, #FFFFFF)',
+                      color: 'var(--t-ink, #0F172A)',
                       fontSize: '0.74rem',
                       fontWeight: 600,
                       cursor: busy !== null ? 'not-allowed' : 'pointer',

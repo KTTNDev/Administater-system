@@ -130,7 +130,7 @@ export function FloatingSyncWidget() {
                 style={{
                   border: 'none',
                   background: 'transparent',
-                  color: '#64748B',
+                  color: 'var(--t-muted, #64748B)',
                   cursor: 'pointer',
                   padding: 4,
                   borderRadius: 6,
@@ -146,7 +146,7 @@ export function FloatingSyncWidget() {
                 style={{
                   border: 'none',
                   background: 'transparent',
-                  color: '#64748B',
+                  color: 'var(--t-muted, #64748B)',
                   cursor: 'pointer',
                   padding: 4,
                   borderRadius: 6,
@@ -161,15 +161,15 @@ export function FloatingSyncWidget() {
           <div
             style={{
               fontSize: 11.5,
-              color: '#475569',
-              background: '#FFFFFF',
+              color: 'var(--t-muted, #475569)',
+              background: 'var(--t-surface, #FFFFFF)',
               border: '1px solid #D5DCE4',
               borderRadius: 8,
               padding: '6px 9px',
               wordBreak: 'break-all',
             }}
           >
-            ปลายทาง: <code style={{color: '#05386B'}}>{targetFolder}</code>
+            ปลายทาง: <code style={{color: 'var(--t-accent-strong, #05386B)'}}>{targetFolder}</code>
           </div>
 
           {sync.syncing && (
@@ -178,7 +178,7 @@ export function FloatingSyncWidget() {
               style={{
                 padding: '8px 10px',
                 borderRadius: 8,
-                background: '#EFF6FF',
+                background: 'var(--t-accent-soft-bg, #EFF6FF)',
                 border: '1px solid #BFDBFE',
                 color: '#1E3A8A',
                 fontSize: 12,
@@ -226,13 +226,13 @@ export function FloatingSyncWidget() {
 
           <div style={{display: 'flex', flexDirection: 'column', gap: 5}}>
             {([
-              {mode: 'cases' as const, label: 'ซิงก์แฟ้มงานสารบรรณ', Icon: FolderKanban, color: '#1D4ED8'},
+              {mode: 'cases' as const, label: 'ซิงก์แฟ้มงานสารบรรณ', Icon: FolderKanban, color: 'var(--t-accent-strong, #1D4ED8)'},
               {mode: 'procurement' as const, label: 'ซิงก์จัดซื้อจัดจ้าง + ว 804/ว 119', Icon: FileSpreadsheet, color: '#0F766E'},
               {mode: 'plan-packs' as const, label: 'ซิงก์งานแผนพัฒนาท้องถิ่น (ผ.02/ผ.03)', Icon: ClipboardList, color: '#0369A1'},
               {mode: 'spending-plans' as const, label: 'ซิงก์แผนการใช้จ่ายเงินรวม รายไตรมาส', Icon: Wallet, color: '#0284C7'},
               {mode: 'documents' as const, label: 'ซิงก์เอกสารเดี่ยว (เอกสารของฉัน)', Icon: FileText, color: '#4338CA'},
-              {mode: 'inventory' as const, label: 'ซิงก์รายงานครุภัณฑ์ (Excel 4 ชีต)', Icon: Package, color: '#047857'},
-              {mode: 'db' as const, label: 'สำรองฐานข้อมูลลง Google Drive', Icon: DatabaseBackup, color: '#05386B'},
+              {mode: 'inventory' as const, label: 'ซิงก์รายงานครุภัณฑ์ (Excel 4 ชีต)', Icon: Package, color: 'var(--t-ok-text, #047857)'},
+              {mode: 'db' as const, label: 'สำรองฐานข้อมูลลง Google Drive', Icon: DatabaseBackup, color: 'var(--t-accent-strong, #05386B)'},
             ]).map(({mode, label, Icon, color}) => (
               <button
                 key={mode}
@@ -270,9 +270,9 @@ export function FloatingSyncWidget() {
               style={{
                 padding: '8px 10px',
                 borderRadius: 8,
-                background: '#ECFDF5',
+                background: 'var(--t-accent-soft-bg, #ECFDF5)',
                 border: '1px solid #A7F3D0',
-                color: '#065F46',
+                color: 'var(--t-ok-text, #065F46)',
                 fontSize: 12,
                 display: 'flex',
                 flexDirection: 'column',
@@ -294,9 +294,9 @@ export function FloatingSyncWidget() {
               style={{
                 padding: '8px 10px',
                 borderRadius: 8,
-                background: '#FEF2F2',
+                background: 'var(--t-danger-bg, #FEF2F2)',
                 border: '1px solid #FECACA',
-                color: '#991B1B',
+                color: 'var(--t-danger-text, #991B1B)',
                 fontSize: 12,
                 display: 'flex',
                 alignItems: 'flex-start',
@@ -327,7 +327,7 @@ export function FloatingSyncWidget() {
                 gap: 5,
                 border: 'none',
                 background: 'transparent',
-                color: '#05386B',
+                color: 'var(--t-accent-strong, #05386B)',
                 fontSize: 12,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -338,7 +338,7 @@ export function FloatingSyncWidget() {
               เปิดโฟลเดอร์ใน Explorer
             </button>
             {sync.lastSyncedAt && (
-              <span style={{fontSize: 11, color: '#64748B', fontVariantNumeric: 'tabular-nums'}}>
+              <span style={{fontSize: 11, color: 'var(--t-muted, #64748B)', fontVariantNumeric: 'tabular-nums'}}>
                 ล่าสุด {sync.lastSyncedAt} น.
               </span>
             )}

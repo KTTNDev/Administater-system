@@ -66,7 +66,7 @@ export function DeleteMaterialConfirmModal({
           width: 'min(480px, 100%)',
           maxHeight: '90vh',
           overflowY: 'auto',
-          background: '#ffffff',
+          background: 'var(--t-surface, #ffffff)',
           borderRadius: 16,
           boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
           border: '1px solid #fecaca',
@@ -79,11 +79,11 @@ export function DeleteMaterialConfirmModal({
             justifyContent: 'space-between',
             padding: '14px 18px',
             borderBottom: '1px solid #fee2e2',
-            background: '#fef2f2',
+            background: 'var(--t-danger-bg, #fef2f2)',
             borderRadius: '16px 16px 0 0',
           }}
         >
-          <div style={{display: 'flex', alignItems: 'center', gap: 8, color: '#991b1b'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 8, color: 'var(--t-danger-text, #991b1b)'}}>
             <ShieldAlert size={20} />
             <strong style={{fontSize: 15}}>ยืนยันการลบรายการพัสดุ (2 ขั้นตอน)</strong>
           </div>
@@ -95,7 +95,7 @@ export function DeleteMaterialConfirmModal({
             style={{
               border: 'none',
               background: 'transparent',
-              color: '#991b1b',
+              color: 'var(--t-danger-text, #991b1b)',
               cursor: 'pointer',
               padding: 4,
               borderRadius: 6,
@@ -114,7 +114,7 @@ export function DeleteMaterialConfirmModal({
               alignItems: 'center',
               padding: 12,
               borderRadius: 12,
-              background: '#f8fafc',
+              background: 'var(--t-surface-subtle, #f8fafc)',
               border: '1px solid #e2e8f0',
             }}
           >
@@ -125,8 +125,8 @@ export function DeleteMaterialConfirmModal({
               size={52}
             />
             <div style={{flex: 1, minWidth: 0}}>
-              <div style={{fontWeight: 800, fontSize: 14.5, color: '#0f172a'}}>{material.name}</div>
-              <div style={{fontSize: 12.5, color: '#475569', marginTop: 2}}>
+              <div style={{fontWeight: 800, fontSize: 14.5, color: 'var(--t-ink, #0f172a)'}}>{material.name}</div>
+              <div style={{fontSize: 12.5, color: 'var(--t-muted, #475569)', marginTop: 2}}>
                 คงเหลือปัจจุบัน: <b>{(String(remainingQty))} {material.unit}</b>
               </div>
               <div style={{marginTop: 6}}>
@@ -139,8 +139,8 @@ export function DeleteMaterialConfirmModal({
                       borderRadius: 999,
                       fontSize: 11.5,
                       fontWeight: 700,
-                      background: '#fee2e2',
-                      color: '#991b1b',
+                      background: 'var(--t-danger-bg, #fee2e2)',
+                      color: 'var(--t-danger-text, #991b1b)',
                     }}
                   >
                     ถูกระงับการลบ (มีใบเบิกค้าง)
@@ -154,8 +154,8 @@ export function DeleteMaterialConfirmModal({
                       borderRadius: 999,
                       fontSize: 11.5,
                       fontWeight: 700,
-                      background: '#fef3c7',
-                      color: '#92400e',
+                      background: 'var(--t-warn-bg, #fef3c7)',
+                      color: 'var(--t-warn-text, #92400e)',
                     }}
                   >
                     ปิดใช้งานถาวร
@@ -169,8 +169,8 @@ export function DeleteMaterialConfirmModal({
                       borderRadius: 999,
                       fontSize: 11.5,
                       fontWeight: 700,
-                      background: '#fee2e2',
-                      color: '#b91c1c',
+                      background: 'var(--t-danger-bg, #fee2e2)',
+                      color: 'var(--t-danger-text, #b91c1c)',
                     }}
                   >
                     ลบถาวร
@@ -215,8 +215,8 @@ export function DeleteMaterialConfirmModal({
               style={{
                 padding: '8px 12px',
                 borderRadius: 8,
-                background: '#fee2e2',
-                color: '#991b1b',
+                background: 'var(--t-danger-bg, #fee2e2)',
+                color: 'var(--t-danger-text, #991b1b)',
                 fontSize: 12.5,
                 fontWeight: 600,
               }}
@@ -228,7 +228,7 @@ export function DeleteMaterialConfirmModal({
           {!isBlocked && (
             <>
               <div style={{display: 'grid', gap: 4}}>
-                <label htmlFor="del-mat-reason" style={{fontSize: 12.5, fontWeight: 700, color: '#334155'}}>
+                <label htmlFor="del-mat-reason" style={{fontSize: 12.5, fontWeight: 700, color: 'var(--t-ink, #334155)'}}>
                   เหตุผลในการลบ / ปิดใช้งาน (ไม่บังคับ)
                 </label>
                 <input
@@ -248,7 +248,7 @@ export function DeleteMaterialConfirmModal({
               </div>
 
               <div style={{display: 'grid', gap: 6}}>
-                <label htmlFor="del-mat-confirm" style={{fontSize: 12.5, fontWeight: 700, color: '#991b1b'}}>
+                <label htmlFor="del-mat-confirm" style={{fontSize: 12.5, fontWeight: 700, color: 'var(--t-danger-text, #991b1b)'}}>
                   พิมพ์คำว่า &ldquo;{DELETE_CONFIRM_KEYWORD}&rdquo; หรือชื่อวัสดุ &ldquo;{material.name}&rdquo; เพื่อยืนยัน *
                 </label>
                 <input
@@ -279,8 +279,8 @@ export function DeleteMaterialConfirmModal({
               disabled={busy}
               style={{
                 border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#334155',
+                background: 'var(--t-surface, #ffffff)',
+                color: 'var(--t-ink, #334155)',
                 borderRadius: 8,
                 padding: '9px 14px',
                 fontSize: 13,

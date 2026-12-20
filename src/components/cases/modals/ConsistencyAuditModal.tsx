@@ -113,8 +113,8 @@ export function ConsistencyAuditModal({
             }}
           >
             <div>
-              <div style={{fontSize: 13, fontWeight: 700, color: '#0f172a'}}>{folderTitle}</div>
-              <div style={{fontSize: 12, color: '#475569', marginTop: 2, fontVariantNumeric: 'tabular-nums'}}>
+              <div style={{fontSize: 13, fontWeight: 700, color: 'var(--t-ink, #0f172a)'}}>{folderTitle}</div>
+              <div style={{fontSize: 12, color: 'var(--t-muted, #475569)', marginTop: 2, fontVariantNumeric: 'tabular-nums'}}>
                 ตรวจเอกสารแล้ว {report.checkedDocCount} ฉบับ · ข้อผิดพลาด {report.errorCount} · คำเตือน {report.warningCount}
               </div>
             </div>
@@ -125,7 +125,7 @@ export function ConsistencyAuditModal({
                 gap: 4,
                 padding: '6px 12px',
                 borderRadius: 8,
-                background: '#ffffff',
+                background: 'var(--t-surface, #ffffff)',
                 border: `1px solid ${scoreTone}44`,
                 color: scoreTone,
                 fontVariantNumeric: 'tabular-nums',
@@ -167,7 +167,7 @@ export function ConsistencyAuditModal({
               style={{
                 padding: '28px 16px',
                 borderRadius: 10,
-                background: '#f2f4f7',
+                background: 'var(--t-canvas, #f2f4f7)',
                 border: '1px solid #d5dce4',
                 textAlign: 'center',
                 display: 'flex',
@@ -177,10 +177,10 @@ export function ConsistencyAuditModal({
               }}
             >
               <CheckCircle2 size={32} strokeWidth={1.75} color="#15803d" />
-              <strong style={{fontSize: 14, color: '#0f172a'}}>
+              <strong style={{fontSize: 14, color: 'var(--t-ink, #0f172a)'}}>
                 ไม่พบความไม่สอดคล้องในแฟ้มงานนี้
               </strong>
-              <span style={{fontSize: 12.5, color: '#475569'}}>
+              <span style={{fontSize: 12.5, color: 'var(--t-muted, #475569)'}}>
                 ตัวแปร เลขอ้างอิง ปีงบประมาณ ลำดับวันที่ และยอดเงินในทุกฉบับสอดคล้องกันเรียบร้อยแล้ว
               </span>
             </div>
@@ -197,7 +197,7 @@ export function ConsistencyAuditModal({
                     style={{
                       padding: '10px 12px',
                       borderRadius: 9,
-                      background: '#f2f4f7',
+                      background: 'var(--t-canvas, #f2f4f7)',
                       border: '1px solid #d5dce4',
                       borderLeft: `4px solid ${accent}`,
                       display: 'flex',
@@ -231,7 +231,7 @@ export function ConsistencyAuditModal({
                           {CODE_LABELS[issue.code]}
                         </span>
                         {issue.docTitle && (
-                          <span style={{fontSize: 12, fontWeight: 600, color: '#334155'}}>
+                          <span style={{fontSize: 12, fontWeight: 600, color: 'var(--t-ink, #334155)'}}>
                             {issue.docTitle}
                           </span>
                         )}
@@ -242,9 +242,9 @@ export function ConsistencyAuditModal({
                             fontSize: 11,
                             padding: '2px 6px',
                             borderRadius: 5,
-                            background: '#ffffff',
+                            background: 'var(--t-surface, #ffffff)',
                             border: '1px solid #cbd5e1',
-                            color: '#1e293b',
+                            color: 'var(--t-ink, #1e293b)',
                           }}
                         >
                           {issue.snippet}
@@ -252,10 +252,10 @@ export function ConsistencyAuditModal({
                       )}
                     </div>
 
-                    <div style={{fontSize: 13, color: '#0f172a', fontWeight: 500}}>
+                    <div style={{fontSize: 13, color: 'var(--t-ink, #0f172a)', fontWeight: 500}}>
                       {issue.messageTh}
                     </div>
-                    <div style={{fontSize: 12, color: '#475569'}}>{issue.suggestedFix}</div>
+                    <div style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>{issue.suggestedFix}</div>
 
                     <div style={{display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 2}}>
                       {issue.varKey && onOpenVariables && (

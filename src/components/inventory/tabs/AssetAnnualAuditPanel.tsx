@@ -40,10 +40,10 @@ interface Props {
 }
 
 const CONDITION_BADGE: Record<AssetCondition, {label: string; bg: string; color: string; dot: string}> = {
-  GOOD: {label: 'สภาพดี ใช้งานได้', bg: '#ECFDF5', color: '#047857', dot: '#10B981'},
-  DAMAGED_REPAIRABLE: {label: 'ชำรุด (ซ่อมได้)', bg: '#FFFBEB', color: '#B45309', dot: '#F59E0B'},
-  UNSERVICEABLE_DISPOSE: {label: 'ชำรุด เสื่อมสภาพ (รอจำหน่าย)', bg: '#FEF2F2', color: '#B91C1C', dot: '#DC2626'},
-  MISSING: {label: 'สูญหาย', bg: '#F4F4F5', color: '#52525B', dot: '#71717A'},
+  GOOD: {label: 'สภาพดี ใช้งานได้', bg: '#ECFDF5', color: 'var(--t-ok-text, #047857)', dot: '#10B981'},
+  DAMAGED_REPAIRABLE: {label: 'ชำรุด (ซ่อมได้)', bg: '#FFFBEB', color: 'var(--t-warn-text, #B45309)', dot: '#F59E0B'},
+  UNSERVICEABLE_DISPOSE: {label: 'ชำรุด เสื่อมสภาพ (รอจำหน่าย)', bg: '#FEF2F2', color: 'var(--t-danger-text, #B91C1C)', dot: '#DC2626'},
+  MISSING: {label: 'สูญหาย', bg: '#F4F4F5', color: 'var(--t-muted, #52525B)', dot: '#71717A'},
 };
 
 function fmtShortDateArabic(iso?: string): string {
@@ -227,8 +227,8 @@ export function AssetAnnualAuditPanel({
         </div>
 
         <div className="inv-card" style={{borderLeft: '4px solid #10B981'}}>
-          <div style={{fontSize: 12, color: '#047857', fontWeight: 600}}>สภาพดี ใช้งานได้ (ob ให้คลัง)</div>
-          <div style={{fontSize: 22, fontWeight: 700, color: '#047857', fontVariantNumeric: 'tabular-nums', marginTop: 2}}>
+          <div style={{fontSize: 12, color: 'var(--t-ok-text, #047857)', fontWeight: 600}}>สภาพดี ใช้งานได้ (ob ให้คลัง)</div>
+          <div style={{fontSize: 22, fontWeight: 700, color: 'var(--t-ok-text, #047857)', fontVariantNumeric: 'tabular-nums', marginTop: 2}}>
             {summary.goodCount.toLocaleString('en-US')} รายการ
           </div>
           <div style={{fontSize: 12.5, opacity: 0.8, fontVariantNumeric: 'tabular-nums'}}>
@@ -237,8 +237,8 @@ export function AssetAnnualAuditPanel({
         </div>
 
         <div className="inv-card" style={{borderLeft: '4px solid #DC2626'}}>
-          <div style={{fontSize: 12, color: '#B91C1C', fontWeight: 600}}>ชำรุด / รอจำหน่าย (ชีต ชำรุด)</div>
-          <div style={{fontSize: 22, fontWeight: 700, color: '#B91C1C', fontVariantNumeric: 'tabular-nums', marginTop: 2}}>
+          <div style={{fontSize: 12, color: 'var(--t-danger-text, #B91C1C)', fontWeight: 600}}>ชำรุด / รอจำหน่าย (ชีต ชำรุด)</div>
+          <div style={{fontSize: 22, fontWeight: 700, color: 'var(--t-danger-text, #B91C1C)', fontVariantNumeric: 'tabular-nums', marginTop: 2}}>
             {summary.damagedCount.toLocaleString('en-US')} รายการ
           </div>
           <div style={{fontSize: 12.5, opacity: 0.8, fontVariantNumeric: 'tabular-nums'}}>
@@ -406,7 +406,7 @@ export function AssetAnnualAuditPanel({
             className="inv-btn"
             disabled={busy || generating !== null}
             onClick={() => void handleDownloadExcel()}
-            style={{background: '#ECFDF5', borderColor: '#10B981', color: '#065F46', fontWeight: 700}}
+            style={{background: 'var(--t-accent-soft-bg, #ECFDF5)', borderColor: '#10B981', color: 'var(--t-ok-text, #065F46)', fontWeight: 700}}
           >
             {generating === 'EXCEL' ? <LoaderCircle size={14} className="spin" /> : <FileSpreadsheet size={14} strokeWidth={1.75} />}
             ดาวน์โหลด Excel ครบ 4 ชีต (.xlsx)
@@ -424,7 +424,7 @@ export function AssetAnnualAuditPanel({
                   gap: 6,
                   padding: '6px 10px',
                   borderRadius: 8,
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   border: '1px solid #CBD5E1',
                   fontSize: 12.5,
                 }}
@@ -475,7 +475,7 @@ export function AssetAnnualAuditPanel({
               {summary.byCategory.map(row => (
                 <tr key={row.category}>
                   <td>{row.category}</td>
-                  <td style={{textAlign: 'right', color: '#047857', fontWeight: 600}}>{row.goodCount}</td>
+                  <td style={{textAlign: 'right', color: 'var(--t-ok-text, #047857)', fontWeight: 600}}>{row.goodCount}</td>
                   <td style={{textAlign: 'right'}}>{formatBaht(row.goodValue)}</td>
                   <td style={{textAlign: 'right', color: row.damagedCount > 0 ? '#B91C1C' : undefined, fontWeight: row.damagedCount > 0 ? 700 : 400}}>
                     {row.damagedCount}
@@ -487,9 +487,9 @@ export function AssetAnnualAuditPanel({
               ))}
               <tr style={{fontWeight: 700, background: 'rgba(15,23,42,0.04)'}}>
                 <td>รวมทั้งสิ้น</td>
-                <td style={{textAlign: 'right', color: '#047857'}}>{summary.goodCount}</td>
+                <td style={{textAlign: 'right', color: 'var(--t-ok-text, #047857)'}}>{summary.goodCount}</td>
                 <td style={{textAlign: 'right'}}>{formatBaht(summary.goodValue)}</td>
-                <td style={{textAlign: 'right', color: '#B91C1C'}}>{summary.damagedCount}</td>
+                <td style={{textAlign: 'right', color: 'var(--t-danger-text, #B91C1C)'}}>{summary.damagedCount}</td>
                 <td style={{textAlign: 'right'}}>{formatBaht(summary.damagedValue)}</td>
                 <td style={{textAlign: 'right'}}>{summary.totalCount}</td>
                 <td style={{textAlign: 'right'}}>{formatBaht(summary.totalValue)}</td>
@@ -558,7 +558,7 @@ export function AssetAnnualAuditPanel({
               gap: 8,
               padding: '10px 12px',
               borderRadius: 8,
-              background: '#FEF3C7',
+              background: 'var(--t-warn-bg, #FEF3C7)',
               border: '1px solid #FCD34D',
             }}
           >

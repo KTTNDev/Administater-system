@@ -391,11 +391,11 @@ export function AnnualAuditTab({
                   border: '1px solid rgba(228,228,231,0.9)',
                   borderRadius: 8,
                   padding: '8px 12px',
-                  background: '#FAFAFA',
+                  background: 'var(--t-surface-subtle, #FAFAFA)',
                   minWidth: 300,
                 }}
               >
-                <summary style={{cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: '#52525B'}}>
+                <summary style={{cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: 'var(--t-muted, #52525B)'}}>
                   ตั้งค่าขั้นสูง: ปิดยอดสิ้นปีงบประมาณ (ใช้เฉพาะปลาย ก.ย. – ต.ค.)
                 </summary>
                 <div style={{marginTop: 10, display: 'grid', gap: 8}}>
@@ -403,8 +403,8 @@ export function AnnualAuditTab({
                     <div
                       style={{
                         fontSize: 12,
-                        color: '#991B1B',
-                        background: '#FEF2F2',
+                        color: 'var(--t-danger-text, #991B1B)',
+                        background: 'var(--t-danger-bg, #FEF2F2)',
                         border: '1px solid #FECACA',
                         borderRadius: 6,
                         padding: '6px 8px',
@@ -413,7 +413,7 @@ export function AnnualAuditTab({
                       คำเตือน: ยังไม่ถึงช่วงสิ้นปีงบประมาณ (ก.ย.–ต.ค.) การปิดงบจะยกยอดไปปี {fiscalYearBE + 1} และย้อนกลับไม่ได้
                     </div>
                   )}
-                  <div style={{fontSize: 12, color: '#92400E', fontWeight: 600}}>
+                  <div style={{fontSize: 12, color: 'var(--t-warn-text, #92400E)', fontWeight: 600}}>
                     พิมพ์คำว่า &quot;{rolloverPhrase}&quot; เพื่อปลดล็อกปุ่มปิดงบ:
                   </div>
                   <input
@@ -426,7 +426,7 @@ export function AnnualAuditTab({
                       padding: '6px 10px',
                       borderRadius: 6,
                       border: '1px solid #FCD34D',
-                      background: '#FFFFFF',
+                      background: 'var(--t-surface, #FFFFFF)',
                       fontSize: 12.5,
                     }}
                   />
@@ -758,7 +758,7 @@ export function AnnualAuditTab({
       {/* Collapsible PC Shelf Cycle Count (Synced with Mobile /api/inventory/inspect) */}
       {onSubmitCycleCount && cycleRows.length > 0 && (
         <details className="inv-card">
-          <summary style={{cursor: 'pointer', fontWeight: 700, fontSize: 14, color: '#05386B'}}>
+          <summary style={{cursor: 'pointer', fontWeight: 700, fontSize: 14, color: 'var(--t-accent-strong, #05386B)'}}>
             ตรวจนับสต๊อกจริงเทียบระบบ (Cycle Count · {cycleRows.length} รายการ)
           </summary>
           <div style={{marginTop: 12, display: 'grid', gap: 10}}>
@@ -853,36 +853,36 @@ export function AnnualAuditTab({
             <div style={{fontSize: 11.5, fontWeight: 700, color: '#0b664b', letterSpacing: 0.4}}>
               ตัวอย่างใบปะหน้ารายงาน (หน้า 1 ก่อนตารางตัดพัสดุ)
             </div>
-            <div style={{fontSize: 16.5, fontWeight: 800, color: '#0f172a', marginTop: 4}}>
+            <div style={{fontSize: 16.5, fontWeight: 800, color: 'var(--t-ink, #0f172a)', marginTop: 4}}>
               รายงานสรุปการรับ-จ่าย และวัสดุคงเหลือ (รายงานตัดพัสดุ)
             </div>
-            <div style={{fontSize: 14.5, fontWeight: 700, color: '#1e293b', marginTop: 2}}>
+            <div style={{fontSize: 14.5, fontWeight: 700, color: 'var(--t-ink, #1e293b)', marginTop: 2}}>
               {resolvedPeriod.uiFiscalYearLabel}
             </div>
             <div style={{fontSize: 14, fontWeight: 700, color: '#0b4f3d'}}>
               {resolvedPeriod.uiPeriodLabel}
             </div>
-            <div style={{fontSize: 12.5, color: '#475569'}}>
+            <div style={{fontSize: 12.5, color: 'var(--t-muted, #475569)'}}>
               {resolvedPeriod.uiDateRangeLabel}
             </div>
           </div>
 
           <div className="inv-grid-4">
-            <div className="inv-stat-card" style={{background: '#ffffff'}}>
+            <div className="inv-stat-card" style={{background: 'var(--t-surface, #ffffff)'}}>
               <span>ยอดยกมาต้นงวด</span>
               <strong>{(formatBaht(summary.totals.openingAmount))} บ.</strong>
             </div>
-            <div className="inv-stat-card" style={{background: '#ffffff'}}>
+            <div className="inv-stat-card" style={{background: 'var(--t-surface, #ffffff)'}}>
               <span>รับเข้าคลังระหว่างงวด</span>
               <strong>{(formatBaht(summary.totals.totalInAmount))} บ.</strong>
             </div>
-            <div className="inv-stat-card" style={{background: '#ffffff'}}>
+            <div className="inv-stat-card" style={{background: 'var(--t-surface, #ffffff)'}}>
               <span>เบิกจ่ายใช้ไประหว่างงวด</span>
               <strong>{(formatBaht(summary.totals.totalOutAmount))} บ.</strong>
             </div>
-            <div className="inv-stat-card" style={{background: '#ecfdf5', borderColor: '#6ee7b7'}}>
+            <div className="inv-stat-card" style={{background: 'var(--t-accent-soft-bg, #ecfdf5)', borderColor: '#6ee7b7'}}>
               <span>คงเหลือยกไป ณ วันสิ้นงวด</span>
-              <strong style={{color: '#065f46'}}>{(formatBaht(summary.totals.closingAmount))} บ.</strong>
+              <strong style={{color: 'var(--t-ok-text, #065f46)'}}>{(formatBaht(summary.totals.closingAmount))} บ.</strong>
             </div>
           </div>
         </section>
@@ -953,7 +953,7 @@ export function AnnualAuditTab({
                 marginTop: 12,
                 padding: '10px 14px',
                 borderRadius: 10,
-                background: '#0f172a',
+                background: 'var(--t-primary-bg, #0f172a)',
                 color: '#ffffff',
                 display: 'flex',
                 flexWrap: 'wrap',
@@ -1084,12 +1084,12 @@ function FragmentRow({
       </tr>
       {isExpanded && expandedCard && (
         <tr data-testid={`audit-expanded-${item.materialId}`}>
-          <td colSpan={8} style={{background: '#f8fafc', padding: '10px 14px'}}>
-            <div style={{fontSize: 12, fontWeight: 700, color: '#0f172a', marginBottom: 6}}>
+          <td colSpan={8} style={{background: 'var(--t-surface-subtle, #f8fafc)', padding: '10px 14px'}}>
+            <div style={{fontSize: 12, fontWeight: 700, color: 'var(--t-ink, #0f172a)', marginBottom: 6}}>
               รายละเอียดการรับ-เบิก และแยกตัด Lot ราคา FIFO: {item.name}
             </div>
             {expandedCard.rows.length === 0 ? (
-              <div style={{fontSize: 12, color: '#64748b'}}>ยังไม่มีรายการเคลื่อนไหวในปีงบประมาณนี้</div>
+              <div style={{fontSize: 12, color: 'var(--t-muted, #64748b)'}}>ยังไม่มีรายการเคลื่อนไหวในปีงบประมาณนี้</div>
             ) : (
               <table className="inv-table-ui" style={{fontSize: 12}}>
                 <thead>
@@ -1125,7 +1125,7 @@ function FragmentRow({
                             </span>
                           )}
                         </div>
-                        <div style={{fontSize: 11, color: '#64748b'}}>{r.docNo || '-'}</div>
+                        <div style={{fontSize: 11, color: 'var(--t-muted, #64748b)'}}>{r.docNo || '-'}</div>
                       </td>
                       <td className="inv-num">{formatBaht(r.unitPrice)}</td>
                       <td className="inv-num" style={{color: r.inQty > 0 ? '#047857' : '#94a3b8'}}>

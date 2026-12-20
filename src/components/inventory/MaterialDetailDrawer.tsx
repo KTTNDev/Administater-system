@@ -190,7 +190,7 @@ export function MaterialDetailDrawer({
           style={{
             width: isSheet ? 'min(480px, 100%)' : 'min(540px, 100%)',
             height: isSheet ? '88vh' : '100vh',
-            background: '#ffffff',
+            background: 'var(--t-surface, #ffffff)',
             borderRadius: isSheet ? '20px 20px 0 0' : '16px 0 0 16px',
             boxShadow: '-12px 0 40px rgba(15, 23, 42, 0.22)',
             display: 'flex',
@@ -206,7 +206,7 @@ export function MaterialDetailDrawer({
               display: 'flex',
               alignItems: 'center',
               gap: 12,
-              background: '#f8fafc',
+              background: 'var(--t-surface-subtle, #f8fafc)',
             }}
           >
             <ItemPhotoThumb
@@ -216,7 +216,7 @@ export function MaterialDetailDrawer({
               size={44}
             />
             <div style={{flex: 1, minWidth: 0}}>
-              <div style={{fontWeight: 800, fontSize: 15, color: '#0f172a', lineHeight: 1.25}}>
+              <div style={{fontWeight: 800, fontSize: 15, color: 'var(--t-ink, #0f172a)', lineHeight: 1.25}}>
                 {material.name}
                 {material.isArchived && (
                   <span
@@ -225,15 +225,15 @@ export function MaterialDetailDrawer({
                       fontSize: 11,
                       padding: '2px 7px',
                       borderRadius: 999,
-                      background: '#e2e8f0',
-                      color: '#475569',
+                      background: 'var(--t-desk-bg, #e2e8f0)',
+                      color: 'var(--t-muted, #475569)',
                     }}
                   >
                     ปิดใช้งานแล้ว
                   </span>
                 )}
               </div>
-              <div style={{fontSize: 12, color: '#475569', marginTop: 2}}>
+              <div style={{fontSize: 12, color: 'var(--t-muted, #475569)', marginTop: 2}}>
                 หมวด {(material.categoryCode)} · พร้อมเบิก{' '}
                 <b>{(String(totals.availableQty))} {material.unit}</b>
                 {totals.reservedQty > 0 && ` (จองรอเซ็น ${(String(totals.reservedQty))})`}
@@ -245,11 +245,11 @@ export function MaterialDetailDrawer({
               aria-label="ปิดรายละเอียดพัสดุ"
               style={{
                 border: '1px solid #cbd5e1',
-                background: '#ffffff',
+                background: 'var(--t-surface, #ffffff)',
                 borderRadius: 8,
                 padding: 6,
                 cursor: 'pointer',
-                color: '#334155',
+                color: 'var(--t-ink, #334155)',
               }}
             >
               <X size={18} />
@@ -265,7 +265,7 @@ export function MaterialDetailDrawer({
               gridTemplateColumns: '1fr 1fr 1fr',
               gap: 4,
               padding: '8px 12px',
-              background: '#f1f5f9',
+              background: 'var(--t-canvas, #f1f5f9)',
               borderBottom: '1px solid #e2e8f0',
             }}
           >
@@ -309,7 +309,7 @@ export function MaterialDetailDrawer({
                     position: 'relative',
                     borderRadius: 12,
                     overflow: 'hidden',
-                    background: '#f1f5f9',
+                    background: 'var(--t-canvas, #f1f5f9)',
                     border: '1px solid #e2e8f0',
                     minHeight: 160,
                     display: 'flex',
@@ -355,17 +355,17 @@ export function MaterialDetailDrawer({
                       </button>
                     </>
                   ) : (
-                    <div style={{color: '#94a3b8', fontSize: 13}}>ยังไม่มีรูปภาพอุปกรณ์</div>
+                    <div style={{color: 'var(--t-muted, #94a3b8)', fontSize: 13}}>ยังไม่มีรูปภาพอุปกรณ์</div>
                   )}
                 </div>
 
                 {/* Active FIFO Lots */}
                 <div>
-                  <div style={{fontWeight: 800, fontSize: 13, color: '#0f172a', marginBottom: 8}}>
+                  <div style={{fontWeight: 800, fontSize: 13, color: 'var(--t-ink, #0f172a)', marginBottom: 8}}>
                     ล็อตคงเหลือแบบ FIFO ({(String(activeLots.length))} ล็อต)
                   </div>
                   {activeLots.length === 0 ? (
-                    <div style={{fontSize: 12.5, color: '#64748b', padding: 12, background: '#f8fafc', borderRadius: 10}}>
+                    <div style={{fontSize: 12.5, color: 'var(--t-muted, #64748b)', padding: 12, background: 'var(--t-surface-subtle, #f8fafc)', borderRadius: 10}}>
                       ไม่มีล็อตคงเหลือในคลังขณะนี้
                     </div>
                   ) : (
@@ -377,7 +377,7 @@ export function MaterialDetailDrawer({
                             padding: '10px 12px',
                             borderRadius: 10,
                             border: '1px solid #e2e8f0',
-                            background: '#ffffff',
+                            background: 'var(--t-surface, #ffffff)',
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
@@ -385,10 +385,10 @@ export function MaterialDetailDrawer({
                           }}
                         >
                           <div>
-                            <div style={{fontWeight: 700, fontSize: 13, color: '#0f172a'}}>
+                            <div style={{fontWeight: 700, fontSize: 13, color: 'var(--t-ink, #0f172a)'}}>
                               {lot.referenceDocNo ?(lot.referenceDocNo) : lot.sourceLabel}
                             </div>
-                            <div style={{fontSize: 11.5, color: '#64748b'}}>
+                            <div style={{fontSize: 11.5, color: 'var(--t-muted, #64748b)'}}>
                               {lot.id} · รับเมื่อ {(lot.receivedDate)} · {formatMoney(lot.unitPrice)} บ./{material.unit}
                             </div>
                           </div>
@@ -397,7 +397,7 @@ export function MaterialDetailDrawer({
                               {(String(lot.remainingQty))} {material.unit}
                             </div>
                             {lot.reservedQty > 0 && (
-                              <div style={{fontSize: 11, color: '#b45309'}}>
+                              <div style={{fontSize: 11, color: 'var(--t-warn-text, #b45309)'}}>
                                 จองรอเซ็น {(String(lot.reservedQty))}
                               </div>
                             )}
@@ -413,7 +413,7 @@ export function MaterialDetailDrawer({
                   style={{
                     padding: 12,
                     borderRadius: 12,
-                    background: '#f8fafc',
+                    background: 'var(--t-surface-subtle, #f8fafc)',
                     border: '1px solid #e2e8f0',
                     display: 'grid',
                     gridTemplateColumns: '1fr 1fr',
@@ -422,19 +422,19 @@ export function MaterialDetailDrawer({
                   }}
                 >
                   <div>
-                    <div style={{color: '#64748b', fontSize: 11}}>ลำดับที่ในเล่ม</div>
+                    <div style={{color: 'var(--t-muted, #64748b)', fontSize: 11}}>ลำดับที่ในเล่ม</div>
                     <b>#{(String(material.ledgerSeqNo))}</b>
                   </div>
                   <div>
-                    <div style={{color: '#64748b', fontSize: 11}}>รหัสวัสดุ</div>
+                    <div style={{color: 'var(--t-muted, #64748b)', fontSize: 11}}>รหัสวัสดุ</div>
                     <b>{material.code || '—'}</b>
                   </div>
                   <div>
-                    <div style={{color: '#64748b', fontSize: 11}}>ที่เก็บ</div>
+                    <div style={{color: 'var(--t-muted, #64748b)', fontSize: 11}}>ที่เก็บ</div>
                     <b>{material.storageLocation || 'กองสวัสดิการสังคม'}</b>
                   </div>
                   <div>
-                    <div style={{color: '#64748b', fontSize: 11}}>จำนวนอย่างต่ำ / อย่างสูง</div>
+                    <div style={{color: 'var(--t-muted, #64748b)', fontSize: 11}}>จำนวนอย่างต่ำ / อย่างสูง</div>
                     <b>
                       {(String(material.minStockQty))} /{' '}
                       {material.maxStockQty != null ?(String(material.maxStockQty)) : '—'}
@@ -457,8 +457,8 @@ export function MaterialDetailDrawer({
                       style={{
                         flex: 1,
                         border: '1px solid #1d4ed8',
-                        background: '#eff6ff',
-                        color: '#1d4ed8',
+                        background: 'var(--t-accent-soft-bg, #eff6ff)',
+                        color: 'var(--t-accent-strong, #1d4ed8)',
                         borderRadius: 10,
                         padding: '9px 12px',
                         fontSize: 13,
@@ -483,7 +483,7 @@ export function MaterialDetailDrawer({
                       style={{
                         flex: 1,
                         border: '1px solid #1d4ed8',
-                        background: '#1d4ed8',
+                        background: 'var(--t-primary-bg, #1d4ed8)',
                         color: '#ffffff',
                         borderRadius: 10,
                         padding: '9px 10px',
@@ -509,8 +509,8 @@ export function MaterialDetailDrawer({
                       onClick={() => void onDownloadStockCardDocx(material.id)}
                       style={{
                         border: '1px solid #cbd5e1',
-                        background: '#ffffff',
-                        color: '#1e293b',
+                        background: 'var(--t-surface, #ffffff)',
+                        color: 'var(--t-ink, #1e293b)',
                         borderRadius: 10,
                         padding: '9px 10px',
                         fontSize: 12.5,
@@ -529,7 +529,7 @@ export function MaterialDetailDrawer({
                 </div>
 
                 {stockCardView.rows.length === 0 ? (
-                  <div style={{textAlign: 'center', color: '#64748b', padding: 24, fontSize: 13}}>
+                  <div style={{textAlign: 'center', color: 'var(--t-muted, #64748b)', padding: 24, fontSize: 13}}>
                     ยังไม่มีประวัติการรับเข้าหรือเบิกจ่ายสำหรับวัสดุชิ้นนี้
                   </div>
                 ) : (
@@ -542,7 +542,7 @@ export function MaterialDetailDrawer({
                       }}
                     >
                       <thead>
-                        <tr style={{background: '#f1f5f9', borderBottom: '1px solid #cbd5e1'}}>
+                        <tr style={{background: 'var(--t-canvas, #f1f5f9)', borderBottom: '1px solid #cbd5e1'}}>
                           <th style={{padding: '7px 6px', textAlign: 'left'}}>วันที่ / รายการ</th>
                           <th style={{padding: '7px 6px', textAlign: 'right'}}>ราคา/หน่วย</th>
                           <th style={{padding: '7px 6px', textAlign: 'right'}}>รับ (จำนวน/เงิน)</th>
@@ -554,10 +554,10 @@ export function MaterialDetailDrawer({
                         {stockCardView.rows.map(row => (
                           <tr key={row.id} style={{borderBottom: '1px solid #e2e8f0'}}>
                             <td style={{padding: '7px 6px', verticalAlign: 'top'}}>
-                              <div style={{fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums'}}>
+                              <div style={{fontWeight: 700, color: 'var(--t-ink, #0f172a)', fontVariantNumeric: 'tabular-nums'}}>
                                 {formatThaiDateTime(row.entryDate)} · {row.docNo || '-'}
                               </div>
-                              <div style={{color: '#475569', fontSize: 11}}>
+                              <div style={{color: 'var(--t-muted, #475569)', fontSize: 11}}>
                                 {row.partyDescription}
                                 {row.lotSplitLabel && (
                                   <span
@@ -589,9 +589,9 @@ export function MaterialDetailDrawer({
                                 ? `${(String(row.outQty))} / ${(formatMoney(row.outAmount))}`
                                 : '—'}
                             </td>
-                            <td style={{padding: '7px 6px', textAlign: 'right', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap'}}>
+                            <td style={{padding: '7px 6px', textAlign: 'right', fontWeight: 800, color: 'var(--t-ink, #0f172a)', whiteSpace: 'nowrap'}}>
                               {(String(row.balanceQty))} {material.unit}
-                              <div style={{fontSize: 10.5, fontWeight: 600, color: '#047857'}}>
+                              <div style={{fontSize: 10.5, fontWeight: 600, color: 'var(--t-ok-text, #047857)'}}>
                                 {(formatMoney(row.balanceAmount))} บ.
                               </div>
                             </td>
@@ -604,11 +604,11 @@ export function MaterialDetailDrawer({
                           <td colSpan={2} style={{padding: '8px 6px', color: '#0b4f3d'}}>
                             สรุปยอดรวมท้ายตาราง
                           </td>
-                          <td style={{padding: '8px 6px', textAlign: 'right', color: '#047857', whiteSpace: 'nowrap'}}>
+                          <td style={{padding: '8px 6px', textAlign: 'right', color: 'var(--t-ok-text, #047857)', whiteSpace: 'nowrap'}}>
                             {(String(stockCardView.totals.totalInQty))} /{' '}
                             {(formatMoney(stockCardView.totals.totalInAmount))}
                           </td>
-                          <td style={{padding: '8px 6px', textAlign: 'right', color: '#b45309', whiteSpace: 'nowrap'}}>
+                          <td style={{padding: '8px 6px', textAlign: 'right', color: 'var(--t-warn-text, #b45309)', whiteSpace: 'nowrap'}}>
                             {(String(stockCardView.totals.totalOutQty))} /{' '}
                             {(formatMoney(stockCardView.totals.totalOutAmount))}
                           </td>
@@ -638,8 +638,8 @@ export function MaterialDetailDrawer({
                     }}
                     style={{
                       border: '1px solid #0b664b',
-                      background: '#ecfdf5',
-                      color: '#065f46',
+                      background: 'var(--t-accent-soft-bg, #ecfdf5)',
+                      color: 'var(--t-ok-text, #065f46)',
                       borderRadius: 10,
                       padding: '10px 12px',
                       fontSize: 13,
@@ -663,8 +663,8 @@ export function MaterialDetailDrawer({
                       style={{
                         padding: '8px 12px',
                         borderRadius: 8,
-                        background: '#fee2e2',
-                        color: '#991b1b',
+                        background: 'var(--t-danger-bg, #fee2e2)',
+                        color: 'var(--t-danger-text, #991b1b)',
                         fontSize: 12.5,
                       }}
                     >
@@ -680,7 +680,7 @@ export function MaterialDetailDrawer({
                       padding: 10,
                       borderRadius: 10,
                       border: '1.5px dashed #94a3b8',
-                      background: '#f8fafc',
+                      background: 'var(--t-surface-subtle, #f8fafc)',
                       cursor: 'pointer',
                     }}
                   >
@@ -690,7 +690,7 @@ export function MaterialDetailDrawer({
                       categoryCode={categoryCode}
                       size={48}
                     />
-                    <div style={{fontSize: 12.5, color: '#334155', fontWeight: 700}}>
+                    <div style={{fontSize: 12.5, color: 'var(--t-ink, #334155)', fontWeight: 700}}>
                       <Camera size={14} style={{display: 'inline', marginRight: 5}} />
                       {uploading ? 'กำลังย่อรูปและอัปโหลด…' : 'เลือกรูปจากคลังภาพ / ถ่ายรูปใหม่'}
                     </div>
@@ -806,7 +806,7 @@ export function MaterialDetailDrawer({
                     disabled={busy || uploading}
                     style={{
                       border: 'none',
-                      background: '#1d4ed8',
+                      background: 'var(--t-primary-bg, #1d4ed8)',
                       color: '#ffffff',
                       borderRadius: 10,
                       padding: '10px 14px',
@@ -828,12 +828,12 @@ export function MaterialDetailDrawer({
                     padding: 14,
                     borderRadius: 12,
                     border: '1.5px solid #fca5a5',
-                    background: '#fef2f2',
+                    background: 'var(--t-danger-bg, #fef2f2)',
                     display: 'grid',
                     gap: 8,
                   }}
                 >
-                  <div style={{display: 'flex', alignItems: 'center', gap: 6, color: '#991b1b', fontWeight: 800, fontSize: 13}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: 6, color: 'var(--t-danger-text, #991b1b)', fontWeight: 800, fontSize: 13}}>
                     <ShieldAlert size={16} />
                     Danger Zone — พื้นที่จัดการลบรายการ
                   </div>
@@ -847,8 +847,8 @@ export function MaterialDetailDrawer({
                     onClick={() => setConfirmDeleteOpen(true)}
                     style={{
                       border: '1px solid #dc2626',
-                      background: '#ffffff',
-                      color: '#dc2626',
+                      background: 'var(--t-surface, #ffffff)',
+                      color: 'var(--t-danger-text, #dc2626)',
                       borderRadius: 9,
                       padding: '9px 12px',
                       fontSize: 13,

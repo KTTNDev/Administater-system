@@ -39,8 +39,8 @@ const pillStyle = (active: boolean): React.CSSProperties => ({
   padding: '6px 12px',
   borderRadius: 8,
   border: `1px solid ${active ? '#05386B' : '#CBD5E1'}`,
-  background: active ? '#05386B' : '#FFFFFF',
-  color: active ? '#FFFFFF' : '#1E293B',
+  background: active ? 'var(--t-primary-bg, #05386B)' : 'var(--t-secondary-bg, #FFFFFF)',
+  color: active ? 'var(--t-primary-text, #FFFFFF)' : 'var(--t-ink, #1E293B)',
   fontSize: 13,
   fontWeight: 600,
   cursor: 'pointer',
@@ -220,7 +220,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
       </label>
 
       <div className="wide" style={{display: 'flex', flexDirection: 'column', gap: 8}}>
-        <span style={{fontSize: 13, fontWeight: 600, color: '#334155'}}>แบบฟอร์ม</span>
+        <span style={{fontSize: 13, fontWeight: 600, color: 'var(--t-ink, #334155)'}}>แบบฟอร์ม</span>
         <div style={{display: 'flex', gap: 8, flexWrap: 'wrap'}}>
           <button type="button" style={pillStyle(!isP03)} onClick={() => switchFormKind('p02')}>
             แบบ ผ.02 (รายละเอียดโครงการพัฒนา)
@@ -232,7 +232,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
       </div>
 
       <div className="wide" style={{display: 'flex', flexDirection: 'column', gap: 8}}>
-        <span style={{fontSize: 13, fontWeight: 600, color: '#334155'}}>ประเภทการดำเนินการ</span>
+        <span style={{fontSize: 13, fontWeight: 600, color: 'var(--t-ink, #334155)'}}>ประเภทการดำเนินการ</span>
         <div style={{display: 'flex', gap: 8, flexWrap: 'wrap'}}>
           <button type="button" style={pillStyle(pd.actionMode === 'add')} onClick={() => switchActionMode('add')}>
             เพิ่มเติม
@@ -302,10 +302,10 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
               flexWrap: 'wrap',
               padding: '6px 10px',
               borderRadius: 8,
-              background: '#EEF2F6',
+              background: 'var(--t-canvas, #EEF2F6)',
               border: '1px solid #CBD5E1',
               fontSize: 12.5,
-              color: '#334155',
+              color: 'var(--t-ink, #334155)',
             }}
           >
             <strong>ความเชื่อมโยงยุทธศาสตร์ ก. – จ. (กรองรายการที่สอดคล้องอัตโนมัติ)</strong>
@@ -344,7 +344,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
 
           <label className="wide">
             ข. แผนพัฒนาเศรษฐกิจและสังคมแห่งชาติ ฉบับที่ 13 หมุดหมายที่{' '}
-            <span style={{fontSize: 11.5, color: '#05386B', fontWeight: 600}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-accent-strong, #05386B)', fontWeight: 600}}>
               ({filteredNesdp.length}/{NESDP13_MILESTONES.length} หมุดหมายที่เกี่ยวข้อง)
             </span>
             <select
@@ -369,7 +369,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
 
           <label className="wide">
             ค. Sustainable Development Goals : SDGs เป้าหมายที่{' '}
-            <span style={{fontSize: 11.5, color: '#05386B', fontWeight: 600}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-accent-strong, #05386B)', fontWeight: 600}}>
               ({filteredSdgs.length}/{SDG_GOALS.length} เป้าหมายที่เกี่ยวข้อง)
             </span>
             <select
@@ -394,7 +394,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
 
           <label className="wide">
             ง. ยุทธศาสตร์จังหวัดภูเก็ต ยุทธศาสตร์ที่{' '}
-            <span style={{fontSize: 11.5, color: '#05386B', fontWeight: 600}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-accent-strong, #05386B)', fontWeight: 600}}>
               ({filteredProvince.length}/{PHUKET_PROVINCE_STRATEGIES.length} ประเด็นที่เกี่ยวข้อง)
             </span>
             <select
@@ -419,7 +419,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
 
           <label className="wide">
             จ. ยุทธศาสตร์การพัฒนาของ อปท.ในเขตจังหวัดภูเก็ต ยุทธศาสตร์ที่{' '}
-            <span style={{fontSize: 11.5, color: '#05386B', fontWeight: 600}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-accent-strong, #05386B)', fontWeight: 600}}>
               ({filteredLocalProvince.length}/{PHUKET_LOCAL_STRATEGIES.length} ด้านที่เกี่ยวข้อง)
             </span>
             <select
@@ -444,7 +444,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
 
           <label className="wide">
             {pd.actionMode === 'edit' ? '(ของเดิม) ยุทธศาสตร์เทศบาลที่' : 'ยุทธศาสตร์เทศบาลที่'}{' '}
-            <span style={{fontSize: 11.5, color: '#05386B', fontWeight: 600}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-accent-strong, #05386B)', fontWeight: 600}}>
               ({filteredChalong.length}/{CHALONG_STRATEGIES.length} ด้านที่เกี่ยวข้อง)
             </span>
             <select
@@ -546,10 +546,10 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
               flexWrap: 'wrap',
               padding: '6px 10px',
               borderRadius: 8,
-              background: '#EEF2F6',
+              background: 'var(--t-canvas, #EEF2F6)',
               border: '1px solid #CBD5E1',
               fontSize: 12.5,
-              color: '#334155',
+              color: 'var(--t-ink, #334155)',
             }}
           >
             <strong>ชุดข้อความมาตรฐาน ผ.03 (มท 0808.2/ว 1095 · 19 ประเภทครุภัณฑ์)</strong>
@@ -590,7 +590,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
 
           <label className="wide">
             1.1 กลยุทธ์{' '}
-            <span style={{fontSize: 11.5, color: '#05386B', fontWeight: 600}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-accent-strong, #05386B)', fontWeight: 600}}>
               ({filteredP03Strategies.length}/{P03_STRATEGIES.length} กลยุทธ์ที่เกี่ยวข้อง)
             </span>
             <select
@@ -615,7 +615,7 @@ export function PlanHeaderEditor({draft, onChange}: {draft: Draft; onChange: Pat
 
           <label className="wide">
             (1) แผนงาน{' '}
-            <span style={{fontSize: 11.5, color: '#05386B', fontWeight: 600}}>
+            <span style={{fontSize: 11.5, color: 'var(--t-accent-strong, #05386B)', fontWeight: 600}}>
               ({filteredP03WorkPlans.length}/{OFFICIAL_LAO_WORK_PLANS.length} แผนงานที่เกี่ยวข้อง)
             </span>
             <select
@@ -800,7 +800,7 @@ export function PlanItemsEditor({draft, onChange}: {draft: Draft; onChange: Patc
           style={{
             padding: 12,
             borderRadius: 10,
-            background: '#F8FAFC',
+            background: 'var(--t-surface-subtle, #F8FAFC)',
             border: '1px solid #CBD5E1',
             display: 'flex',
             flexDirection: 'column',
@@ -808,7 +808,7 @@ export function PlanItemsEditor({draft, onChange}: {draft: Draft; onChange: Patc
           }}
         >
           <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-            <strong style={{fontSize: 13.5, color: '#0F172A'}}>
+            <strong style={{fontSize: 13.5, color: 'var(--t-ink, #0F172A)'}}>
               {isP03 ? `ครุภัณฑ์ลำดับที่ ${idx + 1}` : `โครงการลำดับที่ ${idx + 1}`}
             </strong>
             <div style={{display: 'flex', gap: 6}}>
@@ -826,7 +826,7 @@ export function PlanItemsEditor({draft, onChange}: {draft: Draft; onChange: Patc
                   type="button"
                   className="text-button"
                   onClick={() => removeItem(idx)}
-                  style={{color: '#B91C1C'}}
+                  style={{color: 'var(--t-danger-text, #B91C1C)'}}
                 >
                   <Trash2 size={14} strokeWidth={1.75} />
                   ลบ
@@ -841,7 +841,7 @@ export function PlanItemsEditor({draft, onChange}: {draft: Draft; onChange: Patc
                 style={{
                   padding: 10,
                   borderRadius: 8,
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   border: '1px solid #CBD5E1',
                   display: 'flex',
                   flexDirection: 'column',
@@ -849,7 +849,7 @@ export function PlanItemsEditor({draft, onChange}: {draft: Draft; onChange: Patc
                 }}
               >
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-                  <strong style={{fontSize: 13, color: '#475569'}}>ของเดิม</strong>
+                  <strong style={{fontSize: 13, color: 'var(--t-muted, #475569)'}}>ของเดิม</strong>
                   <button
                     type="button"
                     className="text-button"
@@ -897,14 +897,14 @@ export function PlanItemsEditor({draft, onChange}: {draft: Draft; onChange: Patc
                 style={{
                   padding: 10,
                   borderRadius: 8,
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   border: '1px solid #93C5FD',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 8,
                 }}
               >
-                <strong style={{fontSize: 13, color: '#05386B'}}>{changeLabel}</strong>
+                <strong style={{fontSize: 13, color: 'var(--t-accent-strong, #05386B)'}}>{changeLabel}</strong>
                 <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6}}>
                   <label style={{fontSize: 12}}>
                     หน้าที่ใหม่
@@ -961,10 +961,10 @@ export function PlanItemsEditor({draft, onChange}: {draft: Draft; onChange: Patc
           style={{
             padding: '8px 12px',
             borderRadius: 8,
-            background: '#EEF2F6',
+            background: 'var(--t-canvas, #EEF2F6)',
             border: '1px solid #CBD5E1',
             fontSize: 12.5,
-            color: '#1E293B',
+            color: 'var(--t-ink, #1E293B)',
             fontVariantNumeric: 'tabular-nums',
             display: 'flex',
             flexWrap: 'wrap',

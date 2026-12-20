@@ -207,3 +207,19 @@
   .app-shell .editor-main .editor-actions{width:100%;justify-content:flex-end}
   .app-shell .editor-main .editor-actions>button{padding:7px 8px;gap:5px}
 }
+
+/* Unified --t-* theme token layer for Core Editor form chrome (A4 paper preview untouched) */
+.editor-main{color:var(--t-ink,#171717)}
+.editor-main .form-pane,.form-jump-nav{background:var(--t-canvas,#F4F5F7);border-bottom-color:var(--t-border,#E4E4E7)}
+.editor-main .form-intro p,.editor-main small,.editor-main .field-note,.editor-main .compact-hint,.editor-main .field-divider,.editor-main .form-help,.editor-main .form-section>summary>span:not(.section-icon):not(.step-number),.section-count,.header-marks>summary,.editor-main .form-options>.section-heading{color:var(--t-muted,#64748B)}
+.form-jump-nav button{background:var(--t-secondary-bg,#FFFFFF);border-color:var(--t-border,#E4E4E7);color:var(--t-muted,#52525B)}
+.form-jump-nav button:hover,.form-jump-nav button:focus-visible,.form-jump-nav button.is-selected{background:var(--t-accent-soft-bg,#ECFDF5);border-color:var(--t-accent-soft-border,#A7F3D0);color:var(--t-accent-soft-text,#065F46);box-shadow:inset 0 -2px var(--t-accent-strong,#168055)}
+.editor-main .form-section,.editor-main .form-section>summary,.editor-main .review-card,.editor-main .storage-card{background:var(--t-surface,#FFFFFF);border-color:var(--t-border,#E4E4E7);color:var(--t-ink,#171717)}
+.editor-main .form-section[open]>summary,.header-marks,.editor-main .field-divider{border-color:var(--t-border,#E4E4E7)}
+.editor-main label,.editor-main .body-section-input>label{color:var(--t-ink,#171717)}
+.editor-main input,.editor-main select,.editor-main textarea{background:var(--t-input-bg,#F8F9FA);border-color:var(--t-border-strong,#D4D4D8);color:var(--t-ink,#171717)}
+.editor-main input:focus,.editor-main select:focus,.editor-main textarea:focus{background:var(--t-input-focus-bg,#FFFFFF);border-color:var(--t-accent-strong,#168055);outline:none;box-shadow:0 0 0 2px var(--t-focus-ring,rgba(62,207,142,.25))}
+.editor-main input[type=checkbox]{accent-color:var(--t-primary-bg,#168055)}
+.editor-main .agency-fill,.editor-main .form-help>div,.editor-main .form-help>p,.editor-main .inline-assistant,.editor-main .body-format-toolbar,.editor-main .attachment-options>.form-section>summary,.editor-main .attachment-card,.editor-main .repeat-card,.header-marks>summary>span{background:var(--t-surface-subtle,#F8F9FA);border-color:var(--t-border,#E4E4E7);color:var(--t-ink,#171717)}
+.editor-main .body-format-toolbar button{background:var(--t-secondary-bg,#FFFFFF);border-color:var(--t-secondary-border,#D4D4D8);color:var(--t-secondary-text,#27272A)}
+.section-icon{background:var(--t-accent-soft-bg,#ECFDF5);color:var(--t-accent-strong,#168055)}

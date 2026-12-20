@@ -117,12 +117,12 @@ export function BudgetSummaryCard({onClose}: {onClose: () => void}) {
     <section
       className="pw-card"
       aria-label="สรุปงบประมาณรายโครงการ"
-      style={{marginBottom: 14, background: '#F2F4F7', border: '1px solid #CBD5E1'}}
+      style={{marginBottom: 14, background: 'var(--t-canvas, #F2F4F7)', border: '1px solid #CBD5E1'}}
     >
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-          <PieChart size={18} strokeWidth={1.75} style={{color: '#1D4ED8'}} />
-          <h3 style={{margin: 0, fontSize: 15, fontWeight: 700, color: '#0F172A'}}>
+          <PieChart size={18} strokeWidth={1.75} style={{color: 'var(--t-accent-strong, #1D4ED8)'}} />
+          <h3 style={{margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
             สรุปงบประมาณจัดซื้อจัดจ้าง (ตั้งงบ / ใช้ไป / คงเหลือ)
           </h3>
         </div>
@@ -133,7 +133,7 @@ export function BudgetSummaryCard({onClose}: {onClose: () => void}) {
               aria-label="เลือกปีงบประมาณ"
               value={String(selectedYear)}
               onChange={e => setSelectedYear(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
-              style={{padding: '5px 10px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: 13}}
+              style={{padding: '5px 10px', borderRadius: 8, border: '1px solid #CBD5E1', background: 'var(--t-surface, #FFFFFF)', fontSize: 13}}
             >
               <option value="ALL">ทุกปีงบประมาณ</option>
               {data.fiscalYears.map(y => (
@@ -157,7 +157,7 @@ export function BudgetSummaryCard({onClose}: {onClose: () => void}) {
       </div>
 
       {loading && (
-        <div style={{display: 'flex', alignItems: 'center', gap: 8, padding: 14, color: '#64748B', fontSize: 13}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 8, padding: 14, color: 'var(--t-muted, #64748B)', fontSize: 13}}>
           <Loader2 size={15} className="spin" />
           กำลังคำนวณยอดงบประมาณ…
         </div>
@@ -176,18 +176,18 @@ export function BudgetSummaryCard({onClose}: {onClose: () => void}) {
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            <div style={{padding: '10px 14px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0'}}>
-              <div style={{fontSize: 12, color: '#64748B'}}>งบประมาณสุทธิ</div>
-              <div style={{fontSize: 18, fontWeight: 700, color: '#0F172A'}}>{money(totals.net)} บาท</div>
+            <div style={{padding: '10px 14px', borderRadius: 10, background: 'var(--t-surface, #FFFFFF)', border: '1px solid #E2E8F0'}}>
+              <div style={{fontSize: 12, color: 'var(--t-muted, #64748B)'}}>งบประมาณสุทธิ</div>
+              <div style={{fontSize: 18, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>{money(totals.net)} บาท</div>
             </div>
-            <div style={{padding: '10px 14px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0'}}>
-              <div style={{fontSize: 12, color: '#64748B'}}>ใช้ไปแล้ว (ในหมวดงบ)</div>
-              <div style={{fontSize: 18, fontWeight: 700, color: '#1D4ED8'}}>
+            <div style={{padding: '10px 14px', borderRadius: 10, background: 'var(--t-surface, #FFFFFF)', border: '1px solid #E2E8F0'}}>
+              <div style={{fontSize: 12, color: 'var(--t-muted, #64748B)'}}>ใช้ไปแล้ว (ในหมวดงบ)</div>
+              <div style={{fontSize: 18, fontWeight: 700, color: 'var(--t-accent-strong, #1D4ED8)'}}>
                 {money(totals.usedFromLines)} บาท <span style={{fontSize: 12, fontWeight: 600}}>({totals.pct}%)</span>
               </div>
             </div>
-            <div style={{padding: '10px 14px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0'}}>
-              <div style={{fontSize: 12, color: '#64748B'}}>งบประมาณคงเหลือ</div>
+            <div style={{padding: '10px 14px', borderRadius: 10, background: 'var(--t-surface, #FFFFFF)', border: '1px solid #E2E8F0'}}>
+              <div style={{fontSize: 12, color: 'var(--t-muted, #64748B)'}}>งบประมาณคงเหลือ</div>
               <div style={{fontSize: 18, fontWeight: 700, color: totals.remaining < 0 ? '#DC2626' : '#166534'}}>
                 {money(totals.remaining)} บาท
               </div>
@@ -199,7 +199,7 @@ export function BudgetSummaryCard({onClose}: {onClose: () => void}) {
               ยังไม่มีรายการงบประมาณในข้อมูลหลัก (เพิ่มได้ที่ปุ่ม “ข้อมูลหลัก → งบประมาณ”)
             </p>
           ) : (
-            <div style={{overflowX: 'auto', background: '#FFFFFF', borderRadius: 10, border: '1px solid #E2E8F0'}}>
+            <div style={{overflowX: 'auto', background: 'var(--t-surface, #FFFFFF)', borderRadius: 10, border: '1px solid #E2E8F0'}}>
               <table className="pw-items" style={{fontVariantNumeric: 'tabular-nums', margin: 0}}>
                 <thead>
                   <tr>
@@ -217,15 +217,15 @@ export function BudgetSummaryCard({onClose}: {onClose: () => void}) {
                     return (
                       <tr key={l.id}>
                         <td>
-                          <div style={{fontWeight: 600, color: '#0F172A'}}>
+                          <div style={{fontWeight: 600, color: 'var(--t-ink, #0F172A)'}}>
                             {l.categoryType || l.categoryGroup || 'ไม่ระบุประเภท'}
                           </div>
-                          <div style={{fontSize: 11.5, color: '#64748B'}}>
+                          <div style={{fontSize: 11.5, color: 'var(--t-muted, #64748B)'}}>
                             {[l.planName, l.workName].filter(Boolean).join(' · ')} ({l.caseCount} งาน)
                           </div>
                         </td>
                         <td style={{textAlign: 'right', whiteSpace: 'nowrap'}}>{money(l.netBudget)}</td>
-                        <td style={{textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: '#1D4ED8'}}>
+                        <td style={{textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: 'var(--t-accent-strong, #1D4ED8)'}}>
                           {money(l.usedAmount)}
                         </td>
                         <td
@@ -240,7 +240,7 @@ export function BudgetSummaryCard({onClose}: {onClose: () => void}) {
                         </td>
                         <td>
                           <div style={{display: 'flex', alignItems: 'center', gap: 6}}>
-                            <div style={{flex: 1, height: 7, borderRadius: 999, background: '#E2E8F0', overflow: 'hidden'}}>
+                            <div style={{flex: 1, height: 7, borderRadius: 999, background: 'var(--t-desk-bg, #E2E8F0)', overflow: 'hidden'}}>
                               <div
                                 style={{
                                   width: `${Math.min(100, Math.max(0, l.percentUsed))}%`,
@@ -263,7 +263,7 @@ export function BudgetSummaryCard({onClose}: {onClose: () => void}) {
           )}
 
           {visibleUnmapped.length > 0 && (
-            <div style={{marginTop: 10, fontSize: 12.5, color: '#475569', fontVariantNumeric: 'tabular-nums'}}>
+            <div style={{marginTop: 10, fontSize: 12.5, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
               หมายเหตุ: มีงานจัดซื้อจัดจ้างอีก <strong>{visibleUnmapped.length} งาน</strong> (ยอดรวม{' '}
               <strong>{money(totals.usedUnmapped)} บาท</strong>) ที่ยังไม่ได้ผูกกับรายการงบประมาณในข้อมูลหลัก
             </div>

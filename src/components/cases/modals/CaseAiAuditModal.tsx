@@ -130,7 +130,7 @@ export function CaseAiAuditModal({
           maxWidth: '100%',
           maxHeight: '88vh',
           borderRadius: 16,
-          background: '#F2F4F7',
+          background: 'var(--t-canvas, #F2F4F7)',
           border: '1px solid #CBD5E1',
           boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
           display: 'flex',
@@ -142,7 +142,7 @@ export function CaseAiAuditModal({
         <div
           style={{
             padding: '14px 18px',
-            background: '#FFFFFF',
+            background: 'var(--t-surface, #FFFFFF)',
             borderBottom: '1px solid #D5DCE4',
             display: 'flex',
             alignItems: 'center',
@@ -153,13 +153,13 @@ export function CaseAiAuditModal({
           <div style={{display: 'flex', alignItems: 'center', gap: 9, minWidth: 0}}>
             <Sparkles size={18} strokeWidth={1.75} color="#05386B" style={{flexShrink: 0}} />
             <div style={{minWidth: 0}}>
-              <h3 style={{margin: 0, fontSize: 15.5, fontWeight: 700, color: '#0F172A'}}>
+              <h3 style={{margin: 0, fontSize: 15.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
                 AI ตรวจความสอดคล้องและคำผิดทั้งแฟ้ม
               </h3>
               <div
                 style={{
                   fontSize: 12.5,
-                  color: '#64748B',
+                  color: 'var(--t-muted, #64748B)',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -182,8 +182,8 @@ export function CaseAiAuditModal({
                 padding: '6px 11px',
                 borderRadius: 8,
                 border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
-                color: '#0F172A',
+                background: 'var(--t-surface, #FFFFFF)',
+                color: 'var(--t-ink, #0F172A)',
                 fontSize: 12.5,
                 fontWeight: 600,
                 cursor: loading ? 'wait' : 'pointer',
@@ -199,7 +199,7 @@ export function CaseAiAuditModal({
               style={{
                 border: 'none',
                 background: 'transparent',
-                color: '#64748B',
+                color: 'var(--t-muted, #64748B)',
                 cursor: 'pointer',
                 padding: 5,
                 borderRadius: 6,
@@ -218,20 +218,20 @@ export function CaseAiAuditModal({
               style={{
                 padding: '36px 20px',
                 borderRadius: 12,
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 border: '1px solid #D5DCE4',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: 10,
-                color: '#334155',
+                color: 'var(--t-ink, #334155)',
               }}
             >
               <Loader2 size={26} strokeWidth={1.75} className="spin" color="#05386B" />
-              <strong style={{fontSize: 14, color: '#0F172A'}}>
+              <strong style={{fontSize: 14, color: 'var(--t-ink, #0F172A)'}}>
                 กำลังอ่านเอกสารทุกฉบับในแฟ้มและเทียบความสอดคล้องข้ามฉบับ...
               </strong>
-              <span style={{fontSize: 12.5, color: '#64748B'}}>
+              <span style={{fontSize: 12.5, color: 'var(--t-muted, #64748B)'}}>
                 ตรวจสอบชื่อโครงการ · ตัวเลขงบประมาณ · วันที่/เลขที่ · ชื่อผู้ลงนาม · คำสะกดผิด
               </span>
             </div>
@@ -243,9 +243,9 @@ export function CaseAiAuditModal({
               style={{
                 padding: '12px 14px',
                 borderRadius: 10,
-                background: '#FEF2F2',
+                background: 'var(--t-danger-bg, #FEF2F2)',
                 border: '1px solid #FECACA',
-                color: '#991B1B',
+                color: 'var(--t-danger-text, #991B1B)',
                 fontSize: 13,
                 display: 'flex',
                 alignItems: 'center',
@@ -264,7 +264,7 @@ export function CaseAiAuditModal({
                 style={{
                   padding: 14,
                   borderRadius: 12,
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   border: '1px solid #D5DCE4',
                   display: 'flex',
                   alignItems: 'center',
@@ -324,8 +324,8 @@ export function CaseAiAuditModal({
                         fontWeight: 600,
                         padding: '2px 8px',
                         borderRadius: 999,
-                        background: '#EEF2F6',
-                        color: '#334155',
+                        background: 'var(--t-canvas, #EEF2F6)',
+                        color: 'var(--t-ink, #334155)',
                         fontVariantNumeric: 'tabular-nums',
                       }}
                     >
@@ -334,7 +334,7 @@ export function CaseAiAuditModal({
                     </span>
                   </div>
 
-                  <p style={{margin: 0, fontSize: 13.5, color: '#1E293B', lineHeight: 1.5}}>
+                  <p style={{margin: 0, fontSize: 13.5, color: 'var(--t-ink, #1E293B)', lineHeight: 1.5}}>
                     {data.summary}
                   </p>
                 </div>
@@ -344,13 +344,13 @@ export function CaseAiAuditModal({
                     minWidth: 88,
                     padding: '8px 12px',
                     borderRadius: 10,
-                    background: '#F8FAFC',
+                    background: 'var(--t-surface-subtle, #F8FAFC)',
                     border: '1px solid #CBD5E1',
                     textAlign: 'center',
                     fontVariantNumeric: 'tabular-nums',
                   }}
                 >
-                  <div style={{fontSize: 11, color: '#64748B', fontWeight: 600}}>คะแนนความพร้อม</div>
+                  <div style={{fontSize: 11, color: 'var(--t-muted, #64748B)', fontWeight: 600}}>คะแนนความพร้อม</div>
                   <div
                     style={{
                       fontSize: 24,
@@ -365,7 +365,7 @@ export function CaseAiAuditModal({
                     }}
                   >
                     {data.overallScore}
-                    <span style={{fontSize: 12, fontWeight: 600, color: '#64748B'}}>/100</span>
+                    <span style={{fontSize: 12, fontWeight: 600, color: 'var(--t-muted, #64748B)'}}>/100</span>
                   </div>
                 </div>
               </div>
@@ -389,8 +389,8 @@ export function CaseAiAuditModal({
                         padding: '5px 11px',
                         borderRadius: 999,
                         border: `1px solid ${filter === key ? '#05386B' : '#CBD5E1'}`,
-                        background: filter === key ? '#05386B' : '#FFFFFF',
-                        color: filter === key ? '#FFFFFF' : '#334155',
+                        background: filter === key ? 'var(--t-primary-bg, #05386B)' : 'var(--t-secondary-bg, #FFFFFF)',
+                        color: filter === key ? 'var(--t-primary-text, #FFFFFF)' : 'var(--t-ink, #334155)',
                         fontSize: 12,
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -409,9 +409,9 @@ export function CaseAiAuditModal({
                   style={{
                     padding: '24px 16px',
                     borderRadius: 12,
-                    background: '#ECFDF5',
+                    background: 'var(--t-accent-soft-bg, #ECFDF5)',
                     border: '1px solid #A7F3D0',
-                    color: '#065F46',
+                    color: 'var(--t-ok-text, #065F46)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -438,7 +438,7 @@ export function CaseAiAuditModal({
                         style={{
                           padding: 13,
                           borderRadius: 11,
-                          background: '#FFFFFF',
+                          background: 'var(--t-surface, #FFFFFF)',
                           border: `1px solid ${meta.border}`,
                           borderLeft: `4px solid ${meta.fg}`,
                           display: 'flex',
@@ -467,20 +467,20 @@ export function CaseAiAuditModal({
                             style={{
                               fontSize: 11.5,
                               fontWeight: 600,
-                              color: '#475569',
+                              color: 'var(--t-muted, #475569)',
                               padding: '2px 8px',
                               borderRadius: 999,
-                              background: '#F1F5F9',
+                              background: 'var(--t-canvas, #F1F5F9)',
                             }}
                           >
                             {f.category}
                           </span>
-                          <span style={{fontSize: 11, color: '#94A3B8', marginLeft: 'auto'}}>
+                          <span style={{fontSize: 11, color: 'var(--t-muted, #94A3B8)', marginLeft: 'auto'}}>
                             {f.source === 'ai' ? 'AI Cross-Check' : 'Rule Check'}
                           </span>
                         </div>
 
-                        <div style={{fontSize: 13.5, fontWeight: 700, color: '#0F172A', lineHeight: 1.45}}>
+                        <div style={{fontSize: 13.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)', lineHeight: 1.45}}>
                           {f.issue}
                         </div>
 
@@ -489,10 +489,10 @@ export function CaseAiAuditModal({
                             style={{
                               padding: '6px 10px',
                               borderRadius: 7,
-                              background: '#F8FAFC',
+                              background: 'var(--t-surface-subtle, #F8FAFC)',
                               border: '1px solid #E2E8F0',
                               fontSize: 12.5,
-                              color: '#334155',
+                              color: 'var(--t-ink, #334155)',
                             }}
                           >
                             จุดที่พบ: {f.evidence}
@@ -519,8 +519,8 @@ export function CaseAiAuditModal({
                                     padding: '4px 9px',
                                     borderRadius: 7,
                                     border: '1px solid #CBD5E1',
-                                    background: '#F8FAFC',
-                                    color: '#05386B',
+                                    background: 'var(--t-surface-subtle, #F8FAFC)',
+                                    color: 'var(--t-accent-strong, #05386B)',
                                     fontSize: 12,
                                     fontWeight: 600,
                                     cursor: 'pointer',
@@ -544,7 +544,7 @@ export function CaseAiAuditModal({
                                       padding: '4px 8px',
                                       borderRadius: 7,
                                       border: '1px solid #05386B',
-                                      background: '#05386B',
+                                      background: 'var(--t-primary-bg, #05386B)',
                                       color: '#FFFFFF',
                                       fontSize: 11.5,
                                       fontWeight: 600,

@@ -127,11 +127,11 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
           width: '100%',
           maxWidth: 580,
           borderRadius: 14,
-          background: '#F2F4F7',
+          background: 'var(--t-canvas, #F2F4F7)',
           border: '1px solid #CBD5E1',
           boxShadow: '0 22px 44px rgba(15, 23, 42, 0.22)',
           overflow: 'hidden',
-          color: '#0F172A',
+          color: 'var(--t-ink, #0F172A)',
         }}
       >
         <div
@@ -141,11 +141,11 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
             justifyContent: 'space-between',
             padding: '14px 18px',
             borderBottom: '1px solid #E2E8F0',
-            background: '#FFFFFF',
+            background: 'var(--t-surface, #FFFFFF)',
           }}
         >
           <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-            <FolderSync size={18} strokeWidth={1.75} style={{color: '#1D4ED8'}} />
+            <FolderSync size={18} strokeWidth={1.75} style={{color: 'var(--t-accent-strong, #1D4ED8)'}} />
             <h3 style={{margin: 0, fontSize: 15.5, fontWeight: 700}}>
               สำรองงานจัดซื้อจัดจ้างเป็นโฟลเดอร์ (Word / PDF / ไฟล์แนบ)
             </h3>
@@ -155,7 +155,7 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
             disabled={busy}
             aria-label="ปิดหน้าต่าง"
             onClick={onClose}
-            style={{background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748B', padding: 4}}
+            style={{background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--t-muted, #64748B)', padding: 4}}
           >
             <X size={16} strokeWidth={1.75} />
           </button>
@@ -167,24 +167,24 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
               style={{
                 padding: '10px 12px',
                 borderRadius: 10,
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 border: '1px solid #E2E8F0',
                 fontSize: 12.5,
-                color: '#334155',
+                color: 'var(--t-ink, #334155)',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
               <div>
                 พร้อมซิงก์ทั้งหมด <strong>{data.caseCount} งานจัดซื้อจัดจ้าง</strong> (ไม่รวมข้อมูลตัวอย่าง)
               </div>
-              <div style={{marginTop: 4, fontSize: 12, color: '#64748B'}}>
+              <div style={{marginTop: 4, fontSize: 12, color: 'var(--t-muted, #64748B)'}}>
                 โครงสร้าง: <code>งานจัดซื้อจัดจ้าง / ปีงบประมาณ / เดือน / ชื่องาน (ร้านค้า) / 6.1_...docx</code>
               </div>
             </div>
           )}
 
           <div style={{display: 'flex', flexDirection: 'column', gap: 6}}>
-            <label htmlFor="proc-mirror-target" style={{fontSize: 13, fontWeight: 600, color: '#334155'}}>
+            <label htmlFor="proc-mirror-target" style={{fontSize: 13, fontWeight: 600, color: 'var(--t-ink, #334155)'}}>
               โฟลเดอร์ปลายทางภายนอก (เลือก Google Drive PC หรือไดรฟ์ในเครื่องได้)
             </label>
             <input
@@ -198,9 +198,9 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
                 padding: '8px 11px',
                 borderRadius: 8,
                 border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
+                background: 'var(--t-surface, #FFFFFF)',
                 fontSize: 13,
-                color: '#0F172A',
+                color: 'var(--t-ink, #0F172A)',
               }}
             />
             <div style={{display: 'flex', gap: 8, flexWrap: 'wrap'}}>
@@ -215,7 +215,7 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
                   padding: '5px 10px',
                   borderRadius: 7,
                   border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -235,7 +235,7 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
                   padding: '5px 10px',
                   borderRadius: 7,
                   border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
+                  background: 'var(--t-surface, #FFFFFF)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -247,7 +247,7 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
             </div>
           </div>
 
-          <div style={{display: 'flex', flexDirection: 'column', gap: 7, fontSize: 13, color: '#334155'}}>
+          <div style={{display: 'flex', flexDirection: 'column', gap: 7, fontSize: 13, color: 'var(--t-ink, #334155)'}}>
             <label style={{display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer'}}>
               <input
                 type="checkbox"
@@ -290,7 +290,7 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
                 padding: '9px 12px',
                 borderRadius: 8,
                 background: '#DCFCE7',
-                color: '#166534',
+                color: 'var(--t-ok-text, #166534)',
                 fontSize: 13,
               }}
             >
@@ -308,8 +308,8 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
                 gap: 8,
                 padding: '9px 12px',
                 borderRadius: 8,
-                background: '#FEE2E2',
-                color: '#991B1B',
+                background: 'var(--t-danger-bg, #FEE2E2)',
+                color: 'var(--t-danger-text, #991B1B)',
                 fontSize: 13,
               }}
             >
@@ -319,7 +319,7 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
           )}
 
           {data?.config.lastSummary && !notice && (
-            <div style={{fontSize: 12, color: '#64748B'}}>
+            <div style={{fontSize: 12, color: 'var(--t-muted, #64748B)'}}>
               ซิงก์ล่าสุด: {data.config.lastSummary}
             </div>
           )}
@@ -334,7 +334,7 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
             flexWrap: 'wrap',
             padding: '12px 18px',
             borderTop: '1px solid #E2E8F0',
-            background: '#E6EBF0',
+            background: 'var(--t-canvas, #E6EBF0)',
           }}
         >
           <button
@@ -348,8 +348,8 @@ export function ProcurementMirrorModal({onClose}: {onClose: () => void}) {
               padding: '7px 12px',
               borderRadius: 8,
               border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              color: '#1E293B',
+              background: 'var(--t-surface, #FFFFFF)',
+              color: 'var(--t-ink, #1E293B)',
               fontSize: 13,
               fontWeight: 600,
               cursor: 'pointer',

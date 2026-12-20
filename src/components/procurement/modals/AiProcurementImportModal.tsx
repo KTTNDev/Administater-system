@@ -197,7 +197,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          background: '#F2F4F7',
+          background: 'var(--t-canvas, #F2F4F7)',
           borderRadius: 14,
           border: '1px solid #cbd5e1',
           boxShadow: '0 20px 50px rgba(15, 23, 42, 0.24)',
@@ -211,13 +211,13 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '14px 18px',
-            background: '#E6EBF0',
+            background: 'var(--t-canvas, #E6EBF0)',
             borderBottom: '1px solid #cbd5e1',
           }}
         >
           <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
             <Sparkles size={18} strokeWidth={1.75} color="#05386B" />
-            <h2 style={{margin: 0, fontSize: '1.02rem', fontWeight: 700, color: '#0f172a'}}>
+            <h2 style={{margin: 0, fontSize: '1.02rem', fontWeight: 700, color: 'var(--t-ink, #0f172a)'}}>
               {extracted ? 'ตรวจสอบข้อมูลก่อนสร้างงานจัดซื้อจัดจ้าง' : 'สร้างงานจัดซื้อจัดจ้างจากไฟล์ (AI)'}
             </h2>
           </div>
@@ -233,7 +233,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
               padding: 5,
               cursor: 'pointer',
               display: 'flex',
-              color: '#334155',
+              color: 'var(--t-ink, #334155)',
             }}
           >
             <X size={16} strokeWidth={1.75} />
@@ -246,9 +246,9 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
             <div
               role="alert"
               style={{
-                background: '#fef2f2',
+                background: 'var(--t-danger-bg, #fef2f2)',
                 border: '1px solid #fecaca',
-                color: '#b91c1c',
+                color: 'var(--t-danger-text, #b91c1c)',
                 borderRadius: 8,
                 padding: '10px 12px',
                 fontSize: '0.86rem',
@@ -267,7 +267,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
               {/* API Key Bar */}
               <div
                 style={{
-                  background: '#E6EBF0',
+                  background: 'var(--t-canvas, #E6EBF0)',
                   border: '1px solid #cbd5e1',
                   borderRadius: 10,
                   padding: '10px 12px',
@@ -287,7 +287,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         display: 'inline-block',
                       }}
                     />
-                    <strong style={{color: '#0f172a'}}>
+                    <strong style={{color: 'var(--t-ink, #0f172a)'}}>
                       {hasSavedKey
                         ? `พร้อมใช้งาน Gemini API (${keySource === 'env' ? '.env' : 'บันทึกไว้แล้ว'})`
                         : 'ยังไม่ได้ตั้งค่า Gemini API Key'}
@@ -304,7 +304,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         padding: '4px 8px',
                         borderRadius: 6,
                         border: '1px solid #cbd5e1',
-                        background: '#FFFFFF',
+                        background: 'var(--t-surface, #FFFFFF)',
                       }}
                     >
                       <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (แนะนำ · เร็ว)</option>
@@ -321,9 +321,9 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         padding: '4px 8px',
                         borderRadius: 6,
                         border: '1px solid #cbd5e1',
-                        background: '#F2F4F7',
+                        background: 'var(--t-canvas, #F2F4F7)',
                         cursor: 'pointer',
-                        color: '#334155',
+                        color: 'var(--t-ink, #334155)',
                       }}
                     >
                       <KeyRound size={12} strokeWidth={1.75} />
@@ -345,7 +345,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                           padding: '7px 10px',
                           borderRadius: 7,
                           border: '1px solid #cbd5e1',
-                          background: '#FFFFFF',
+                          background: 'var(--t-surface, #FFFFFF)',
                           fontSize: '0.84rem',
                         }}
                       />
@@ -357,7 +357,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                           padding: '7px 12px',
                           borderRadius: 7,
                           border: '1px solid #05386B',
-                          background: '#05386B',
+                          background: 'var(--t-primary-bg, #05386B)',
                           color: '#FFFFFF',
                           fontSize: '0.82rem',
                           cursor: 'pointer',
@@ -366,7 +366,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         บันทึกคีย์
                       </button>
                     </div>
-                    <label style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: '#475569'}}>
+                    <label style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--t-muted, #475569)'}}>
                       <input
                         type="checkbox"
                         checked={saveKey}
@@ -384,7 +384,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                   border: '1.5px dashed #94a3b8',
                   borderRadius: 12,
                   padding: '22px 16px',
-                  background: '#E6EBF0',
+                  background: 'var(--t-canvas, #E6EBF0)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -394,10 +394,10 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                 }}
               >
                 <Upload size={24} strokeWidth={1.75} color="#05386B" />
-                <strong style={{fontSize: '0.92rem', color: '#0f172a'}}>
+                <strong style={{fontSize: '0.92rem', color: 'var(--t-ink, #0f172a)'}}>
                   เลือกไฟล์ใบเสนอราคา / ใบเสร็จ / เอกสารร้านค้า (PDF หรือรูปภาพ)
                 </strong>
-                <span style={{fontSize: '0.8rem', color: '#475569'}}>
+                <span style={{fontSize: '0.8rem', color: 'var(--t-muted, #475569)'}}>
                   แนบได้พร้อมกันสูงสุด 8 ไฟล์ · ระบบจะอ่านรายการสินค้า ร้านค้า และแนบไฟล์ลงช่องให้อัตโนมัติ
                 </span>
                 <input
@@ -425,7 +425,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         gap: 8,
                         padding: '7px 10px',
                         borderRadius: 8,
-                        background: '#E6EBF0',
+                        background: 'var(--t-canvas, #E6EBF0)',
                         border: '1px solid #cbd5e1',
                         fontSize: '0.84rem',
                       }}
@@ -435,7 +435,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         <span style={{overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
                           {f.name}
                         </span>
-                        <span style={{color: '#64748b', fontSize: '0.76rem', fontVariantNumeric: 'tabular-nums'}}>
+                        <span style={{color: 'var(--t-muted, #64748b)', fontSize: '0.76rem', fontVariantNumeric: 'tabular-nums'}}>
                           {(f.size / 1024).toFixed(0)} KB
                         </span>
                       </div>
@@ -447,7 +447,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         style={{
                           background: 'transparent',
                           border: 'none',
-                          color: '#b91c1c',
+                          color: 'var(--t-danger-text, #b91c1c)',
                           cursor: 'pointer',
                           padding: 2,
                         }}
@@ -461,7 +461,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
 
               {/* Optional Hint */}
               <div style={{display: 'flex', flexDirection: 'column', gap: 4}}>
-                <label htmlFor="ai-proc-hint" style={{fontSize: '0.82rem', fontWeight: 600, color: '#334155'}}>
+                <label htmlFor="ai-proc-hint" style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--t-ink, #334155)'}}>
                   คำแนะนำเพิ่มเติม (ไม่บังคับ)
                 </label>
                 <input
@@ -474,7 +474,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    background: '#FFFFFF',
+                    background: 'var(--t-surface, #FFFFFF)',
                     fontSize: '0.86rem',
                   }}
                 />
@@ -486,12 +486,12 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
               {extracted.confidenceNotes.length > 0 && (
                 <div
                   style={{
-                    background: '#fffbeb',
+                    background: 'var(--t-warn-bg, #fffbeb)',
                     border: '1px solid #fde68a',
                     borderRadius: 8,
                     padding: '9px 12px',
                     fontSize: '0.82rem',
-                    color: '#92400e',
+                    color: 'var(--t-warn-text, #92400e)',
                   }}
                 >
                   <strong>ข้อสังเกตที่ควรตรวจสอบ:</strong>
@@ -514,7 +514,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         procurementType: e.target.value as 'BUY' | 'HIRE' | 'RENT',
                       })
                     }
-                    style={{padding: '7px 9px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#FFFFFF'}}
+                    style={{padding: '7px 9px', borderRadius: 7, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)'}}
                   >
                     <option value="BUY">จัดซื้อ</option>
                     <option value="HIRE">จัดจ้าง</option>
@@ -533,7 +533,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                         dates: {...extracted.dates, requestDate: e.target.value},
                       })
                     }
-                    style={{padding: '7px 9px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#FFFFFF'}}
+                    style={{padding: '7px 9px', borderRadius: 7, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)'}}
                   />
                 </div>
 
@@ -542,7 +542,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                   <input
                     value={extracted.projectTitleShort}
                     onChange={e => setExtracted({...extracted, projectTitleShort: e.target.value})}
-                    style={{padding: '7px 9px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#FFFFFF'}}
+                    style={{padding: '7px 9px', borderRadius: 7, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)'}}
                   />
                 </div>
 
@@ -552,7 +552,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                     rows={2}
                     value={extracted.purposeText}
                     onChange={e => setExtracted({...extracted, purposeText: e.target.value})}
-                    style={{padding: '7px 9px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#FFFFFF'}}
+                    style={{padding: '7px 9px', borderRadius: 7, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)'}}
                   />
                 </div>
               </div>
@@ -560,7 +560,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
               {/* Vendor */}
               <div
                 style={{
-                  background: '#E6EBF0',
+                  background: 'var(--t-canvas, #E6EBF0)',
                   border: '1px solid #cbd5e1',
                   borderRadius: 10,
                   padding: 12,
@@ -569,7 +569,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                   gap: 8,
                 }}
               >
-                <div style={{gridColumn: '1 / -1', fontWeight: 700, fontSize: '0.86rem', color: '#0f172a'}}>
+                <div style={{gridColumn: '1 / -1', fontWeight: 700, fontSize: '0.86rem', color: 'var(--t-ink, #0f172a)'}}>
                   ข้อมูลผู้ขาย / ร้านค้า
                 </div>
                 <input
@@ -578,7 +578,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                     setExtracted({...extracted, vendor: {...extracted.vendor, shopName: e.target.value}})
                   }
                   placeholder="ชื่อร้าน / บริษัท"
-                  style={{padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#FFFFFF', fontSize: '0.84rem'}}
+                  style={{padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)', fontSize: '0.84rem'}}
                 />
                 <input
                   value={extracted.vendor.taxId}
@@ -589,7 +589,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                     })
                   }
                   placeholder="เลขผู้เสียภาษี 13 หลัก"
-                  style={{padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#FFFFFF', fontSize: '0.84rem', fontVariantNumeric: 'tabular-nums'}}
+                  style={{padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)', fontSize: '0.84rem', fontVariantNumeric: 'tabular-nums'}}
                 />
                 <input
                   value={extracted.vendor.contactPersonName}
@@ -597,7 +597,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                     setExtracted({...extracted, vendor: {...extracted.vendor, contactPersonName: e.target.value}})
                   }
                   placeholder="ชื่อผู้ติดต่อ / เจ้าของร้าน"
-                  style={{padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#FFFFFF', fontSize: '0.84rem'}}
+                  style={{padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)', fontSize: '0.84rem'}}
                 />
                 <input
                   value={extracted.vendor.phone}
@@ -605,7 +605,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                     setExtracted({...extracted, vendor: {...extracted.vendor, phone: e.target.value}})
                   }
                   placeholder="เบอร์โทรศัพท์"
-                  style={{padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#FFFFFF', fontSize: '0.84rem'}}
+                  style={{padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)', fontSize: '0.84rem'}}
                 />
                 <input
                   value={extracted.vendor.address}
@@ -613,7 +613,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                     setExtracted({...extracted, vendor: {...extracted.vendor, address: e.target.value}})
                   }
                   placeholder="ที่อยู่ร้านค้า"
-                  style={{gridColumn: '1 / -1', padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#FFFFFF', fontSize: '0.84rem'}}
+                  style={{gridColumn: '1 / -1', padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: 'var(--t-surface, #FFFFFF)', fontSize: '0.84rem'}}
                 />
                 <div style={{gridColumn: '1 / -1', display: 'flex', gap: 16, fontSize: '0.82rem'}}>
                   <label style={{display: 'flex', alignItems: 'center', gap: 5}}>
@@ -650,7 +650,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                   <strong style={{fontSize: '0.86rem'}}>
                     รายการพัสดุ ({extracted.items.length} รายการ) · ยอดรวม{' '}
-                    <span style={{color: '#05386B', fontVariantNumeric: 'tabular-nums'}}>
+                    <span style={{color: 'var(--t-accent-strong, #05386B)', fontVariantNumeric: 'tabular-nums'}}>
                       {grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                     </span>{' '}
                     บาท ({grandTotal > 5000 ? 'e-GP' : '≤ 5,000'})
@@ -673,7 +673,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                       padding: '4px 8px',
                       borderRadius: 6,
                       border: '1px solid #cbd5e1',
-                      background: '#E6EBF0',
+                      background: 'var(--t-canvas, #E6EBF0)',
                       fontSize: '0.78rem',
                       cursor: 'pointer',
                     }}
@@ -682,10 +682,10 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                     เพิ่มรายการ
                   </button>
                 </div>
-                <div style={{overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: 8, background: '#FFFFFF'}}>
+                <div style={{overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: 8, background: 'var(--t-surface, #FFFFFF)'}}>
                   <table style={{width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem'}}>
                     <thead>
-                      <tr style={{background: '#E6EBF0', textAlign: 'left'}}>
+                      <tr style={{background: 'var(--t-canvas, #E6EBF0)', textAlign: 'left'}}>
                         <th style={{padding: '6px 8px'}}>รายการ</th>
                         <th style={{padding: '6px 8px', width: 72}}>จำนวน</th>
                         <th style={{padding: '6px 8px', width: 84}}>หน่วย</th>
@@ -767,7 +767,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                                   items: extracted.items.filter((_, i) => i !== idx),
                                 })
                               }
-                              style={{background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer'}}
+                              style={{background: 'none', border: 'none', color: 'var(--t-danger-text, #b91c1c)', cursor: 'pointer'}}
                             >
                               <Trash2 size={13} strokeWidth={1.75} />
                             </button>
@@ -798,7 +798,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                           gap: 8,
                           padding: '6px 10px',
                           borderRadius: 8,
-                          background: '#E6EBF0',
+                          background: 'var(--t-canvas, #E6EBF0)',
                           border: '1px solid #cbd5e1',
                           fontSize: '0.82rem',
                         }}
@@ -823,7 +823,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                             padding: '4px 8px',
                             borderRadius: 6,
                             border: '1px solid #cbd5e1',
-                            background: '#FFFFFF',
+                            background: 'var(--t-surface, #FFFFFF)',
                             fontSize: '0.78rem',
                           }}
                         >
@@ -849,7 +849,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '12px 18px',
-            background: '#E6EBF0',
+            background: 'var(--t-canvas, #E6EBF0)',
             borderTop: '1px solid #cbd5e1',
             gap: 8,
           }}
@@ -863,7 +863,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                 padding: '8px 14px',
                 borderRadius: 8,
                 border: '1px solid #cbd5e1',
-                background: '#F2F4F7',
+                background: 'var(--t-canvas, #F2F4F7)',
                 cursor: 'pointer',
                 fontSize: '0.85rem',
               }}
@@ -883,7 +883,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                 padding: '8px 14px',
                 borderRadius: 8,
                 border: '1px solid #cbd5e1',
-                background: '#F2F4F7',
+                background: 'var(--t-canvas, #F2F4F7)',
                 cursor: 'pointer',
                 fontSize: '0.85rem',
               }}
@@ -902,7 +902,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                   padding: '8px 16px',
                   borderRadius: 8,
                   border: '1px solid #05386B',
-                  background: '#05386B',
+                  background: 'var(--t-primary-bg, #05386B)',
                   color: '#FFFFFF',
                   fontWeight: 600,
                   cursor: analyzing || files.length === 0 ? 'not-allowed' : 'pointer',
@@ -934,7 +934,7 @@ export function AiProcurementImportModal({master, onCreateCase, onClose}: Props)
                   padding: '8px 16px',
                   borderRadius: 8,
                   border: '1px solid #05386B',
-                  background: '#05386B',
+                  background: 'var(--t-primary-bg, #05386B)',
                   color: '#FFFFFF',
                   fontWeight: 600,
                   cursor: creating ? 'not-allowed' : 'pointer',

@@ -51,10 +51,10 @@ interface Props {
 }
 
 const STATUS_META: Record<string, {label: string; dot: string; bg: string; color: string}> = {
-  AVAILABLE: {label: 'พร้อมใช้', dot: '#10B981', bg: '#ECFDF5', color: '#047857'},
-  LOANED: {label: 'กำลังถูกยืม', dot: '#F59E0B', bg: '#FFFBEB', color: '#B45309'},
-  MAINTENANCE: {label: 'ชำรุด / ซ่อมบำรุง', dot: '#D97706', bg: '#FEF3C7', color: '#92400E'},
-  DISPOSED: {label: 'จำหน่าย / สูญหาย', dot: '#71717A', bg: '#F4F4F5', color: '#52525B'},
+  AVAILABLE: {label: 'พร้อมใช้', dot: '#10B981', bg: '#ECFDF5', color: 'var(--t-ok-text, #047857)'},
+  LOANED: {label: 'กำลังถูกยืม', dot: '#F59E0B', bg: '#FFFBEB', color: 'var(--t-warn-text, #B45309)'},
+  MAINTENANCE: {label: 'ชำรุด / ซ่อมบำรุง', dot: '#D97706', bg: '#FEF3C7', color: 'var(--t-warn-text, #92400E)'},
+  DISPOSED: {label: 'จำหน่าย / สูญหาย', dot: '#71717A', bg: '#F4F4F5', color: 'var(--t-muted, #52525B)'},
 };
 
 function blankForm(defaultLocation: string) {
@@ -285,11 +285,11 @@ export function AssetRegistryTab({
         </div>
         <div className="inv-stat-card">
           <span>พร้อมใช้งาน</span>
-          <strong style={{fontVariantNumeric: 'tabular-nums', color: '#047857'}}>{toArabicDigits(counts.available)} รายการ</strong>
+          <strong style={{fontVariantNumeric: 'tabular-nums', color: 'var(--t-ok-text, #047857)'}}>{toArabicDigits(counts.available)} รายการ</strong>
         </div>
         <div className="inv-stat-card">
           <span>กำลังถูกยืม</span>
-          <strong style={{fontVariantNumeric: 'tabular-nums', color: '#B45309'}}>{toArabicDigits(counts.loaned)} รายการ</strong>
+          <strong style={{fontVariantNumeric: 'tabular-nums', color: 'var(--t-warn-text, #B45309)'}}>{toArabicDigits(counts.loaned)} รายการ</strong>
         </div>
         <div className="inv-stat-card">
           <span>ชำรุด / เกินกำหนดคืน</span>
@@ -319,7 +319,7 @@ export function AssetRegistryTab({
             gap: 4,
             padding: 4,
             borderRadius: 10,
-            background: '#F4F4F5',
+            background: 'var(--t-canvas, #F4F4F5)',
             flexWrap: 'wrap',
           }}
         >
@@ -365,7 +365,7 @@ export function AssetRegistryTab({
               height: 34,
               borderRadius: 8,
               border: '1px solid rgba(228,228,231,0.9)',
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
             }}
           >
             <Search size={14} color="#71717A" />
@@ -390,7 +390,7 @@ export function AssetRegistryTab({
               padding: '0 10px',
               height: 34,
               fontSize: 12.5,
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
             }}
           >
             <option value="ALL">ทุกประเภทครุภัณฑ์</option>
@@ -411,7 +411,7 @@ export function AssetRegistryTab({
               padding: '0 10px',
               height: 34,
               fontSize: 12.5,
-              background: '#FFFFFF',
+              background: 'var(--t-surface, #FFFFFF)',
             }}
           >
             <option value="ALL">ทุกห้อง / จุดเก็บ</option>
@@ -468,7 +468,7 @@ export function AssetRegistryTab({
                 height: 64,
                 borderRadius: 10,
                 border: '1px solid rgba(228,228,231,0.9)',
-                background: '#F4F4F5',
+                background: 'var(--t-canvas, #F4F4F5)',
                 overflow: 'hidden',
                 display: 'flex',
                 alignItems: 'center',
@@ -611,7 +611,7 @@ export function AssetRegistryTab({
       {activeTab !== 'HISTORY' ? (
         <section className="inv-card" aria-label="ตารางทะเบียนครุภัณฑ์ประจำกอง" style={{padding: 0, overflow: 'hidden'}}>
           {filteredAssets.length === 0 ? (
-            <div style={{padding: '32px 20px', textAlign: 'center', color: '#71717A'}}>
+            <div style={{padding: '32px 20px', textAlign: 'center', color: 'var(--t-muted, #71717A)'}}>
               <Laptop size={32} style={{margin: '0 auto 8px', opacity: 0.5}} />
               <div style={{fontWeight: 600, color: '#09090B', marginBottom: 4}}>
                 {visibleAssets.length === 0 ? 'ยังไม่มีครุภัณฑ์ในทะเบียน' : 'ไม่พบครุภัณฑ์ที่ตรงกับเงื่อนไข'}
@@ -656,7 +656,7 @@ export function AssetRegistryTab({
                                 borderRadius: 8,
                                 overflow: 'hidden',
                                 border: '1px solid rgba(228,228,231,0.85)',
-                                background: '#F4F4F5',
+                                background: 'var(--t-canvas, #F4F4F5)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -678,18 +678,18 @@ export function AssetRegistryTab({
                               <div style={{fontWeight: 600, color: '#09090B', fontSize: 13.5}}>{asset.name}</div>
                               <div style={{display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 1}}>
                                 {asset.categoryCode && (
-                                  <span style={{fontSize: 11, fontWeight: 600, padding: '1px 6px', borderRadius: 999, background: '#EFF6FF', color: '#1D4ED8'}}>
+                                  <span style={{fontSize: 11, fontWeight: 600, padding: '1px 6px', borderRadius: 999, background: 'var(--t-accent-soft-bg, #EFF6FF)', color: 'var(--t-accent-strong, #1D4ED8)'}}>
                                     {asset.categoryCode}
                                   </span>
                                 )}
                                 {asset.brandModel && (
-                                  <span style={{fontSize: 11.5, color: '#71717A'}}>{asset.brandModel}</span>
+                                  <span style={{fontSize: 11.5, color: 'var(--t-muted, #71717A)'}}>{asset.brandModel}</span>
                                 )}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td style={{fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: '#27272A'}}>
+                        <td style={{fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: 'var(--t-ink, #27272A)'}}>
                           {toArabicDigits(asset.assetCode)}
                         </td>
                         <td>
@@ -701,8 +701,8 @@ export function AssetRegistryTab({
                                 gap: 4,
                                 padding: '3px 8px',
                                 borderRadius: 999,
-                                background: '#F4F4F5',
-                                color: '#27272A',
+                                background: 'var(--t-canvas, #F4F4F5)',
+                                color: 'var(--t-ink, #27272A)',
                                 fontSize: 12,
                                 fontWeight: 600,
                               }}
@@ -744,11 +744,11 @@ export function AssetRegistryTab({
                             <span style={{width: 6, height: 6, borderRadius: '50%', background: meta.dot}} />
                             {loan ? `ยืมโดย ${loan.borrowerName}` : meta.label}
                           </span>
-                          <div style={{fontSize: 11.5, color: '#71717A', marginTop: 2}}>
+                          <div style={{fontSize: 11.5, color: 'var(--t-muted, #71717A)', marginTop: 2}}>
                             ผู้ดูแล: {asset.custodianName || '-'}
                           </div>
                         </td>
-                        <td className="inv-num" style={{fontVariantNumeric: 'tabular-nums', color: '#52525B', fontSize: 12.5}}>
+                        <td className="inv-num" style={{fontVariantNumeric: 'tabular-nums', color: 'var(--t-muted, #52525B)', fontSize: 12.5}}>
                           {formatShortDateArabic(asset.updatedAt || asset.acquisitionDate || asset.acquiredDate)}
                         </td>
                         <td className="inv-center" onClick={e => e.stopPropagation()}>
@@ -798,7 +798,7 @@ export function AssetRegistryTab({
               ประวัติการย้ายที่เก็บ ({toArabicDigits(allLocationLogs.length)} รายการ)
             </h3>
             {allLocationLogs.length === 0 ? (
-              <p style={{color: '#71717A', fontSize: 13, margin: 0}}>ยังไม่มีประวัติการย้ายที่เก็บ</p>
+              <p style={{color: 'var(--t-muted, #71717A)', fontSize: 13, margin: 0}}>ยังไม่มีประวัติการย้ายที่เก็บ</p>
             ) : (
               <div className="inv-table-wrap">
                 <table className="inv-table-ui">
@@ -817,7 +817,7 @@ export function AssetRegistryTab({
                         <td style={{fontVariantNumeric: 'tabular-nums'}}>{formatShortDateArabic(log.movedAt)}</td>
                         <td>
                           <strong>{log.assetName}</strong>{' '}
-                          <span style={{color: '#71717A', fontSize: 12}}>({toArabicDigits(log.assetCode)})</span>
+                          <span style={{color: 'var(--t-muted, #71717A)', fontSize: 12}}>({toArabicDigits(log.assetCode)})</span>
                         </td>
                         <td>
                           <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600}}>
@@ -840,7 +840,7 @@ export function AssetRegistryTab({
           <section className="inv-card" aria-label="ประวัติการยืม-คืนครุภัณฑ์">
             <h3 style={{margin: '0 0 10px'}}>ประวัติการยืม-คืนครุภัณฑ์ ({toArabicDigits(state.assetLoans.length)} ใบ)</h3>
             {state.assetLoans.length === 0 ? (
-              <p style={{color: '#71717A', fontSize: 13, margin: 0}}>ยังไม่มีรายการยืม-คืนครุภัณฑ์</p>
+              <p style={{color: 'var(--t-muted, #71717A)', fontSize: 13, margin: 0}}>ยังไม่มีรายการยืม-คืนครุภัณฑ์</p>
             ) : (
               <div className="inv-table-wrap">
                 <table className="inv-table-ui">
@@ -864,7 +864,7 @@ export function AssetRegistryTab({
                           </td>
                           <td>
                             {asset?.name ?? loan.assetId}{' '}
-                            {asset && <span style={{color: '#71717A', fontSize: 12}}>({toArabicDigits(asset.assetCode)})</span>}
+                            {asset && <span style={{color: 'var(--t-muted, #71717A)', fontSize: 12}}>({toArabicDigits(asset.assetCode)})</span>}
                           </td>
                           <td>{loan.borrowerName}</td>
                           <td style={{fontVariantNumeric: 'tabular-nums'}}>
@@ -940,7 +940,7 @@ export function AssetRegistryTab({
             style={{width: 'min(440px, 100%)', display: 'grid', gap: 12}}
           >
             <h3 style={{margin: 0}}>ย้ายที่เก็บ: {quickMoveAsset.name}</h3>
-            <div style={{fontSize: 12.5, color: '#52525B'}}>
+            <div style={{fontSize: 12.5, color: 'var(--t-muted, #52525B)'}}>
               ที่เก็บปัจจุบัน: <strong>{effectiveAssetLocation(quickMoveAsset)}</strong>
             </div>
             <label className="inv-field">
