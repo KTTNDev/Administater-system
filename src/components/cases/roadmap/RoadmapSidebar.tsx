@@ -12,6 +12,7 @@ import {
   Paperclip,
   Plus,
   Printer,
+  ShoppingCart,
   Trash2,
 } from 'lucide-react';
 import type {SavedDraft} from '@/lib/document';
@@ -29,6 +30,10 @@ interface Props {
   onCreateCoreDoc: (templateId: DocumentType, stageId: string) => void;
   onCreateCircular?: (
     circularType: 'W804' | 'W119_TABLE1' | 'W119_TABLE2',
+    stageId: string,
+  ) => void;
+  onCreateProcurement?: (
+    procurementType: 'BUY' | 'HIRE' | 'RENT',
     stageId: string,
   ) => void;
   onOpenCloneDoc: (stageId: string) => void;
@@ -51,6 +56,7 @@ export function RoadmapSidebar({
   onSelectItem,
   onCreateCoreDoc,
   onCreateCircular,
+  onCreateProcurement,
   onOpenCloneDoc,
   onAttachCoreDoc,
   onAddExternalSlot,
@@ -64,6 +70,7 @@ export function RoadmapSidebar({
   const [targetStageId, setTargetStageId] = useState<string>(folder.stages[0]?.id ?? '');
   const [showDocPicker, setShowDocPicker] = useState(false);
   const [showCircularPicker, setShowCircularPicker] = useState(false);
+  const [showProcurementPicker, setShowProcurementPicker] = useState(false);
   const [showAttachPicker, setShowAttachPicker] = useState(false);
   const [addingStage, setAddingStage] = useState(false);
   const [newStageTitle, setNewStageTitle] = useState('');
@@ -333,6 +340,7 @@ export function RoadmapSidebar({
               disabled={busy}
               onClick={() => {
                 setShowCircularPicker(v => !v);
+                setShowProcurementPicker(false);
                 setShowDocPicker(false);
                 setShowAttachPicker(false);
               }}
@@ -381,6 +389,69 @@ export function RoadmapSidebar({
                 >
                   <FileSpreadsheet size={13} strokeWidth={1.75} />
                   ว 119 ตาราง 2 (ขออนุมัติก่อนดำเนินการ)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {onCreateProcurement && (
+          <>
+            <button
+              type="button"
+              className="cf-btn"
+              disabled={busy}
+              onClick={() => {
+                setShowProcurementPicker(v => !v);
+                setShowCircularPicker(false);
+                setShowDocPicker(false);
+                setShowAttachPicker(false);
+              }}
+            >
+              <ShoppingCart size={15} strokeWidth={1.75} />
+              + สร้างงานจัดซื้อ / จ้าง / เช่า
+            </button>
+
+            {showProcurementPicker && (
+              <div className="cf-doc-type-picker" role="menu" aria-label="เลือกประเภทงานจัดซื้อจัดจ้างจัดเช่า">
+                <button
+                  type="button"
+                  className="cf-btn cf-btn-sm"
+                  style={{justifyContent: 'flex-start'}}
+                  disabled={busy}
+                  onClick={() => {
+                    onCreateProcurement('BUY', activeStageId);
+                    setShowProcurementPicker(false);
+                  }}
+                >
+                  <ShoppingCart size={13} strokeWidth={1.75} />
+                  จัดซื้อ (วัสดุ / ครุภัณฑ์)
+                </button>
+                <button
+                  type="button"
+                  className="cf-btn cf-btn-sm"
+                  style={{justifyContent: 'flex-start'}}
+                  disabled={busy}
+                  onClick={() => {
+                    onCreateProcurement('HIRE', activeStageId);
+                    setShowProcurementPicker(false);
+                  }}
+                >
+                  <ShoppingCart size={13} strokeWidth={1.75} />
+                  จัดจ้าง (จ้างเหมา / ซ่อมแซม)
+                </button>
+                <button
+                  type="button"
+                  className="cf-btn cf-btn-sm"
+                  style={{justifyContent: 'flex-start'}}
+                  disabled={busy}
+                  onClick={() => {
+                    onCreateProcurement('RENT', activeStageId);
+                    setShowProcurementPicker(false);
+                  }}
+                >
+                  <ShoppingCart size={13} strokeWidth={1.75} />
+                  จัดเช่า (เช่าสถานที่ / อุปกรณ์)
                 </button>
               </div>
             )}

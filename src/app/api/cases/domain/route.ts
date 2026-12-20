@@ -26,6 +26,7 @@ import {CaseConflictError} from '@/lib/cases/repository';
 import {CaseFolderSchema, CaseVariableKindSchema} from '@/lib/cases/schema';
 import {
   createCircularCaseForFolder,
+  createProcurementCaseForFolder,
   ensureCasesMigrated,
   loadAllCoreDraftsMap,
   loadCrossModuleContext,
@@ -188,6 +189,14 @@ const ActionSchema = z.discriminatedUnion('action', [
     title: z.string().trim().max(300).optional(),
   }),
   z.object({
+    action: z.literal('createProcurementInFolder'),
+    expectedVersion: z.number().int().nonnegative().optional(),
+    folderId: z.string().min(1),
+    stageId: z.string().min(1),
+    procurementType: z.enum(['BUY', 'HIRE', 'RENT']),
+    title: z.string().trim().max(300).optional(),
+  }),
+  z.object({
     action: z.literal('attachCoreDoc'),
     expectedVersion: z.number().int().nonnegative().optional(),
     folderId: z.string().min(1),
@@ -276,6 +285,7 @@ export async function POST(request: Request) {
     let createdId: string | undefined;
     let createdDocument: SavedDraft | undefined;
     let createdCircularCaseId: string | undefined;
+    let createdProcurementCaseId: string | undefined;
 
     switch (cmd.action) {
       case 'upsertFolder': {
@@ -466,6 +476,44 @@ export async function POST(request: Request) {
         createdCircularCaseId = createdCircular.caseInput.id;
         break;
       }
+      case 'createProcurementInFolder': {
+        const current = sqliteCaseRepository.load();
+        const folder = current.data.folders.find(f => f.id === cmd.folderId);
+        if (!folder) throw new Error('ไม่พบแฟ้มงานที่ระบุ');
+        const createdProc = createProcurementCaseForFolder({
+          procurementType: cmd.procurementType,
+          title: cmd.title,
+          folderTitle: folder.title,
+          fiscalYearBE: folder.fiscalYearBE,
+        });
+        const stageItems = folder.items.filter(i => i.stageId === cmd.stageId);
+        const nextOrder = stageItems.reduce((m, i) => Math.max(m, i.order), -1) + 1;
+        const itemId = `link-${randomUUID().slice(0, 8)}`;
+        const nextFolder = {
+          ...folder,
+          items: [
+            ...folder.items,
+            {
+              kind: 'LINKED_MODULE_REF' as const,
+              id: itemId,
+              stageId: cmd.stageId,
+              order: nextOrder,
+              targetModule: 'PROCUREMENT' as const,
+              targetId: createdProc.caseInput.id,
+              title:
+                createdProc.caseInput.projectTitleShort ||
+                createdProc.caseInput.budgetLine.categoryType ||
+                'งานจัดซื้อจัดจ้าง',
+              includePdfInBinder: true,
+            },
+          ],
+          updatedAt: new Date().toISOString(),
+        };
+        sqliteCaseRepository.upsertFolder(nextFolder);
+        createdId = itemId;
+        createdProcurementCaseId = createdProc.caseInput.id;
+        break;
+      }
       case 'attachCoreDoc': {
         const current = sqliteCaseRepository.load();
         const folder = current.data.folders.find(f => f.id === cmd.folderId);
@@ -580,7 +628,13 @@ export async function POST(request: Request) {
     }
 
     return Response.json(
-      {...buildDomainPayload(), createdId, createdDocument, createdCircularCaseId},
+      {
+        ...buildDomainPayload(),
+        createdId,
+        createdDocument,
+        createdCircularCaseId,
+        createdProcurementCaseId,
+      },
       {headers: PRIVATE_HEADERS},
     );
   } catch (e) {

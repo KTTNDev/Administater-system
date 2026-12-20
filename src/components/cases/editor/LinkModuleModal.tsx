@@ -23,6 +23,10 @@ interface Props {
     stageId: string,
     circularType: 'W804' | 'W119_TABLE1' | 'W119_TABLE2',
   ) => void;
+  onCreateProcurement?: (
+    stageId: string,
+    procurementType: 'BUY' | 'HIRE' | 'RENT',
+  ) => void;
   onLink: (selection: {
     stageId: string;
     targetModule: LinkedModuleTarget;
@@ -43,6 +47,7 @@ export function LinkModuleModal({
   availableLegalDocs,
   alreadyLinkedTargets,
   onCreateCircular,
+  onCreateProcurement,
   onLink,
   onClose,
 }: Props) {
@@ -166,7 +171,7 @@ export function LinkModuleModal({
               className={`cf-tab ${tab === 'PROCUREMENT' ? 'is-active' : ''}`}
               onClick={() => setTab('PROCUREMENT')}
             >
-              จัดซื้อจัดจ้าง ({availableProcurement.length})
+              จัดซื้อ / จ้าง / เช่า ({availableProcurement.length})
             </button>
             <button
               type="button"
@@ -210,11 +215,11 @@ export function LinkModuleModal({
                       gap: 6,
                       padding: '8px 10px',
                       borderRadius: 9,
-                      background: '#F2F4F7',
-                      border: '1px solid #CBD5E1',
+                      background: 'var(--t-surface-subtle, #F2F4F7)',
+                      border: '1px solid var(--t-border-strong, #CBD5E1)',
                     }}
                   >
-                    <span style={{fontSize: '0.8rem', fontWeight: 700, color: '#0F172A', marginRight: 4}}>
+                    <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--t-ink, #0F172A)', marginRight: 4}}>
                       สร้างใหม่และผูกเข้าแฟ้ม:
                     </span>
                     <button
@@ -327,48 +332,126 @@ export function LinkModuleModal({
               </>
             )}
 
-            {tab === 'PROCUREMENT' &&
-              (filteredProc.length === 0 ? (
-                <div className="cf-empty">ไม่พบงานจัดซื้อจัดจ้างในระบบ</div>
-              ) : (
-                filteredProc.map(p => (
+            {tab === 'PROCUREMENT' && (
+              <>
+                {onCreateProcurement && (
                   <div
-                    key={p.id}
                     style={{
-                      border: '1px solid #dbe4f0',
-                      borderRadius: 10,
-                      padding: '10px 12px',
                       display: 'flex',
-                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
                       alignItems: 'center',
-                      gap: 10,
+                      gap: 6,
+                      padding: '8px 10px',
+                      borderRadius: 9,
+                      background: 'var(--t-surface-subtle, #F2F4F7)',
+                      border: '1px solid var(--t-border-strong, #CBD5E1)',
                     }}
                   >
-                    <div>
-                      <div style={{fontWeight: 700, fontSize: '0.9rem'}}>{p.title}</div>
-                      <div style={{fontSize: '0.8rem', color: '#475569'}}>
-                        เลขที่สั่ง: {p.poNumber || 'รอออกเลข'} · ผู้ขาย: {p.vendorName || '-'} ·{' '}
-                        <strong>{p.grandTotal.toLocaleString('th-TH', {minimumFractionDigits: 2})} บาท</strong> ({p.methodLabel})
-                      </div>
-                    </div>
+                    <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--t-ink, #0F172A)', marginRight: 4}}>
+                      สร้างใหม่และผูกเข้าแฟ้ม:
+                    </span>
                     <button
                       type="button"
                       className="cf-btn cf-btn-primary cf-btn-sm"
-                      onClick={() =>
-                        onLink({
-                          stageId,
-                          targetModule: 'PROCUREMENT',
-                          targetId: p.id,
-                          title: p.title,
-                          includePdfInBinder,
-                        })
-                      }
+                      onClick={() => onCreateProcurement(stageId, 'BUY')}
                     >
-                      ผูกเข้าแฟ้ม
+                      <Plus size={13} strokeWidth={1.75} />
+                      จัดซื้อ
+                    </button>
+                    <button
+                      type="button"
+                      className="cf-btn cf-btn-sm"
+                      onClick={() => onCreateProcurement(stageId, 'HIRE')}
+                    >
+                      <Plus size={13} strokeWidth={1.75} />
+                      จัดจ้าง
+                    </button>
+                    <button
+                      type="button"
+                      className="cf-btn cf-btn-sm"
+                      onClick={() => onCreateProcurement(stageId, 'RENT')}
+                    >
+                      <Plus size={13} strokeWidth={1.75} />
+                      จัดเช่า
                     </button>
                   </div>
-                ))
-              ))}
+                )}
+
+                {filteredProc.length === 0 ? (
+                  <div className="cf-empty">ไม่พบงานจัดซื้อ / จัดจ้าง / จัดเช่าในระบบ</div>
+                ) : (
+                  filteredProc.map(p => {
+                    const isLinked = alreadyLinkedTargets?.has(`PROCUREMENT:${p.id}`) ?? false;
+                    const typeBadge =
+                      p.procurementType === 'HIRE'
+                        ? {label: 'จัดจ้าง', bg: 'var(--t-info-bg, #EFF6FF)', color: 'var(--t-info-text, #1D4ED8)'}
+                        : p.procurementType === 'RENT'
+                          ? {label: 'จัดเช่า', bg: 'var(--t-warn-bg, #FFFBEB)', color: 'var(--t-warn-text, #B45309)'}
+                          : {label: 'จัดซื้อ', bg: 'var(--t-ok-bg, #ECFDF5)', color: 'var(--t-ok-text, #047857)'};
+                    return (
+                      <div
+                        key={p.id}
+                        style={{
+                          border: '1px solid var(--t-border, #dbe4f0)',
+                          borderRadius: 10,
+                          padding: '10px 12px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 10,
+                        }}
+                      >
+                        <div style={{minWidth: 0}}>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+                            <span
+                              style={{
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                padding: '1px 7px',
+                                borderRadius: 999,
+                                background: typeBadge.bg,
+                                color: typeBadge.color,
+                              }}
+                            >
+                              {typeBadge.label}
+                            </span>
+                            <span style={{fontWeight: 700, fontSize: '0.9rem'}}>{p.title}</span>
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '0.8rem',
+                              color: 'var(--t-muted, #475569)',
+                              marginTop: 2,
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            เลขที่สั่ง: {p.poNumber || 'รอออกเลข'} · ผู้ขาย: {p.vendorName || '-'} · ปีงบ {p.fiscalYearBE} ·{' '}
+                            <strong>{p.grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2})} บาท</strong> ({p.methodLabel})
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isLinked}
+                          className={`cf-btn cf-btn-sm ${isLinked ? '' : 'cf-btn-primary'}`}
+                          style={{flexShrink: 0}}
+                          onClick={() =>
+                            onLink({
+                              stageId,
+                              targetModule: 'PROCUREMENT',
+                              targetId: p.id,
+                              title: p.title,
+                              includePdfInBinder,
+                            })
+                          }
+                        >
+                          {isLinked ? 'ผูกในแฟ้มแล้ว' : 'ผูกเข้าแฟ้ม'}
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </>
+            )}
 
             {tab === 'INVENTORY_REQUISITION' &&
               (filteredReq.length === 0 ? (

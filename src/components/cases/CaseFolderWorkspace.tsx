@@ -108,6 +108,11 @@ interface Props {
     stageId: string,
     circularType: 'W804' | 'W119_TABLE1' | 'W119_TABLE2',
   ) => Promise<{itemId?: string; circularCaseId?: string}>;
+  onCreateProcurement: (
+    folderId: string,
+    stageId: string,
+    procurementType: 'BUY' | 'HIRE' | 'RENT',
+  ) => Promise<{itemId?: string; procurementCaseId?: string}>;
   onCloneCoreDoc: (input: {
     folderId: string;
     stageId: string;
@@ -166,6 +171,7 @@ export function CaseFolderWorkspace({
   onRenameFolder,
   onCreateCoreDoc,
   onCreateCircular,
+  onCreateProcurement,
   onCloneCoreDoc,
   onAttachCoreDoc,
   onSaveBlueprint,
@@ -441,6 +447,40 @@ export function CaseFolderWorkspace({
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'สร้างชุดเอกสาร ว 804 / ว 119 ไม่สำเร็จ');
+    }
+  }
+
+  async function handleCreateProcurement(
+    procurementType: 'BUY' | 'HIRE' | 'RENT',
+    stageId: string,
+  ) {
+    setError('');
+    try {
+      if (dirty) {
+        await onSaveFolder(folder);
+        setBaseline(JSON.stringify(folder));
+        onDirtyChange?.(false);
+      }
+      const res = await onCreateProcurement(folder.id, stageId, procurementType);
+      setLinkModalStageId(null);
+      if (res.itemId) setSelectedItemId(res.itemId);
+      if (res.procurementCaseId && onOpenProcurementCase) {
+        onDirtyChange?.(false);
+        const targetCaseId = res.procurementCaseId;
+        const targetItemId = res.itemId;
+        window.setTimeout(() => {
+          onOpenProcurementCase({
+            caseId: targetCaseId,
+            returnToCaseFolder: {
+              folderId: folder.id,
+              folderTitle: folder.title,
+              itemId: targetItemId,
+            },
+          });
+        }, 0);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'สร้างงานจัดซื้อ / จัดจ้าง / จัดเช่าไม่สำเร็จ');
     }
   }
 
@@ -1175,6 +1215,7 @@ export function CaseFolderWorkspace({
             onSelectItem={setSelectedItemId}
             onCreateCoreDoc={(tplId, stageId) => void handleCreateCoreDoc(tplId, stageId)}
             onCreateCircular={(type, stageId) => void handleCreateCircular(type, stageId)}
+            onCreateProcurement={(type, stageId) => void handleCreateProcurement(type, stageId)}
             onOpenCloneDoc={stageId => setCloneModalStageId(stageId)}
             onAttachCoreDoc={(docId, stageId) => void handleAttachCoreDoc(docId, stageId)}
             onAddExternalSlot={handleAddExternalSlot}
@@ -1774,6 +1815,9 @@ export function CaseFolderWorkspace({
           }
           onCreateCircular={(stageId, circularType) =>
             void handleCreateCircular(circularType, stageId)
+          }
+          onCreateProcurement={(stageId, procurementType) =>
+            void handleCreateProcurement(procurementType, stageId)
           }
           onLink={selection => void handleLinkModule(selection)}
           onClose={() => setLinkModalStageId(null)}

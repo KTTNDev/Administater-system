@@ -19,6 +19,7 @@ import type {
 export interface AvailableProcurementLink {
   id: string;
   title: string;
+  procurementType?: 'BUY' | 'HIRE' | 'RENT';
   poNumber: string;
   date: string;
   fiscalYearBE: number;
@@ -121,6 +122,7 @@ export interface CaseDomainPayload {
   createdId?: string;
   createdDocument?: SavedDraft;
   createdCircularCaseId?: string;
+  createdProcurementCaseId?: string;
 }
 
 export interface UploadedCaseFile {

@@ -39,7 +39,7 @@ import {
   saveCircularCase,
 } from '../procurement/circulars/storage';
 import type {AgencyConfig, ProcurementCaseInput} from '../procurement/types';
-import {cleanForExport, type StoredCase} from '../procurement/workspace/model';
+import {cleanForExport, newCase, type StoredCase} from '../procurement/workspace/model';
 import {
   resolveAllLinkedModules,
   type CrossModuleLegalRecord,
@@ -329,6 +329,7 @@ export function resolveDraftTokensWithLiveCase(
 export interface AvailableProcurementLink {
   id: string;
   title: string;
+  procurementType: 'BUY' | 'HIRE' | 'RENT';
   poNumber: string;
   date: string;
   fiscalYearBE: number;
@@ -505,6 +506,33 @@ export function createCircularCaseForFolder(input: {
   return saveCircularCase(record);
 }
 
+export function createProcurementCaseForFolder(input: {
+  procurementType: 'BUY' | 'HIRE' | 'RENT';
+  title?: string;
+  folderTitle?: string;
+  fiscalYearBE?: number;
+}): StoredCase {
+  const master = procurementRepo.getMasterData().data;
+  const record = newCase(master, input.procurementType);
+  const typeLabel =
+    input.procurementType === 'HIRE'
+      ? 'จ้าง'
+      : input.procurementType === 'RENT'
+        ? 'เช่า'
+        : 'ซื้อ';
+  const cleanTitle = (input.title || input.folderTitle || '').trim();
+  if (cleanTitle) {
+    record.caseInput.projectTitleShort = cleanTitle;
+  } else if (!record.caseInput.projectTitleShort) {
+    record.caseInput.projectTitleShort = `โครงการ${typeLabel}ใหม่`;
+  }
+  if (input.fiscalYearBE && Number.isFinite(input.fiscalYearBE)) {
+    record.caseInput.budgetLine.fiscalYearBE = input.fiscalYearBE;
+    record.caseInput.docs.doc10_purchaseOrder.fiscalYearBE = input.fiscalYearBE;
+  }
+  return procurementRepo.saveCase(record);
+}
+
 export interface AvailableInventoryReqLink {
   id: string;
   runningNo: string;
@@ -597,6 +625,7 @@ export function loadCrossModuleContext(): LoadedCrossModuleContext {
             record.caseInput.projectTitleShort ||
             record.caseInput.budgetLine.categoryType ||
             'งานจัดซื้อจัดจ้าง',
+          procurementType: record.caseInput.procurementType ?? 'BUY',
           poNumber: rawPo ? `${agency.codes.poPrefix} ${rawPo}/${fy}` : '',
           date:
             record.caseInput.docs.doc10_purchaseOrder.date ||
@@ -628,6 +657,7 @@ export function loadCrossModuleContext(): LoadedCrossModuleContext {
       availableProcurement.push({
         id: c.id,
         title: c.projectTitleShort || c.budgetLine.categoryType || 'งานจัดซื้อจัดจ้าง',
+        procurementType: c.procurementType ?? 'BUY',
         poNumber,
         date: c.docs.doc10_purchaseOrder.date || c.docs.doc1_approvePrinciple.date || '',
         fiscalYearBE: c.budgetLine.fiscalYearBE,

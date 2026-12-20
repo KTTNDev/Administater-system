@@ -359,6 +359,24 @@ export function CaseFolderListPage({
           );
           return {itemId: next.createdId, circularCaseId: next.createdCircularCaseId};
         }}
+        onCreateProcurement={async (folderId, stageId, procurementType) => {
+          const typeLabel =
+            procurementType === 'HIRE'
+              ? 'จัดจ้าง'
+              : procurementType === 'RENT'
+                ? 'จัดเช่า'
+                : 'จัดซื้อ';
+          const next = await runAction(
+            {
+              action: 'createProcurementInFolder',
+              folderId,
+              stageId,
+              procurementType,
+            },
+            `สร้างและผูกงาน${typeLabel}เข้าแฟ้มแล้ว`,
+          );
+          return {itemId: next.createdId, procurementCaseId: next.createdProcurementCaseId};
+        }}
         onCloneCoreDoc={async input => {
           const next = await runAction(
             {
