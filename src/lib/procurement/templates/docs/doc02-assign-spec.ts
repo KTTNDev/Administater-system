@@ -1,11 +1,105 @@
-import {memo, paragraph as p, cluster, signatory, approvalBoxes, law21, type TemplateContext} from '../helpers';
+import {toThaiDigits} from '../../formatting';
+import {
+  approvalBoxes,
+  cluster,
+  dateText,
+  documentModel,
+  law21,
+  memo,
+  paragraph as p,
+  routingStrip,
+  signatory,
+  text,
+  type TemplateContext,
+} from '../helpers';
+
+export function resolveSpecAssignees(x: TemplateContext) {
+  const custom = (x.c.specAssignees ?? []).filter(m => m.fullName.trim() && m.position.trim());
+  if (custom.length > 0) {
+    return custom.map((m, idx) => ({
+      id: m.personId ?? `spec-${idx + 1}`,
+      fullName: m.fullName.trim(),
+      position: m.position.trim(),
+      roleLabel:
+        custom.length === 1
+          ? 'เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะฯ'
+          : m.role === 'CHAIRPERSON' || idx === 0
+            ? 'ประธานกรรมการ'
+            : idx === custom.length - 1
+              ? 'กรรมการและเลขานุการ'
+              : 'กรรมการ',
+    }));
+  }
+  const officer = x.c.signatories.procurementOfficer;
+  return [
+    {
+      id: officer.id,
+      fullName: officer.fullName,
+      position: officer.position,
+      roleLabel: 'เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะฯ',
+    },
+  ];
+}
+
+export function getSpecAssigneeRoleTitle(x: TemplateContext) {
+  const assignees = resolveSpecAssignees(x);
+  return assignees.length > 1
+    ? 'คณะกรรมการกำหนดรายละเอียดคุณลักษณะเฉพาะและราคากลาง'
+    : 'เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะและราคากลาง';
+}
+
 export function buildDoc02(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
+  const assignees = resolveSpecAssignees(x);
+  const roleTitle = getSpecAssigneeRoleTitle(x);
+
+  if (c.docs.doc2_assignSpec.docFormat === 'ORDER') {
+    const assigneeBlocks = assignees.map((person, i) =>
+      p(
+        `${toThaiDigits(i + 1)}. ${person.fullName} ตำแหน่ง ${person.position} เป็น${person.roleLabel}`,
+        undefined,
+        false,
+      ),
+    );
+    const doc = documentModel(x, '2', 'ORDER', `คำสั่ง${a.municipalityName}`, [
+      p(
+        `ด้วย ${a.municipalityName} โดย${a.divisionName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ${c.purposeText} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง`,
+      ),
+      p(
+        `อาศัยอำนาจตามความในพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงแต่งตั้ง${roleTitle}สำหรับการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังต่อไปนี้`,
+      ),
+      ...assigneeBlocks,
+      p(
+        `**อำนาจและหน้าที่** ดำเนินการจัดทำร่างขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะของ${x.title} จำนวน ${x.count} รายการ ที่จะดำเนินการ${t.actionVerb} พร้อมกำหนดราคากลางหรือราคาอ้างอิงให้เป็นไปตามกฎหมาย ระเบียบ และหนังสือสั่งการที่เกี่ยวข้อง แล้วรายงานผลต่อ${c.signatories.mayor.position}เพื่อพิจารณาอนุมัติต่อไป`,
+      ),
+      p('ทั้งนี้ ตั้งแต่บัดนี้เป็นต้นไป'),
+      cluster(
+        [`สั่ง ณ วันที่ ${dateText(c.docs.doc2_assignSpec.date)}`],
+        [signatory(c.signatories.mayor)],
+      ),
+    ]);
+    doc.header.lines = [
+      text(`คำสั่ง${a.municipalityName}`),
+      text(`ที่ ${x.numbers.doc2_assignSpec || '........'}`),
+      text(`เรื่อง แต่งตั้ง${roleTitle}`),
+      text(`สำหรับการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`),
+      text(`ของ${a.divisionName} ${a.municipalityName} โดยวิธีเฉพาะเจาะจง`),
+      '................................................................',
+    ];
+    doc.routingStrip = routingStrip(x);
+    return doc;
+  }
+
+  const assigneeText =
+    assignees.length === 1
+      ? `${assignees[0].fullName} ตำแหน่ง ${assignees[0].position} เป็นเจ้าหน้าที่ โดยให้มีหน้าที่ดำเนินการกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`
+      : `ผู้มีรายชื่อดังต่อไปนี้ เป็น${roleTitle}สำหรับค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ได้แก่ ${assignees.map((m, i) => `${toThaiDigits(i + 1)}. ${m.fullName} ตำแหน่ง ${m.position} (${m.roleLabel})`).join(' ')}`;
+
   return memo(x, '2', `ขออนุมัติมอบหมายหน้าที่การกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, [
     p(x.budgetNarrative, 'เรื่องเดิม'),
     p(`เนื่องจาก ${a.divisionName} ${a.municipalityName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ เพื่อใช้ในการปฏิบัติงานราชการของ${a.divisionName} ให้เป็นไปอย่างเรียบร้อยและเกิดความสะดวกแก่เจ้าหน้าที่ผู้ปฏิบัติงาน`, 'ข้อเท็จจริง'),
     ...law21(),
-    p(`เพื่อความเป็นระเบียบเรียบร้อย และให้การ${t.actionVerb}เป็นไปด้วยความเรียบร้อยถูกต้องตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงมอบหมายให้ ${c.signatories.procurementOfficer.fullName} ตำแหน่ง ${c.signatories.procurementOfficer.position} เป็นเจ้าหน้าที่ โดยให้มีหน้าที่ดำเนินการกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, 'ข้อพิจารณาและข้อเสนอ'),
+    p(`เพื่อความเป็นระเบียบเรียบร้อย และให้การ${t.actionVerb}เป็นไปด้วยความเรียบร้อยถูกต้องตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงมอบหมายให้ ${assigneeText}`, 'ข้อพิจารณาและข้อเสนอ'),
     cluster(['จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และแจ้งเจ้าหน้าที่ที่เกี่ยวข้องดำเนินการต่อไป'], [signatory(c.signatories.divisionDirector)], approvalBoxes(x, 2, '2')),
   ]);
 }

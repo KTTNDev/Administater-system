@@ -157,8 +157,9 @@ export function BinderNavigator({
       terms,
       inspectorBindings:Object.fromEntries(['6.1','6.2','11.1','11.2','11.3'].map(id=>[id,input.inspectors])),
       penaltyRatePercent:input.penaltyRatePercent??terms.defaultPenaltyRatePercent,
+      docs:input.docs,
     }),
-    [computed,input.workflowModeOverride,input.manualDocumentOverrides,input.inspectors,input.penaltyRatePercent,terms,total],
+    [computed,input.workflowModeOverride,input.manualDocumentOverrides,input.inspectors,input.penaltyRatePercent,input.docs,terms,total],
   );
 
   const filesBySlot=useMemo(()=>{

@@ -27,9 +27,11 @@ export const DraftCaseSchema = ProcurementCaseInputSchema.extend({
   vendor:VendorSchema.extend({shopName:z.string(),contactPersonName:z.string(),address:z.string(),phone:z.string(),taxId:z.preprocess(cleanDigits(13),z.string().regex(/^\d{0,13}$/)),smeExpiryDate:blankOrDate.optional()}),
   items:z.array(z.object({id:z.string().min(1),description:z.string(),quantity:z.number().finite().nonnegative(),unit:z.string(),unitPrice:z.number().finite().nonnegative()})).max(1000),
   inspectors:z.array(z.object({personId:z.string().optional(),fullName:z.string(),position:z.string(),role:z.enum(['INSPECTOR','CHAIRPERSON','MEMBER'])})).max(3),
+  specAssignees:z.array(z.object({personId:z.string().optional(),fullName:z.string(),position:z.string(),role:z.enum(['INSPECTOR','CHAIRPERSON','MEMBER'])})).max(5).optional(),
   signatories:z.object({procurementOfficer:draftPerson,divisionDirector:draftPerson,municipalClerk:draftPerson,mayor:draftPerson}),
   docs:z.object({
     ...Object.fromEntries(MEMO_TRACK.map(k=>[k,draftEntry])) as Record<typeof MEMO_TRACK[number],typeof draftEntry>,
+    doc2_assignSpec:draftEntry.extend({docFormat:z.enum(['MEMO','ORDER']).optional(),yearBE:z.number().optional()}),
     doc6_2_inspectorOrder:draftEntry.extend({yearBE:z.number().optional()}),
     doc8_winnerAnnouncement:z.object({registryLogNo:z.preprocess(cleanDigits(),z.string().regex(/^\d*$/)).optional(),date:blankOrDate.optional()}),
     doc9_contractNotice:draftEntry,doc10_purchaseOrder:draftEntry.extend({fiscalYearBE:z.number().optional()}),
@@ -145,7 +147,13 @@ export function cleanForExport(input:DraftCase):unknown {
     return val;
   };
   const clean=(v:unknown):unknown=>Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,val])=>[k,normalizeField(k,val)]).filter(([k,val])=>val!==''||!['date','runningNo','registryLogNo','laasDate','laasPurchaseReportNo','laasContractNo','egpProjectNo','inspectionControlNo','deliveryDate','smeExpiryDate','projectTitleShort','warrantyText'].includes(String(k))).map(([k,val])=>[k,clean(val)])):v;
-  return clean(input);
+  const cleaned=clean(input) as Record<string,unknown>;
+  if(Array.isArray(cleaned.specAssignees)){
+    const valid=(cleaned.specAssignees as Array<{fullName?:string;position?:string}>).filter(m=>m&&m.fullName?.trim()&&m.position?.trim());
+    if(valid.length)cleaned.specAssignees=valid;
+    else delete cleaned.specAssignees;
+  }
+  return cleaned;
 }
 export function evaluateDraft(input:DraftCase){
   const parsed=ProcurementCaseInputSchema.safeParse(cleanForExport(input));
@@ -159,6 +167,7 @@ export function evaluateDraft(input:DraftCase){
       const checks:Array<[string,string|undefined]> = key==='doc8_winnerAnnouncement' ? [['date',row.date]] : [['date',row.date],['runningNo',number]];
       for(const [field,value] of checks)if(!value)issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:[docId],field:`docs.${key}.${field}`,messageTh:`เอกสาร ${docId} ยังไม่ระบุ${field==='date'?'วันที่':'เลขที่ / เลขทะเบียน'}`});
     }
+    if(input.docs.doc2_assignSpec.docFormat==='ORDER'&&!input.docs.doc2_assignSpec.yearBE)issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:['2'],field:'docs.doc2_assignSpec.yearBE',messageTh:'กรอกปี พ.ศ. ของคำสั่งแต่งตั้งเจ้าหน้าที่กำหนดคุณลักษณะ'});
     if(!input.docs.doc6_2_inspectorOrder.yearBE)issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:['6.2'],field:'docs.doc6_2_inspectorOrder.yearBE',messageTh:'กรอกปี พ.ศ. ของคำสั่งแต่งตั้งผู้ตรวจรับ'});
     if(!input.docs.doc10_purchaseOrder.fiscalYearBE)issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:['10'],field:'docs.doc10_purchaseOrder.fiscalYearBE',messageTh:'กรอกปีงบประมาณของใบสั่งซื้อ / จ้าง'});
   }
@@ -172,15 +181,19 @@ export function fieldLabel(path:string){
 export function cloneCaseSafely(source:StoredCase):StoredCase {
   const result=structuredClone(source),blank=newCase();result.caseInput.id=crypto.randomUUID();result.caseInput.docs=blank.caseInput.docs;result.caseInput.attachments={photoPaths:[]};result.caseInput.inspectionResult={isCorrect:true,isComplete:true,hasPenalty:false};result.caseInput.budgetSpentBefore=0;result.version=0;result.updatedAt='';result.dueAcknowledged=false;result.tracker=defaultCaseTracker();result.externalFiles=[];return result;
 }
+export function getTimelineTrack(input:DraftCase,key:TimelineKey,defaultTrack:NumberTrack):NumberTrack{
+  if(key==='doc2_assignSpec'&&input.docs.doc2_assignSpec.docFormat==='ORDER')return 'MUNICIPAL_ORDER';
+  return defaultTrack;
+}
 export function registryEntries(input:DraftCase):RegistryEntry[]{
-  return TIMELINE.flatMap(([,key,, ,track])=>{const row=input.docs[key],runningNo=key==='doc8_winnerAnnouncement'?input.docs.doc8_winnerAnnouncement.registryLogNo:('runningNo' in row?row.runningNo:undefined),yearBE=key==='doc10_purchaseOrder'?input.docs.doc10_purchaseOrder.fiscalYearBE:key==='doc6_2_inspectorOrder'?input.docs.doc6_2_inspectorOrder.yearBE:row.date?Number(row.date.slice(0,4))+543:undefined;return runningNo&&/^\d+$/.test(runningNo)&&yearBE?[{track,yearBE,runningNo}]:[];});
+  return TIMELINE.flatMap(([,key,, ,defaultTrack])=>{const track=getTimelineTrack(input,key,defaultTrack),row=input.docs[key],runningNo=key==='doc8_winnerAnnouncement'?input.docs.doc8_winnerAnnouncement.registryLogNo:('runningNo' in row?row.runningNo:undefined),yearBE=key==='doc10_purchaseOrder'?input.docs.doc10_purchaseOrder.fiscalYearBE:key==='doc6_2_inspectorOrder'?input.docs.doc6_2_inspectorOrder.yearBE:key==='doc2_assignSpec'&&input.docs.doc2_assignSpec.docFormat==='ORDER'?(input.docs.doc2_assignSpec.yearBE??(row.date?Number(row.date.slice(0,4))+543:undefined)):row.date?Number(row.date.slice(0,4))+543:undefined;return runningNo&&/^\d+$/.test(runningNo)&&yearBE?[{track,yearBE,runningNo}]:[];});
 }
 export function suggestNumbers(input:DraftCase,registry:RegistryEntry[]){
   const result=structuredClone(input),used=[...registry,...registryEntries(input)];
-  for(const [,key,,,track] of TIMELINE){
-    const row=result.docs[key],f=key==='doc8_winnerAnnouncement'?'registryLogNo':'runningNo',record=row as Record<string,string|number|undefined>;
+  for(const [,key,,,defaultTrack] of TIMELINE){
+    const track=getTimelineTrack(result,key,defaultTrack),row=result.docs[key],f=key==='doc8_winnerAnnouncement'?'registryLogNo':'runningNo',record=row as Record<string,string|number|undefined>;
     if(record[f])continue;
-    const year=key==='doc10_purchaseOrder'?(result.docs.doc10_purchaseOrder.fiscalYearBE??result.budgetLine.fiscalYearBE):key==='doc6_2_inspectorOrder'?(result.docs.doc6_2_inspectorOrder.yearBE??(row.date?Number(row.date.slice(0,4))+543:undefined)):row.date?Number(row.date.slice(0,4))+543:undefined;
+    const year=key==='doc10_purchaseOrder'?(result.docs.doc10_purchaseOrder.fiscalYearBE??result.budgetLine.fiscalYearBE):key==='doc6_2_inspectorOrder'?(result.docs.doc6_2_inspectorOrder.yearBE??(row.date?Number(row.date.slice(0,4))+543:undefined)):key==='doc2_assignSpec'&&result.docs.doc2_assignSpec.docFormat==='ORDER'?(result.docs.doc2_assignSpec.yearBE??(row.date?Number(row.date.slice(0,4))+543:undefined)):row.date?Number(row.date.slice(0,4))+543:undefined;
     if(!year)continue;const runningNo=suggestNextNumber(used,track,year);record[f]=runningNo;used.push({track,yearBE:year,runningNo});
   }return result;
 }
@@ -190,6 +203,9 @@ export function smartTimeline(input:DraftCase){
   let prior=start;
   for(const [,key,,stage] of TIMELINE){const row=result.docs[key];if(!row.date){const target=stage===1?prior:stage===2?result.docs.doc3_reportSpec.date!:stage===3?addCalendarDays(result.docs.doc10_purchaseOrder.date!,result.deliveryDays):result.docs.doc12_finalSummary.date!;row.date=nextWorkingDay(target>prior?target:prior);}prior=row.date;}
   result.docs.laasDate ||= result.docs.doc6_1_purchaseRequest.date;
+  if(result.docs.doc2_assignSpec.docFormat==='ORDER'&&result.docs.doc2_assignSpec.date){
+    result.docs.doc2_assignSpec.yearBE ||= Number(result.docs.doc2_assignSpec.date.slice(0,4))+543;
+  }
   result.docs.doc6_2_inspectorOrder.yearBE ||= Number(result.docs.doc6_2_inspectorOrder.date!.slice(0,4))+543;
   result.docs.doc10_purchaseOrder.fiscalYearBE ||= result.budgetLine.fiscalYearBE;
   return result;

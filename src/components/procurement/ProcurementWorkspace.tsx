@@ -196,7 +196,7 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  const linkedDocIds=new Set(core.links.filter(row=>row.draft).map(row=>row.doc_id));
  const externalFiles=record.externalFiles??[];
  const terms=getProcurementTerms(record.caseInput.procurementType);
- const activeManifest=buildBinderManifest(computed??{workflowMode:mode,workflowModeOverride:record.caseInput.workflowModeOverride,manualDocumentOverrides:record.caseInput.manualDocumentOverrides,terms,inspectorBindings:Object.fromEntries(['6.1','6.2','11.1','11.2','11.3'].map(id=>[id,record.caseInput.inspectors])),penaltyRatePercent:record.caseInput.penaltyRatePercent??terms.defaultPenaltyRatePercent});
+ const activeManifest=buildBinderManifest(computed??{workflowMode:mode,workflowModeOverride:record.caseInput.workflowModeOverride,manualDocumentOverrides:record.caseInput.manualDocumentOverrides,terms,inspectorBindings:Object.fromEntries(['6.1','6.2','11.1','11.2','11.3'].map(id=>[id,record.caseInput.inspectors])),penaltyRatePercent:record.caseInput.penaltyRatePercent??terms.defaultPenaltyRatePercent,docs:record.caseInput.docs});
  const allSlotIds:ExternalDocSlot[]=[...activeManifest.map(row=>row.docId),'OTHER'];
  const selectedRow=activeManifest.find(row=>row.docId===selected);
  const isSelectedExternal=selected==='OTHER'||(!!selectedRow&&selectedRow.source!=='GENERATED');

@@ -15,5 +15,9 @@ export function suggestNextNumber(entries: ReadonlyArray<{
 type FormattableRegistry = Omit<DocRegistry,typeof MEMO_TRACK[number]> & {[K in typeof MEMO_TRACK[number]]:Partial<DocRegistry[K]>};
 export function formatDocumentNumbers(docs: FormattableRegistry, agency: AgencyConfig) {
     const memos = Object.fromEntries(MEMO_TRACK.map(k => [k, docs[k].runningNo ? `${agency.codes.internalMemoPrefix}/${docs[k].runningNo}` : ''])) as Record<typeof MEMO_TRACK[number], string>;
+    if (docs.doc2_assignSpec.docFormat === 'ORDER') {
+        const y = docs.doc2_assignSpec.yearBE ?? (docs.doc2_assignSpec.date ? Number(docs.doc2_assignSpec.date.slice(0, 4)) + 543 : undefined);
+        memos.doc2_assignSpec = docs.doc2_assignSpec.runningNo && y ? `${docs.doc2_assignSpec.runningNo}/${y}` : (docs.doc2_assignSpec.runningNo ?? '');
+    }
     return { ...memos, doc6_2_inspectorOrder: docs.doc6_2_inspectorOrder.runningNo && docs.doc6_2_inspectorOrder.yearBE ? `${docs.doc6_2_inspectorOrder.runningNo}/${docs.doc6_2_inspectorOrder.yearBE}` : '', doc8_winnerAnnouncement: '', announcementRegistryLogNo: docs.doc8_winnerAnnouncement.registryLogNo ?? '', doc9_contractNotice: docs.doc9_contractNotice.runningNo ? `${agency.codes.externalLetterPrefix}/${docs.doc9_contractNotice.runningNo}` : '', doc10_purchaseOrder: docs.doc10_purchaseOrder.runningNo && docs.doc10_purchaseOrder.fiscalYearBE ? `${agency.codes.poPrefix} ${docs.doc10_purchaseOrder.runningNo}/${docs.doc10_purchaseOrder.fiscalYearBE}` : '' };
 }

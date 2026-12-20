@@ -3,6 +3,7 @@ import {useMemo,useState} from 'react';
 import {Bell,BellRing,CalendarCheck2,CheckCircle2,Clock,Hash,Send,Sparkles} from 'lucide-react';
 import {
   defaultCaseTracker,
+  getTimelineTrack,
   smartTimeline,
   suggestNumbers,
   TIMELINE,
@@ -332,8 +333,14 @@ export function ProcurementWorkflowBoard({
                             : '';
                       const dateVal = entry.date ?? '';
                       const done = Boolean(numVal && dateVal);
-                      const trackMeta = REGISTRY_TRACK_META[track];
+                      const effectiveTrack = getTimelineTrack(d, key, track);
+                      const trackMeta = REGISTRY_TRACK_META[effectiveTrack];
                       const isEgpRef = isEgp && !['6.2', '10'].includes(docId) && ['6.1', '7', '8', '9', '12'].includes(docId);
+                      const doc2Format = d.docs.doc2_assignSpec.docFormat ?? 'MEMO';
+                      const displayLabel =
+                        key === 'doc2_assignSpec' && doc2Format === 'ORDER'
+                          ? 'คำสั่งแต่งตั้งผู้กำหนดคุณลักษณะ'
+                          : label;
 
                       return (
                         <tr key={key} className={done ? 'is-done' : isEgpRef ? 'is-egp-muted' : undefined}>
@@ -342,7 +349,58 @@ export function ProcurementWorkflowBoard({
                             <strong>{docId}</strong>
                           </td>
                           <td>
-                            <div className="pw-wf-doc-label">{label}</div>
+                            <div className="pw-wf-doc-label">{displayLabel}</div>
+                            {key === 'doc2_assignSpec' && (
+                              <div className="pw-wf-sub-inline" style={{flexWrap: 'wrap', gap: 6}}>
+                                <select
+                                  aria-label="รูปแบบเอกสารข้อ 2"
+                                  value={doc2Format}
+                                  style={{
+                                    height: 24,
+                                    minHeight: 24,
+                                    padding: '1px 6px',
+                                    borderRadius: 5,
+                                    border: '1px solid var(--t-border-strong, #CBD5E1)',
+                                    background: 'var(--t-input-bg, #FFFFFF)',
+                                    color: 'var(--t-ink, #0F172A)',
+                                    fontSize: 11.5,
+                                  }}
+                                  onChange={e => {
+                                    const nextFmt = e.target.value === 'ORDER' ? 'ORDER' : 'MEMO';
+                                    update(n => {
+                                      n.caseInput.docs.doc2_assignSpec.docFormat = nextFmt;
+                                      if (nextFmt === 'ORDER' && !n.caseInput.docs.doc2_assignSpec.yearBE) {
+                                        const dt = n.caseInput.docs.doc2_assignSpec.date;
+                                        n.caseInput.docs.doc2_assignSpec.yearBE = dt
+                                          ? Number(dt.slice(0, 4)) + 543
+                                          : n.caseInput.budgetLine.fiscalYearBE;
+                                      }
+                                    });
+                                  }}
+                                >
+                                  <option value="MEMO">บันทึกข้อความ</option>
+                                  <option value="ORDER">คำสั่งเทศบาล</option>
+                                </select>
+                                {doc2Format === 'ORDER' && (
+                                  <>
+                                    <span>ปีคำสั่ง พ.ศ.</span>
+                                    <input
+                                      type="number"
+                                      className="pw-wf-year-input"
+                                      value={d.docs.doc2_assignSpec.yearBE ?? ''}
+                                      placeholder="2570"
+                                      onChange={e =>
+                                        update(n => {
+                                          n.caseInput.docs.doc2_assignSpec.yearBE = e.target.value
+                                            ? Number(e.target.value)
+                                            : undefined;
+                                        })
+                                      }
+                                    />
+                                  </>
+                                )}
+                              </div>
+                            )}
                             {key === 'doc6_2_inspectorOrder' && (
                               <div className="pw-wf-sub-inline">
                                 <span>ปีคำสั่ง พ.ศ.</span>

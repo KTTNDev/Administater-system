@@ -49,15 +49,15 @@ export function getBinderDocControl(
     let missingDateLabel='ยังไม่ลงวันที่';
     let jumpNumberField=`docs.${key}.runningNo`;
 
-    if(key==='doc6_2_inspectorOrder'){
-      const num=docs.doc6_2_inspectorOrder.runningNo?.trim();
-      const year=docs.doc6_2_inspectorOrder.yearBE;
+    if(key==='doc6_2_inspectorOrder'||(key==='doc2_assignSpec'&&docs.doc2_assignSpec.docFormat==='ORDER')){
+      const num=(key==='doc6_2_inspectorOrder'?docs.doc6_2_inspectorOrder.runningNo:docs.doc2_assignSpec.runningNo)?.trim();
+      const year=key==='doc6_2_inspectorOrder'?docs.doc6_2_inspectorOrder.yearBE:docs.doc2_assignSpec.yearBE;
       missingDateLabel='ยังไม่ลงวันที่สั่ง';
       if(num&&year)numberText=`คำสั่ง ${num}/${year}`;
       else if(num){
         numberText=`คำสั่ง ${num}/?`;
         missingNumberLabel='ยังไม่ระบุปี พ.ศ.';
-        jumpNumberField='docs.doc6_2_inspectorOrder.yearBE';
+        jumpNumberField=`docs.${key}.yearBE`;
       }else{
         missingNumberLabel='ยังไม่จองเลขคำสั่ง';
       }

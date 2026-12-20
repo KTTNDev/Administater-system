@@ -29,6 +29,9 @@ export function syncProcurementDraft<T extends Draft>(current:T, generated:Draft
   if(current.procurementSource&&generated.procurementSource&&(current.procurementSource.caseId!==generated.procurementSource.caseId||current.procurementSource.docId!==generated.procurementSource.docId))throw new Error('ร่างหนังสือนี้ไม่ได้มาจากงานและเอกสารเดียวกัน ไม่สามารถ Sync ข้ามงานได้');
   const result=structuredClone(current);
   let changed=false;
+  if(current.type!==generated.type){
+    result.type=generated.type;changed=true;
+  }
   // Explicit Sync also upgrades previously linked generic forms, without replacing editor-owned media.
   if(current.layout==='standard'&&generated.layout.startsWith('procurement-')){
     result.layout=generated.layout;result.firstPageTop=generated.firstPageTop;changed=true;
@@ -78,9 +81,9 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     const key=docId in registryKeys?registryKeys[docId as keyof typeof registryKeys]:null;
     const date=key?c.docs[key].date??'':docId==='4.1'?c.docs.doc3_reportSpec.date:c.docs.doc11_1_inspectionReport.date??'';
     const type:Draft['type']=model.family==='MEMO'?'internal':model.family==='ORDER'?'order':model.family==='ANNOUNCEMENT'?'announcement':model.family==='EXTERNAL_LETTER'?'external':'other';
-    const subject=docId==='6.2'?model.header.lines[2].replace(/^เรื่อง\s*/,''):docId==='8'?model.header.lines[1].replace(/^เรื่อง\s*/,''):model.header.subject??model.title;
+    const subject=model.family==='ORDER'?model.header.lines[2].replace(/^เรื่อง\s*/,''):docId==='8'?model.header.lines[1].replace(/^เรื่อง\s*/,''):model.header.subject??model.title;
     const layout=({'4.1':'procurement-tor','10':'procurement-po','11.2':'procurement-inspection','11.3':'procurement-photos'} as const)[docId as '4.1'|'10'|'11.2'|'11.3'];
-    const headerSubtitle=toThaiDigits((docId==='6.2'?model.header.lines.slice(3,-1):docId==='8'?model.header.lines.slice(2,-1):[]).join('\n'));
+    const headerSubtitle=toThaiDigits((model.family==='ORDER'?model.header.lines.slice(3,-1):docId==='8'?model.header.lines.slice(2,-1):[]).join('\n'));
     // Core already adds paragraph spacing. Empty separator paragraphs would double it.
     const body=toThaiDigits(model.pages.map((page,i)=>[i&&page.heading&&model.family!=='PHOTO_SHEET'?`## ${page.heading.join(' ')}`:'',...page.blocks.filter(block=>!layout||block.kind!=='metadata').map(blockText)].filter(Boolean).join('\n')).filter(Boolean).join('\n'));
     const autoSigner=['internal','external','order','announcement'].includes(type)||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3';
