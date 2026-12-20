@@ -10,24 +10,29 @@ process.chdir(root);
 const stageDir = path.join(root, 'electron-stage');
 const appStageDir = path.join(stageDir, 'app');
 
-/** Wraps a 256x256 PNG buffer into a valid single-image Windows .ico container. */
-function pngToIco(pngBuffer) {
+/** Wraps multiple PNG buffers (16..256px) into a multi-resolution Windows .ico container. */
+function pngsToIco(images) {
   const header = Buffer.alloc(6);
   header.writeUInt16LE(0, 0); // reserved
   header.writeUInt16LE(1, 2); // type 1 = ICO
-  header.writeUInt16LE(1, 4); // count = 1
+  header.writeUInt16LE(images.length, 4); // count
 
-  const entry = Buffer.alloc(16);
-  entry.writeUInt8(0, 0); // width 0 => 256
-  entry.writeUInt8(0, 1); // height 0 => 256
-  entry.writeUInt8(0, 2); // color palette
-  entry.writeUInt8(0, 3); // reserved
-  entry.writeUInt16LE(1, 4); // color planes
-  entry.writeUInt16LE(32, 6); // bits per pixel
-  entry.writeUInt32LE(pngBuffer.length, 8); // image size
-  entry.writeUInt32LE(22, 12); // offset (6 + 16)
+  let offset = 6 + images.length * 16;
+  const entries = images.map(({size, buffer}) => {
+    const entry = Buffer.alloc(16);
+    entry.writeUInt8(size >= 256 ? 0 : size, 0); // width (0 => 256)
+    entry.writeUInt8(size >= 256 ? 0 : size, 1); // height (0 => 256)
+    entry.writeUInt8(0, 2); // color palette
+    entry.writeUInt8(0, 3); // reserved
+    entry.writeUInt16LE(1, 4); // color planes
+    entry.writeUInt16LE(32, 6); // bits per pixel
+    entry.writeUInt32LE(buffer.length, 8); // image size
+    entry.writeUInt32LE(offset, 12); // offset
+    offset += buffer.length;
+    return entry;
+  });
 
-  return Buffer.concat([header, entry, pngBuffer]);
+  return Buffer.concat([header, ...entries, ...images.map(i => i.buffer)]);
 }
 
 function runNode(scriptRelPath, args, extraEnv = {}) {
@@ -47,16 +52,24 @@ async function main() {
   const skipNext = process.argv.includes('--skip-next');
   console.log('=== [1/4] Generating Windows app icon (.png + .ico) ===');
   fs.mkdirSync(stageDir, {recursive: true});
+  const proIcon = path.join(root, 'public', 'icons', 'app-icon.png');
   const srcLogo = path.join(root, 'public', 'icons', 'work-inventory-logo.jpg');
   const fallbackLogo = path.join(root, 'public', 'chalong-logo.jpg');
-  const iconSource = fs.existsSync(srcLogo) ? srcLogo : fallbackLogo;
+  const iconSource = fs.existsSync(proIcon) ? proIcon : fs.existsSync(srcLogo) ? srcLogo : fallbackLogo;
 
-  const png256 = await sharp(iconSource)
-    .resize(256, 256, {fit: 'cover'})
-    .png()
-    .toBuffer();
+  const icoSizes = [16, 24, 32, 48, 64, 128, 256];
+  const icoImages = await Promise.all(
+    icoSizes.map(async size => ({
+      size,
+      buffer: await sharp(iconSource)
+        .resize(size, size, {fit: 'contain', background: {r: 0, g: 0, b: 0, alpha: 0}, kernel: sharp.kernel.lanczos3})
+        .png()
+        .toBuffer(),
+    })),
+  );
+  const png256 = icoImages.find(i => i.size === 256).buffer;
   fs.writeFileSync(path.join(stageDir, 'app-icon.png'), png256);
-  fs.writeFileSync(path.join(stageDir, 'app-icon.ico'), pngToIco(png256));
+  fs.writeFileSync(path.join(stageDir, 'app-icon.ico'), pngsToIco(icoImages));
 
   if (!skipNext) {
     console.log('=== [2/4] Building Next.js Standalone Desktop Bundle ===');
