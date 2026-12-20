@@ -285,11 +285,12 @@ export function WorkspaceNavigation({
             title="พัฒนาระบบโดย นายกิตตินันท์ พลรบ · เจ้าพนักงานธุรการปฏิบัติงาน · กองสวัสดิการสังคม เทศบาลตำบลฉลอง"
           >
             <img
-              src="/icons/work-inventory-logo.jpg"
-              alt="เทศบาลตำบลฉลอง"
-              width={20}
-              height={20}
+              src="/icons/app-icon.png"
+              alt="WorkWorkWork"
+              width={24}
+              height={24}
               className="sidebar-credit-avatar"
+              style={{borderRadius: 6, objectFit: 'contain'}}
             />
             {!isCollapsed && (
               <div className="sidebar-credit-text">
