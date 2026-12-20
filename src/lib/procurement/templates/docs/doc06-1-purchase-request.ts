@@ -1,11 +1,13 @@
-import {memo, paragraph as p, itemsTable, itemsPricedTable, itemsDetailBlocks, needsAttachment, inspectorList, cluster, signatory, approvalBoxes, moneyText, text, type TemplateContext} from '../helpers';
+import {memo, paragraph as p, itemsTable, itemsPricedTable, itemsDetailBlocks, hasSpecAttachment, specAttachmentBlocks, specAttachmentTitle, needsAttachment, inspectorList, cluster, signatory, approvalBoxes, moneyText, text, type TemplateContext} from '../helpers';
 export function buildDoc061(x: TemplateContext) {
-  const {c, agency: a, terms: t} = x, attached = needsAttachment(x);
-  const itemSectionBlocks = attached
-    ? [p('รายละเอียดตามที่แนบ', '๒. รายละเอียดของพัสดุ')]
-    : c.itemDetailScope === 'ALL_ITEMS'
-      ? [p(`รายละเอียด${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังนี้`, '๒. รายละเอียดของพัสดุ'), ...itemsDetailBlocks(x, {includeTotal: false, prefixStyle: 'DECIMAL_2'})]
-      : [p(c.items.map((item, i) => `${i + 1}. ${item.description} จำนวน ${item.quantity} ${item.unit}`).join('\n'), '๒. รายละเอียดของพัสดุ')];
+  const {c, agency: a, terms: t} = x, hasSpec = hasSpecAttachment(x), attached = needsAttachment(x) || hasSpec;
+  const itemSectionBlocks = hasSpec
+    ? [p(`รายละเอียดตามเอกสารแนบท้าย (${specAttachmentTitle(x)})`, '๒. รายละเอียดของพัสดุ')]
+    : attached
+      ? [p('รายละเอียดตามที่แนบ', '๒. รายละเอียดของพัสดุ')]
+      : c.itemDetailScope === 'ALL_ITEMS'
+        ? [p(`รายละเอียด${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังนี้`, '๒. รายละเอียดของพัสดุ'), ...itemsDetailBlocks(x, {includeTotal: false, prefixStyle: 'DECIMAL_2'})]
+        : [p(c.items.map((item, i) => `${i + 1}. ${item.description} จำนวน ${item.quantity} ${item.unit}`).join('\n'), '๒. รายละเอียดของพัสดุ')];
   const doc = memo(x, '6.1', `รายงานขอ${t.shortVerb}${x.title}`, [
     p(`ด้วย ${a.divisionName} ${a.municipalityName} มีความประสงค์จะขอ${t.shortVerb}${x.title} โดยขอเบิกจ่ายตาม${x.budgetBasis} คงเหลือ ${moneyText(c.budgetRemainingBefore)} บาท เบิกจ่ายครั้งนี้ ${x.total} บาท ซึ่งมีรายละเอียดดังต่อไปนี้`),
     p(c.purposeText, '๑. เหตุผลและความจำเป็น'),
@@ -19,6 +21,17 @@ export function buildDoc061(x: TemplateContext) {
     ...inspectorList(x),
     cluster(['จึงเรียนมาเพื่อโปรดพิจารณา', `๑. เห็นชอบในรายงานขอ${t.shortVerb}ดังกล่าวข้างต้น`, `๒. อนุมัติแต่งตั้ง${x.inspectorTitle}ตามรายชื่อที่เสนอข้างต้น`], [signatory(c.signatories.procurementOfficer, 'เจ้าหน้าที่พัสดุ')], approvalBoxes(x, 3, '6.1')),
   ]);
-  if (attached) doc.pages.push({purpose: 'attachment', heading: ['เอกสารแนบท้าย', text(`${c.budgetLine.categoryType} จำนวน ${x.count} รายการ`)], blocks: [p(`แนบท้ายรายงานขอ${t.shortVerb} ที่ ${doc.header.number} ลงวันที่ ${doc.header.date}`, undefined, false), c.itemDetailScope === 'ALL_ITEMS' ? itemsPricedTable(x) : itemsTable(x)]});
+  if (attached) {
+    const customSpec = specAttachmentBlocks(x);
+    doc.pages.push({
+      purpose: 'attachment',
+      heading: ['เอกสารแนบท้าย', text(hasSpec ? specAttachmentTitle(x) : `${c.budgetLine.categoryType} จำนวน ${x.count} รายการ`)],
+      blocks: [
+        p(`แนบท้ายรายงานขอ${t.shortVerb} ที่ ${doc.header.number} ลงวันที่ ${doc.header.date}`, undefined, false),
+        c.itemDetailScope === 'ALL_ITEMS' || hasSpec ? itemsPricedTable(x) : itemsTable(x),
+        ...customSpec,
+      ],
+    });
+  }
   return doc;
 }

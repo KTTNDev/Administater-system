@@ -1,14 +1,16 @@
 import {toThaiDigits} from '../../formatting';
-import {documentModel, paragraph as p, itemsTable, itemsDetailBlocks, cluster, signatory, moneyText, type TemplateContext} from '../helpers';
+import {documentModel, paragraph as p, itemsTable, itemsDetailBlocks, hasSpecAttachment, specAttachmentBlocks, specAttachmentTitle, cluster, signatory, moneyText, text, type TemplateContext} from '../helpers';
 import {resolveSpecAssignees} from './doc02-assign-spec';
 export function buildDoc041(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
   const assignees = resolveSpecAssignees(x);
   const lead = assignees[0];
   const warrantyDisplay = c.warrantyText?.trim() ? c.warrantyText.trim() : c.warrantyYears && c.warrantyYears > 0 ? `${c.warrantyYears} ปี` : '-';
-  const specBlocks = c.itemDetailScope === 'ALL_ITEMS' && c.itemListStyle === 'NUMBERED'
-    ? itemsDetailBlocks(x, {includeTotal: true})
-    : [{...itemsTable(x), bordered: c.itemDetailScope === 'ALL_ITEMS' && c.itemListStyle === 'TABLE'}];
+  const specBlocks = hasSpecAttachment(x)
+    ? [p(`รายละเอียดตามเอกสารแนบท้าย (${specAttachmentTitle(x)})`)]
+    : c.itemDetailScope === 'ALL_ITEMS' && c.itemListStyle === 'NUMBERED'
+      ? itemsDetailBlocks(x, {includeTotal: true})
+      : [{...itemsTable(x), bordered: c.itemDetailScope === 'ALL_ITEMS' && c.itemListStyle === 'TABLE'}];
   const doc = documentModel(x, '4.1', 'TOR', `รายละเอียดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, [
     p(`ด้วย ${a.divisionName} จะ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, '๑. ความเป็นมา'),
     p(`เพื่อใช้ในการปฏิบัติงานราชการของ${a.divisionName} ให้เป็นไปอย่างเรียบร้อยและเกิดความสะดวกแก่เจ้าหน้าที่ผู้ปฏิบัติงาน`, '๒. วัตถุประสงค์'),
@@ -29,5 +31,17 @@ export function buildDoc041(x: TemplateContext) {
     cluster([], [signatory({id: lead.id, fullName: lead.fullName, position: lead.position}, assignees.length > 1 ? 'ประธานกรรมการกำหนดคุณลักษณะเฉพาะฯ' : 'เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ')]),
   ]);
   doc.header.lines.push('โดยวิธีเฉพาะเจาะจง');
+  const customSpecBlocks = specAttachmentBlocks(x);
+  if (customSpecBlocks.length > 0) {
+    doc.pages.push({
+      purpose: 'attachment',
+      heading: ['เอกสารแนบท้าย', text(specAttachmentTitle(x))],
+      blocks: [
+        p(`แนบท้ายรายละเอียดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, undefined, false),
+        ...customSpecBlocks,
+        cluster([], [signatory({id: lead.id, fullName: lead.fullName, position: lead.position}, assignees.length > 1 ? 'ประธานกรรมการกำหนดคุณลักษณะเฉพาะฯ' : 'เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ')]),
+      ],
+    });
+  }
   return doc;
 }

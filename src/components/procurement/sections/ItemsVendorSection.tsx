@@ -1,10 +1,10 @@
 import {useState} from 'react';
-import {History} from 'lucide-react';
+import {FilePlus2,FileText,History,Plus,Trash2,Upload} from 'lucide-react';
 import {toThaiBahtText} from '@/lib/procurement/formatting';
-import {SARABUN_RULES} from '@/lib/procurement/templates/sarabun-rules';
+import type {ExternalFile} from '@/lib/procurement/workspace/model';
 import {Field,formAmounts,Check,money,type EditorProps} from '../fields';
 import {PriceHistoryModal} from '../modals/PriceHistoryModal';
-export function ItemsVendorSection({record,master,update,onAddVendor}:EditorProps&{onAddVendor:()=>void}){
+export function ItemsVendorSection({record,master,update,onAddVendor,specFiles=[],uploadingSpec=false,onUploadSpecFiles,onPreviewSpec}:EditorProps&{onAddVendor:()=>void;specFiles?:ExternalFile[];uploadingSpec?:boolean;onUploadSpecFiles?:(files:File[])=>void;onPreviewSpec?:()=>void}){
  const d=record.caseInput,hire=d.procurementType==='HIRE',rent=d.procurementType==='RENT',totals=formAmounts(d.items,d.vendor.isVatRegistered),[vendorOpen,setVendorOpen]=useState(!d.vendor.shopName),[priceHistoryOpen,setPriceHistoryOpen]=useState(false);
  return <section className="pw-card" id="pw-section-items"><h2>{hire?'2 · รายการงานจ้างและผู้รับจ้าง':rent?'2 · รายการเช่าและผู้ให้เช่า':'2 · รายการและร้านค้า'}</h2><div className="pw-row"><label className="pw-field pw-grow">{hire?'เลือกผู้รับจ้าง / ร้านค้า':rent?'เลือกผู้ให้เช่า / ร้านค้า':'เลือกร้านค้า'}<select aria-label="เลือกร้านค้า" value={master.vendors.some(v=>v.id===d.vendor.id)?d.vendor.id:''} onChange={e=>{const v=master.vendors.find(v=>v.id===e.target.value);if(v)update(n=>{n.caseInput.vendor=structuredClone(v);});}}><option value="">{hire?'กรอกเอง หรือเลือกผู้รับจ้าง / ร้านค้า':rent?'กรอกเอง หรือเลือกผู้ให้เช่า / ร้านค้า':'กรอกเอง หรือเลือกร้านค้า'}</option>{master.vendors.map(v=><option key={v.id} value={v.id}>{v.shopName}</option>)}</select></label><button type="button" onClick={onAddVendor}>{hire?'+ เพิ่มผู้รับจ้าง / ร้านค้าใหม่':rent?'+ เพิ่มผู้ให้เช่า / ร้านค้าใหม่':'+ เพิ่มร้านค้าใหม่'}</button></div>
  <details open={vendorOpen} onToggle={e=>setVendorOpen(e.currentTarget.open)}><summary>{hire?'รายละเอียดผู้รับจ้าง':rent?'รายละเอียดผู้ให้เช่า':'รายละเอียดร้านค้า'} · {d.vendor.shopName||(hire?'กรอกข้อมูลผู้รับจ้าง':rent?'กรอกข้อมูลผู้ให้เช่า':'กรอกข้อมูลร้านค้า')} · คลิกเพื่อแก้ไข</summary><div className="pw-grid">{([['shopName',hire?'ชื่อผู้รับจ้าง / ร้านค้า':rent?'ชื่อผู้ให้เช่า / สถานที่':'ชื่อร้าน',hire?'ร้านช่างแอร์ฉลองเซอร์วิส':rent?'โรงแรม / ศูนย์ประชุมฉลอง':'ร้านดินสอสี'],['contactPersonName','ผู้เสนอราคา / ผู้ติดต่อ','นาย…'],['contactPersonTitle','ตำแหน่งผู้ติดต่อ','ผู้จัดการ'],['address',hire?'ที่อยู่ผู้รับจ้าง':rent?'ที่อยู่ผู้ให้เช่า':'ที่อยู่ร้าน','99 หมู่ 4…'],['phone','โทรศัพท์','0800000000'],['taxId','เลขประจำตัวผู้เสียภาษี (13 หลัก)','1234567890123'],['businessTypeTag','ประเภทธุรกิจ',hire||rent?'ให้บริการ':'ขายปลีก']] as const).map(([key,label,example])=><Field key={key} path={'vendor.'+key} label={label} value={d.vendor[key]} example={example} onChange={v=>update(n=>{n.caseInput.vendor[key]=key==='taxId'?v.replace(/[๐-๙]/g,ch=>String('๐๑๒๓๔๕๖๗๘๙'.indexOf(ch))).replace(/[\s-]+/g,'').slice(0,13):v;})}/>)}
@@ -13,9 +13,96 @@ export function ItemsVendorSection({record,master,update,onAddVendor}:EditorProp
  <div className="pw-row" style={{gap:8,flexWrap:'wrap'}}><button type="button" onClick={()=>update(n=>{n.caseInput.items.push({id:crypto.randomUUID(),description:'',quantity:1,unit:hire?'งาน':rent?'รายการ':'ชิ้น',unitPrice:0});})}>{hire?'+ เพิ่มรายการงานจ้าง':rent?'+ เพิ่มรายการเช่า':'+ เพิ่มรายการสินค้า'}</button><button type="button" onClick={()=>setPriceHistoryOpen(true)} style={{display:'inline-flex',alignItems:'center',gap:6}}><History size={14} strokeWidth={1.75}/>ดูประวัติราคาเคยซื้อ</button></div>
  {priceHistoryOpen&&<PriceHistoryModal onClose={()=>setPriceHistoryOpen(false)} onPickItem={picked=>update(n=>{const emptyIdx=n.caseInput.items.findIndex(it=>!it.description.trim()&&Number(it.unitPrice)===0);if(emptyIdx>=0){n.caseInput.items[emptyIdx]={...n.caseInput.items[emptyIdx],description:picked.description,unit:picked.unit,unitPrice:picked.unitPrice};}else{n.caseInput.items.push({id:crypto.randomUUID(),description:picked.description,quantity:1,unit:picked.unit,unitPrice:picked.unitPrice});}})}/>}
  <div className="pw-total" data-testid="totals"><strong>จำนวน {d.items.length} รายการ</strong><span>{hire?'มูลค่างานจ้าง ':rent?'มูลค่าเช่า ':'มูลค่าสินค้า '}{money(totals.subtotalExclVat)}</span><span>VAT 7% {money(totals.vatAmount)}</span><strong>รวมทั้งสิ้น {money(totals.grandTotal)} บาท</strong><p className={totals.error?'pw-error':undefined}>{totals.error||toThaiBahtText(totals.grandTotal)}</p></div>
- {(()=>{const mode=d.itemDisplayMode??'AUTO',scope=d.itemDetailScope??'COUNT_ONLY',style=d.itemListStyle??'NUMBERED';return <div className="pw-grid" style={{marginTop:10}}>
-   <label className="pw-field"><span>การแสดงรายการในเอกสารทั้งชุด (ข้อ 1, 2, 3, 6.1, 7, 8, 13)</span><select aria-label="ขอบเขตการแสดงรายการในเอกสาร" value={scope} onChange={e=>update(n=>{n.caseInput.itemDetailScope=e.target.value as 'COUNT_ONLY'|'ALL_ITEMS';})}><option value="COUNT_ONLY">แสดงเฉพาะจำนวนรวม (เช่น จำนวน {d.items.length} รายการ · กะทัดรัด)</option><option value="ALL_ITEMS">แสดงรายการทั้งหมดพร้อมจำนวนและราคา (แบบชุดเอกสารละเอียด)</option></select></label>
-   {scope==='ALL_ITEMS'?<label className="pw-field"><span>รูปแบบการจัดวางรายการ</span><select aria-label="รูปแบบการจัดวางรายการ" value={style} onChange={e=>update(n=>{n.caseInput.itemListStyle=e.target.value as 'NUMBERED'|'TABLE';})}><option value="NUMBERED">แสดงเป็นข้อ (รายการที่ ๑, รายการที่ ๒, ...)</option><option value="TABLE">แสดงเป็นตาราง (ลำดับ · รายการ · จำนวน · ราคา)</option></select></label>:<div/>}
-   <label className="pw-field pw-wide"><span>การแสดงรายการในข้อ 2 (รายงานขอ{hire?'จ้าง':rent?'เช่า':'ซื้อ'} 6.1)</span><select aria-label="การแสดงรายการในข้อ 2" value={mode} onChange={e=>update(n=>{n.caseInput.itemDisplayMode=e.target.value as 'AUTO'|'INLINE'|'ATTACHED';})}><option value="AUTO">อัตโนมัติ (พิมพ์ในข้อ 2 เมื่อไม่เกิน 3 รายการ / แนบท้ายเมื่อยาวกว่า)</option><option value="INLINE">พิมพ์รายการในข้อ 2 โดยตรง</option><option value="ATTACHED">แนบตารางท้ายเอกสาร</option></select></label>
- </div>;})()}</section>;
+ {(()=>{const mode=d.itemDisplayMode??'AUTO',scope=d.itemDetailScope??'COUNT_ONLY',style=d.itemListStyle??'NUMBERED',sa=d.specAttachment??{mode:'NONE' as const,title:'',sections:[]};
+   const defaultAttachTitle=hire?'รายละเอียดขอบเขตของงานจ้างแนบท้าย':rent?'รายละเอียดเงื่อนไขและรายการเช่าแนบท้าย':'รายละเอียดคุณลักษณะเฉพาะแนบท้าย';
+   const setSpecMode=(nextMode:'NONE'|'CREATE_DOC'|'UPLOAD_FILE')=>update(n=>{
+     const cur=n.caseInput.specAttachment??{mode:'NONE' as const,title:'',sections:[]};
+     const nextSections=nextMode==='CREATE_DOC'&&(!cur.sections||cur.sections.length===0)
+       ? n.caseInput.items.map((it,idx)=>({id:crypto.randomUUID(),heading:`${idx+1}. ${it.description||'รายการที่ '+(idx+1)}${it.quantity?` จำนวน ${it.quantity} ${it.unit}`:''}`,details:''}))
+       : (cur.sections??[]);
+     n.caseInput.specAttachment={mode:nextMode,title:cur.title||defaultAttachTitle,sections:nextSections};
+   });
+   return <>
+     <fieldset style={{marginTop:12}}>
+       <legend>รายละเอียดตามเอกสารแนบท้าย (กรณีรายละเอียด{hire?'งานจ้าง':rent?'การเช่า':'สินค้า/ครุภัณฑ์'}ยาวมาก)</legend>
+       <div className="pw-grid">
+         <label className="pw-field pw-wide">
+           <span>รูปแบบรายละเอียดหลัก</span>
+           <select aria-label="รูปแบบรายละเอียดตามเอกสารแนบท้าย" value={sa.mode} onChange={e=>setSpecMode(e.target.value as 'NONE'|'CREATE_DOC'|'UPLOAD_FILE')}>
+             <option value="NONE">ใช้รายการจากตารางด้านบนโดยตรง (ค่าเริ่มต้น)</option>
+             <option value="CREATE_DOC">รายละเอียดตามเอกสารแนบท้าย · สร้างหน้าเอกสารในระบบ (ใส่หัวข้อและรายละเอียดเป็นข้อๆ)</option>
+             <option value="UPLOAD_FILE">รายละเอียดตามเอกสารแนบท้าย · อัปโหลดไฟล์แนบท้าย (PDF / รูปภาพ)</option>
+           </select>
+         </label>
+       </div>
+       {sa.mode==='CREATE_DOC'&&<div style={{display:'grid',gap:10,marginTop:8}}>
+         <div className="pw-row" style={{justifyContent:'space-between',alignItems:'flex-end',gap:8}}>
+           <label className="pw-field pw-grow">
+             <span>ชื่อหัวเรื่องเอกสารแนบท้าย</span>
+             <input value={sa.title??''} placeholder={defaultAttachTitle} onChange={e=>update(n=>{if(!n.caseInput.specAttachment)n.caseInput.specAttachment={mode:'CREATE_DOC',title:'',sections:[]};n.caseInput.specAttachment.title=e.target.value;})}/>
+           </label>
+           <button type="button" onClick={()=>update(n=>{
+             const cur=n.caseInput.specAttachment??{mode:'CREATE_DOC' as const,title:defaultAttachTitle,sections:[]};
+             cur.sections=n.caseInput.items.map((it,idx)=>({
+               id:crypto.randomUUID(),
+               heading:`${idx+1}. ${it.description||'รายการที่ '+(idx+1)} จำนวน ${it.quantity} ${it.unit} เป็นเงิน ${money(totals.lineTotals[idx]??it.quantity*it.unitPrice)} บาท`,
+               details:cur.sections?.[idx]?.details??'',
+             }));
+             n.caseInput.specAttachment={...cur,mode:'CREATE_DOC'};
+           })} style={{display:'inline-flex',alignItems:'center',gap:5}}>
+             <FilePlus2 size={14} strokeWidth={1.75}/>ดึงหัวข้อจากตารางรายการ
+           </button>
+         </div>
+         {(sa.sections??[]).map((sec,idx)=><div key={sec.id} style={{padding:'10px 12px',borderRadius:8,border:'1px solid var(--t-border, #E4E4E7)',background:'var(--t-surface, #FFFFFF)',display:'grid',gap:8}}>
+           <div className="pw-row" style={{justifyContent:'space-between',gap:8}}>
+             <label className="pw-field pw-grow">
+               <span>หัวข้อที่ {idx+1}</span>
+               <input value={sec.heading} placeholder={`เช่น ${idx+1}. เครื่องคอมพิวเตอร์ All In One จำนวน 2 เครื่อง`} onChange={e=>update(n=>{const list=n.caseInput.specAttachment?.sections;if(list?.[idx])list[idx].heading=e.target.value;})}/>
+             </label>
+             <button type="button" aria-label={`ลบหัวข้อที่ ${idx+1}`} onClick={()=>update(n=>{n.caseInput.specAttachment?.sections?.splice(idx,1);})} style={{alignSelf:'flex-end',display:'inline-flex',alignItems:'center',gap:4}}>
+               <Trash2 size={13} strokeWidth={1.75}/>ลบ
+             </button>
+           </div>
+           <label className="pw-field">
+             <span>รายละเอียดเป็นข้อๆ (ขึ้นบรรทัดใหม่ทีละข้อ เช่น - ข้อกำหนดที่ 1)</span>
+             <textarea rows={4} value={sec.details} placeholder={'- คุณลักษณะหรือขอบเขตงานข้อย่อยที่ 1\n- คุณลักษณะหรือขอบเขตงานข้อย่อยที่ 2\n- เงื่อนไขการรับประกัน/การส่งมอบ'} onChange={e=>update(n=>{const list=n.caseInput.specAttachment?.sections;if(list?.[idx])list[idx].details=e.target.value;})}/>
+           </label>
+         </div>)}
+         <div className="pw-row" style={{gap:8}}>
+           <button type="button" onClick={()=>update(n=>{
+             const cur=n.caseInput.specAttachment??{mode:'CREATE_DOC' as const,title:defaultAttachTitle,sections:[]};
+             cur.sections=[...(cur.sections??[]),{id:crypto.randomUUID(),heading:`${(cur.sections?.length??0)+1}. `,details:''}];
+             n.caseInput.specAttachment={...cur,mode:'CREATE_DOC'};
+           })} style={{display:'inline-flex',alignItems:'center',gap:5}}>
+             <Plus size={14} strokeWidth={1.75}/>เพิ่มหัวข้อรายละเอียดแนบท้าย
+           </button>
+           {onPreviewSpec&&<button type="button" onClick={onPreviewSpec} style={{display:'inline-flex',alignItems:'center',gap:5}}>
+             <FileText size={14} strokeWidth={1.75}/>ดูตัวอย่างเอกสารแนบท้าย (ข้อ 4.1)
+           </button>}
+         </div>
+       </div>}
+       {sa.mode==='UPLOAD_FILE'&&<div style={{display:'grid',gap:8,marginTop:8}}>
+         <label className="pw-field">
+           <span>ชื่อเอกสารแนบท้าย (ใช้อ้างอิงในรายงานขอ{hire?'จ้าง':rent?'เช่า':'ซื้อ'} และใบสั่ง{hire?'จ้าง':rent?'เช่า':'ซื้อ'})</span>
+           <input value={sa.title??''} placeholder={defaultAttachTitle} onChange={e=>update(n=>{if(!n.caseInput.specAttachment)n.caseInput.specAttachment={mode:'UPLOAD_FILE',title:'',sections:[]};n.caseInput.specAttachment.title=e.target.value;})}/>
+         </label>
+         <div className="pw-row" style={{gap:8,alignItems:'center',flexWrap:'wrap'}}>
+           {onUploadSpecFiles&&<label className="pw-binder-upload" style={{display:'inline-flex',alignItems:'center',gap:6,padding:'6px 12px',borderRadius:7,fontSize:12.5,fontWeight:600}}>
+             <Upload size={14} strokeWidth={1.75}/>
+             <span>{uploadingSpec?'กำลังอัปโหลด…':'เลือกไฟล์เอกสารแนบท้าย (PDF / รูปภาพ)'}</span>
+             <input type="file" accept=".pdf,image/*" multiple disabled={uploadingSpec} onChange={e=>{const picked=Array.from(e.target.files??[]);e.target.value='';if(picked.length)onUploadSpecFiles(picked);}}/>
+           </label>}
+           {onPreviewSpec&&specFiles.length>0&&<button type="button" onClick={onPreviewSpec} style={{display:'inline-flex',alignItems:'center',gap:5}}>
+             <FileText size={14} strokeWidth={1.75}/>จัดการ/ดูไฟล์แนบ ({specFiles.length} ไฟล์)
+           </button>}
+         </div>
+         {specFiles.length>0?<ul style={{margin:0,paddingLeft:18,fontSize:12,color:'var(--t-ink, #171717)'}}>{specFiles.map(f=><li key={f.id}>{f.label||f.originalName||f.name} ({f.pages} หน้า)</li>)}</ul>:<small className="pw-muted">ยังไม่มีไฟล์แนบท้ายในช่อง 4.1 — อัปโหลดไฟล์ PDF หรือรูปภาพเพื่อให้ระบบรวมเข้าเล่ม PDF อัตโนมัติ</small>}
+       </div>}
+     </fieldset>
+     <div className="pw-grid" style={{marginTop:10}}>
+       <label className="pw-field"><span>การแสดงรายการในเอกสารทั้งชุด (ข้อ 1, 2, 3, 6.1, 7, 8, 13)</span><select aria-label="ขอบเขตการแสดงรายการในเอกสาร" value={scope} onChange={e=>update(n=>{n.caseInput.itemDetailScope=e.target.value as 'COUNT_ONLY'|'ALL_ITEMS';})}><option value="COUNT_ONLY">แสดงเฉพาะจำนวนรวม (เช่น จำนวน {d.items.length} รายการ · กะทัดรัด)</option><option value="ALL_ITEMS">แสดงรายการทั้งหมดพร้อมจำนวนและราคา (แบบชุดเอกสารละเอียด)</option></select></label>
+       {scope==='ALL_ITEMS'?<label className="pw-field"><span>รูปแบบการจัดวางรายการ</span><select aria-label="รูปแบบการจัดวางรายการ" value={style} onChange={e=>update(n=>{n.caseInput.itemListStyle=e.target.value as 'NUMBERED'|'TABLE';})}><option value="NUMBERED">แสดงเป็นข้อ (รายการที่ ๑, รายการที่ ๒, ...)</option><option value="TABLE">แสดงเป็นตาราง (ลำดับ · รายการ · จำนวน · ราคา)</option></select></label>:<div/>}
+       <label className="pw-field pw-wide"><span>การแสดงรายการในข้อ 2 (รายงานขอ{hire?'จ้าง':rent?'เช่า':'ซื้อ'} 6.1)</span><select aria-label="การแสดงรายการในข้อ 2" value={mode} onChange={e=>update(n=>{n.caseInput.itemDisplayMode=e.target.value as 'AUTO'|'INLINE'|'ATTACHED';})}><option value="AUTO">อัตโนมัติ (พิมพ์ในข้อ 2 เมื่อไม่เกิน 3 รายการ / แนบท้ายเมื่อยาวกว่า)</option><option value="INLINE">พิมพ์รายการในข้อ 2 โดยตรง</option><option value="ATTACHED">แนบตารางท้ายเอกสาร</option></select></label>
+     </div>
+   </>;})()}</section>;
 }

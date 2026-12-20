@@ -1,4 +1,4 @@
-import {documentModel, paragraph as p, table, vatFooter, cluster, signatory, dateText, moneyText, text, type TemplateContext} from '../helpers';
+import {documentModel, paragraph as p, table, vatFooter, hasSpecAttachment, specAttachmentTitle, cluster, signatory, dateText, moneyText, text, type TemplateContext} from '../helpers';
 export function buildDoc10(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
   const rows = x.options.poTableMode === 'ITEMIZED'
@@ -20,6 +20,7 @@ export function buildDoc10(x: TemplateContext) {
     p('๖. การประเมินผลการปฏิบัติงานของผู้ประกอบการ หน่วยงานของรัฐสามารถนำผลการปฏิบัติงานแล้วเสร็จตามสัญญาหรือข้อตกลงไปใช้ในการประเมินผลการปฏิบัติงานของผู้ประกอบการตามหลักเกณฑ์ที่กำหนด'),
     p(`๑. การติดอากรแสตมป์ให้เป็นไปตามประมวลกฎหมายรัษฎากร หากต้องการให้${t.orderDocTitle}มีผลตามกฎหมาย`, 'หมายเหตุ'),
     p(`๒. ${t.orderDocTitle} เลขที่ ${x.poNumber} ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ โดยวิธีเฉพาะเจาะจง`),
+    ...(hasSpecAttachment(x) ? [p(`๓. รายละเอียดคุณลักษณะเฉพาะและขอบเขตของงานเป็นไปตามเอกสารแนบท้าย (${specAttachmentTitle(x)})`)] : []),
     cluster([], [
       signatory(c.signatories.divisionDirector, t.orderingPartyLabel, c.docs.doc10_purchaseOrder.date),
       signatory({id: c.vendor.id, fullName: c.vendor.contactPersonName, position: c.vendor.contactPersonTitle}, `ผู้รับ${t.orderDocTitle}`, c.docs.doc10_purchaseOrder.date),

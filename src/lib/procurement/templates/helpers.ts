@@ -194,6 +194,39 @@ export function itemsDetailBlocks(
   }
   return rows;
 }
+export function hasSpecAttachment(x: TemplateContext): boolean {
+  const mode = x.c.specAttachment?.mode;
+  return mode === 'CREATE_DOC' || mode === 'UPLOAD_FILE';
+}
+export function specAttachmentTitle(x: TemplateContext): string {
+  const custom = x.c.specAttachment?.title?.trim();
+  if (custom) return custom;
+  return x.c.procurementType === 'HIRE'
+    ? 'รายละเอียดขอบเขตของงานจ้างแนบท้าย'
+    : x.c.procurementType === 'RENT'
+      ? 'รายละเอียดเงื่อนไขและรายการเช่าแนบท้าย'
+      : 'รายละเอียดคุณลักษณะเฉพาะแนบท้าย';
+}
+export function specAttachmentBlocks(x: TemplateContext): DocumentBlock[] {
+  const sa = x.c.specAttachment;
+  if (!sa || sa.mode !== 'CREATE_DOC') return [];
+  const valid = (sa.sections ?? []).filter(sec => sec.heading.trim() || sec.details.trim());
+  const blocks: DocumentBlock[] = [];
+  for (const [idx, sec] of valid.entries()) {
+    const headingText = sec.heading.trim()
+      ? sec.heading.trim()
+      : `ข้อ ${toThaiDigits(idx + 1)}`;
+    blocks.push(paragraph(`**${headingText}**`, undefined, false));
+    const lines = sec.details
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+    for (const line of lines) {
+      blocks.push(paragraph(line, undefined, false));
+    }
+  }
+  return blocks;
+}
 export const law21 = () => [paragraph('๑. พระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐', 'ข้อระเบียบและกฎหมาย'), paragraph('๒. ระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑')];
 export function vatFooter(x: TemplateContext, columns: number): TableBlock['footerRows'] {
   const row = (label: string, value: number, bold = false) => [{text: label, colspan: columns - 1, align: 'right' as const, bold}, {text: moneyText(value), align: 'right' as const, bold}];

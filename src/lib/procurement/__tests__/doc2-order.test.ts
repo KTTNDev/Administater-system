@@ -199,4 +199,46 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(extraD1.body).toContain('สมัยวิสามัญ สมัยที่ ๒ ประจำปี พ.ศ. ๒๕๖๙');
     expect(extraD1.body).toContain('มีมติให้โอนเพิ่มเงินงบประมาณรายจ่าย');
   });
+
+  it('supports specAttachment CREATE_DOC and UPLOAD_FILE modes across doc4.1, doc6.1, and doc10', () => {
+    const base = fixture();
+    const createDocCase = structuredClone(base);
+    createDocCase.specAttachment = {
+      mode: 'CREATE_DOC',
+      title: 'รายละเอียดคุณลักษณะเฉพาะครุภัณฑ์คอมพิวเตอร์แนบท้าย',
+      sections: [
+        {
+          id: 's1',
+          heading: '1. เครื่องคอมพิวเตอร์ All In One จำนวน 2 เครื่อง',
+          details: '- หน่วยประมวลผล (CPU) ไม่น้อยกว่า 4 Core 8 Thread\n- หน่วยความจำหลัก (RAM) ไม่น้อยกว่า 8 GB DDR4',
+        },
+        {
+          id: 's2',
+          heading: '2. เครื่องสำรองไฟฟ้า 1 kVA จำนวน 2 เครื่อง',
+          details: '- กำลังไฟฟ้าด้านนอกไม่น้อยกว่า 1 kVA (600 Watts)\n- สำรองไฟได้ไม่น้อยกว่า 15 นาที',
+        },
+      ],
+    };
+
+    const drafts = mapProcurementCaseToDrafts(createDocCase, defaultAgency);
+    const d41 = drafts.find(d => d.docId === '4.1')!.draft;
+    const d61 = drafts.find(d => d.docId === '6.1')!.draft;
+    const d10 = drafts.find(d => d.docId === '10')!.draft;
+
+    expect(d41.body).toContain('รายละเอียดตามเอกสารแนบท้าย');
+    expect(d41.body).toContain('เครื่องคอมพิวเตอร์ All In One');
+    expect(d41.body).toContain('หน่วยความจำหลัก (RAM)');
+    expect(d61.body).toContain('รายละเอียดตามเอกสารแนบท้าย');
+    expect(d61.body).toContain('เครื่องสำรองไฟฟ้า');
+    expect(d10.body).toContain('เป็นไปตามเอกสารแนบท้าย');
+
+    const uploadCase = structuredClone(base);
+    uploadCase.specAttachment = {
+      mode: 'UPLOAD_FILE',
+      title: 'แบบรูปรายการและเงื่อนไขการเช่าแนบท้าย',
+      sections: [],
+    };
+    const uploadD61 = mapProcurementCaseToDrafts(uploadCase, defaultAgency).find(d => d.docId === '6.1')!.draft;
+    expect(uploadD61.body).toContain('รายละเอียดตามเอกสารแนบท้าย (แบบรูปรายการและเงื่อนไขการเช่าแนบท้าย)');
+  });
 });

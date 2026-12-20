@@ -153,6 +153,17 @@ export function cleanForExport(input:DraftCase):unknown {
     if(valid.length)cleaned.specAssignees=valid;
     else delete cleaned.specAssignees;
   }
+  if(cleaned.specAttachment&&typeof cleaned.specAttachment==='object'){
+    const sa=cleaned.specAttachment as {mode?:string;title?:string;sections?:Array<{id?:string;heading?:string;details?:string}>};
+    if(!sa.mode||sa.mode==='NONE'){
+      delete cleaned.specAttachment;
+    }else{
+      if(!sa.title||!sa.title.trim())delete sa.title;
+      if(Array.isArray(sa.sections)){
+        sa.sections=sa.sections.filter(sec=>sec&&(sec.heading?.trim()||sec.details?.trim()));
+      }
+    }
+  }
   return cleaned;
 }
 export function evaluateDraft(input:DraftCase){
