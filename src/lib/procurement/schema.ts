@@ -28,6 +28,8 @@ export const SpecAttachmentSchema = z.object({
   sections: z.array(SpecAttachmentSectionSchema).max(50).default([]),
 }).strict();
 export const Doc1ConfigSchema = z.object({
+  factsIntro: z.string().max(4000).optional(),
+  factsClosing: z.string().max(4000).optional(),
   extraFacts: z.string().max(8000).optional(),
   regulations: z.array(z.string().trim().min(1).max(1000)).max(15).optional(),
   includeW119Proposal: z.boolean().optional(),

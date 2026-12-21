@@ -1,7 +1,19 @@
 'use client';
 
 import {useMemo, useState} from 'react';
-import {FilePlus2, Pencil, Plus, Table2, Trash2} from 'lucide-react';
+import {
+  AlignLeft,
+  ChevronDown,
+  ChevronUp,
+  FilePlus2,
+  FileText,
+  Pencil,
+  Plus,
+  Scale,
+  Table2,
+  Trash2,
+  UserCheck,
+} from 'lucide-react';
 import {TableBuilderModal} from '@/components/table-builder-modal';
 import {
   findCustomTableTokens,
@@ -9,9 +21,16 @@ import {
   type CustomTable,
   type CustomTableCell,
 } from '@/lib/custom-table';
+import {formatMayorTitle} from '@/lib/mayor-title';
+import {getProcurementTerms} from '@/lib/procurement/calculations';
 import {toThaiBahtText, toThaiDigits} from '@/lib/procurement/formatting';
-import {DOC1_REGULATION_PRESETS} from '@/lib/procurement/templates/docs/doc01-approve-principle';
+import {
+  buildDoc01FactsText,
+  DOC1_REGULATION_PRESETS,
+} from '@/lib/procurement/templates/docs/doc01-approve-principle';
 import {formAmounts, money, type EditorProps} from '../fields';
+
+type Doc1Tab = 'facts' | 'regulations' | 'opinions' | 'table';
 
 function buildTableFromProcurementItems(
   items: EditorProps['record']['caseInput']['items'],
@@ -56,6 +75,8 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
   const cfg = d.doc1Config ?? {};
   const totals = formAmounts(d.items, d.vendor.isVatRegistered);
 
+  const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<Doc1Tab>('facts');
   const [customReg, setCustomReg] = useState('');
   const [tableModalOpen, setTableModalOpen] = useState(false);
   const [editingTableIndex, setEditingTableIndex] = useState<number | null>(null);
@@ -134,235 +155,357 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
     });
   }
 
-  const extraCount = [
-    cfg.extraFacts?.trim() ? 1 : 0,
-    (cfg.regulations?.length ?? 0) > 1 ? 1 : 0,
-    cfg.showApprovalOpinions ? 1 : 0,
-    cfg.enableAttachmentTable ? 1 : 0,
-  ].reduce((a, b) => a + b, 0);
+  const factsCustomized = Boolean(
+    cfg.factsIntro?.trim() || cfg.factsClosing?.trim() || cfg.extraFacts?.trim(),
+  );
+  const regsCustomized = selectedRegs.length > 1 || Boolean(cfg.includeW119Proposal);
+  const opinionsCustomized = Boolean(cfg.showApprovalOpinions);
+  const tableCustomized = Boolean(cfg.enableAttachmentTable);
+  const extraCount = [factsCustomized, regsCustomized, opinionsCustomized, tableCustomized].filter(Boolean).length;
+
+  const terms = getProcurementTerms(d.procurementType);
+  const division = record.agency.divisionName;
+  const previewTitle = d.projectTitleShort?.trim() || d.budgetLine.categoryType || '(ชื่อเรื่องย่อ)';
+  const factsPreview = buildDoc01FactsText({
+    divisionName: division,
+    actionVerb: terms.actionVerb,
+    title: previewTitle,
+    countText: toThaiDigits(d.items.length),
+    factsIntro: cfg.factsIntro,
+    factsClosing: cfg.factsClosing,
+    hasAttachTable: Boolean(cfg.enableAttachmentTable),
+    allItemsScope: d.itemDetailScope === 'ALL_ITEMS',
+  });
+  const closingPresets = [
+    `เพื่อใช้ในการปฏิบัติงานราชการภายในสำนักงาน${division}`,
+    'เพื่อเป็นค่าใช้จ่ายในการจัดโครงการดังกล่าวให้เป็นไปตามวัตถุประสงค์ต่อไป',
+    `เพื่อใช้ในการจัดกิจกรรมและให้บริการประชาชนของ${division}`,
+  ];
+
+  const tabs: Array<{id: Doc1Tab; label: string; icon: typeof AlignLeft; activeDot: boolean}> = [
+    {id: 'facts', label: 'ข้อเท็จจริง', icon: AlignLeft, activeDot: factsCustomized},
+    {id: 'regulations', label: 'ระเบียบ / ข้อเสนอ', icon: Scale, activeDot: regsCustomized},
+    {id: 'opinions', label: 'ช่องความเห็น', icon: UserCheck, activeDot: opinionsCustomized},
+    {id: 'table', label: 'ตารางแนบท้าย', icon: Table2, activeDot: tableCustomized},
+  ];
+
+  const approvalPreview = [
+    {
+      heading: 'ความเห็นของหัวหน้าเจ้าหน้าที่',
+      name: d.signatories.divisionDirector.fullName || 'ยังไม่ได้ระบุชื่อ',
+      position: d.signatories.divisionDirector.position || 'ผู้อำนวยการกอง',
+    },
+    {
+      heading: 'ความเห็นของปลัดเทศบาล',
+      name: d.signatories.municipalClerk.fullName || 'ยังไม่ได้ระบุชื่อ',
+      position: d.signatories.municipalClerk.position || 'ปลัดเทศบาล',
+    },
+    {
+      heading: `ความเห็นของ${formatMayorTitle(record.agency.municipalityName)}`,
+      name: d.signatories.mayor.fullName || 'ยังไม่ได้ระบุชื่อ',
+      position: d.signatories.mayor.position || formatMayorTitle(record.agency.municipalityName),
+    },
+  ];
 
   return (
-    <details
-      style={{
-        marginTop: 12,
-        padding: '10px 12px',
-        borderRadius: 8,
-        border: '1px solid var(--t-border-strong, #CBD5E1)',
-        background: 'var(--t-surface-subtle, #F8FAFC)',
-      }}
-    >
-      <summary style={{cursor: 'pointer', fontWeight: 600, fontSize: 13.5, color: 'var(--t-ink, #171717)'}}>
-        ตั้งค่าเพิ่มเติมเอกสารข้อ 1 · บันทึกขออนุมัติจัดซื้อ/จัดจ้าง (ข้อเท็จจริง · ระเบียบ · ความเห็น · ตารางแนบท้าย)
-        {extraCount > 0 && (
-          <span style={{marginLeft: 8, fontSize: 11.5, fontWeight: 500, color: 'var(--t-accent-ink, #065F46)'}}>
-            เปิดใช้งาน {extraCount} รายการ
+    <div className="pw-doc1-card">
+      <button
+        type="button"
+        className="pw-doc1-head"
+        aria-expanded={open}
+        onClick={() => setOpen(v => !v)}
+      >
+        <div className="pw-doc1-head-left">
+          <span className="pw-doc1-badge-icon" aria-hidden="true">
+            <FileText size={16} strokeWidth={1.75} />
           </span>
-        )}
-      </summary>
-
-      <div style={{display: 'grid', gap: 12, marginTop: 10}}>
-        {/* 1. Extra facts */}
-        <label className="pw-field">
-          <span>เนื้อหาเพิ่มเติมใน "ข้อเท็จจริง" (เช่น ชื่อโครงการ วันที่จัดกิจกรรม สถานที่ วัตถุประสงค์)</span>
-          <textarea
-            rows={3}
-            value={cfg.extraFacts ?? ''}
-            placeholder="เช่น ในวันที่ ๑๒ - ๑๓ ธันวาคม ๒๕๖๙ ณ ... โดยมีวัตถุประสงค์เพื่อ..."
-            onChange={e => patchDoc1(next => { next.extraFacts = e.target.value; })}
-          />
-        </label>
-
-        {/* 2. Regulations presets + custom */}
-        <fieldset style={{margin: 0}}>
-          <legend>ข้อระเบียบและกฎหมายที่เกี่ยวข้อง (เลือกได้หลายข้อ หรือเพิ่มข้อเอง)</legend>
-          <div style={{display: 'grid', gap: 6}}>
-            {DOC1_REGULATION_PRESETS.map((reg, idx) => {
-              const checked = selectedRegs.includes(reg);
-              return (
-                <label
-                  key={idx}
-                  style={{display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12.5, lineHeight: 1.5, cursor: 'pointer'}}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={e => toggleRegulation(reg, e.target.checked)}
-                    style={{marginTop: 3}}
-                  />
-                  <span>{reg}</span>
-                </label>
-              );
-            })}
-
-            {selectedRegs
-              .filter(r => !(DOC1_REGULATION_PRESETS as readonly string[]).includes(r))
-              .map((reg, idx) => (
-                <div
-                  key={`custom-${idx}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    padding: '4px 8px',
-                    borderRadius: 6,
-                    background: 'var(--t-surface, #FFFFFF)',
-                    border: '1px solid var(--t-border, #E2E8F0)',
-                    fontSize: 12.5,
-                  }}
-                >
-                  <span>{reg}</span>
-                  <button
-                    type="button"
-                    className="secondary"
-                    aria-label="ลบข้อระเบียบนี้"
-                    onClick={() => toggleRegulation(reg, false)}
-                    style={{padding: '2px 6px', height: 24}}
-                  >
-                    <Trash2 size={12} strokeWidth={1.75} />
-                  </button>
-                </div>
-              ))}
-
-            <div className="pw-row" style={{gap: 6, marginTop: 4}}>
-              <input
-                style={{flex: 1, minWidth: 0}}
-                value={customReg}
-                placeholder="พิมพ์ข้อระเบียบหรือหนังสือสั่งการเพิ่มเติม..."
-                onChange={e => setCustomReg(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addCustomRegulation();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                disabled={!customReg.trim()}
-                onClick={addCustomRegulation}
-                style={{display: 'inline-flex', alignItems: 'center', gap: 4}}
-              >
-                <Plus size={13} strokeWidth={1.75} />
-                เพิ่มข้อระเบียบ
-              </button>
-            </div>
+          <div style={{minWidth: 0}}>
+            <div className="pw-doc1-title">ปรับแต่งเอกสารข้อ 1 · บันทึกขออนุมัติจัดซื้อ/จัดจ้าง</div>
+            <div className="pw-doc1-sub">ข้อเท็จจริง · ข้อระเบียบ · ช่องความเห็นผู้มีอำนาจ · หน้าแนบท้ายตาราง</div>
           </div>
-        </fieldset>
-
-        {/* 3. Proposal & Approval Opinions toggles */}
-        <div style={{display: 'grid', gap: 6}}>
-          <label style={{display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer'}}>
-            <input
-              type="checkbox"
-              checked={Boolean(cfg.includeW119Proposal)}
-              onChange={e => patchDoc1(next => { next.includeW119Proposal = e.target.checked; })}
-            />
-            <span>เพิ่มหัวข้อ "กรณีใช้ระเบียบรายงานเกี่ยวกับค่าใช้จ่ายในการบริหารงานของหน่วยงานของรัฐ (ว 119)" ในข้อเสนอ</span>
-          </label>
-          <label style={{display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer'}}>
-            <input
-              type="checkbox"
-              checked={Boolean(cfg.showApprovalOpinions)}
-              onChange={e => patchDoc1(next => { next.showApprovalOpinions = e.target.checked; })}
-            />
-            <span>แสดงช่องความเห็นผู้มีอำนาจลงความเห็นท้ายบันทึกข้อ 1 (หัวหน้าเจ้าหน้าที่ / ปลัดเทศบาล / นายกเทศมนตรี ตามรายชื่อผู้ลงนาม)</span>
-          </label>
         </div>
+        <div className="pw-doc1-head-right">
+          {extraCount > 0 && (
+            <span className="pw-doc1-count-pill">เปิดใช้ {extraCount} ส่วน</span>
+          )}
+          {open ? <ChevronUp size={16} strokeWidth={1.75} /> : <ChevronDown size={16} strokeWidth={1.75} />}
+        </div>
+      </button>
 
-        {/* 4. Optional Attachment Table (Core Table Builder) */}
-        <fieldset style={{margin: 0}}>
-          <legend>หน้าแนบท้ายตารางค่าใช้จ่าย (แนบท้ายเอกสารข้อ 1)</legend>
-          <label style={{display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', marginBottom: 8}}>
-            <input
-              type="checkbox"
-              checked={Boolean(cfg.enableAttachmentTable)}
-              onChange={e =>
-                patchDoc1(next => {
-                  next.enableAttachmentTable = e.target.checked;
-                  if (e.target.checked && !next.attachmentTitle?.trim()) {
-                    next.attachmentTitle = 'รายละเอียดแนบท้ายค่าใช้จ่าย';
-                  }
-                })
-              }
-            />
-            <span>เพิ่มหน้าแนบท้ายแบบตารางต่อท้ายเอกสารข้อ 1 (สร้างตารางอิสระด้วยเครื่องมือตารางของระบบหลัก)</span>
-          </label>
+      {open && (
+        <div className="pw-doc1-body">
+          <div className="pw-doc1-tabs" role="tablist" aria-label="หมวดปรับแต่งเอกสารข้อ 1">
+            {tabs.map(({id, label, icon: Icon, activeDot}) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === id}
+                className={`pw-doc1-tab${activeTab === id ? ' is-active' : ''}`}
+                onClick={() => setActiveTab(id)}
+              >
+                <Icon size={14} strokeWidth={1.75} />
+                <span>{label}</span>
+                {activeDot && <span className="pw-doc1-dot" aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
 
-          {cfg.enableAttachmentTable && (
-            <div style={{display: 'grid', gap: 8}}>
-              <div className="pw-grid">
-                <label className="pw-field">
-                  <span>หัวเรื่องหน้าแนบท้าย</span>
-                  <input
-                    value={cfg.attachmentTitle ?? 'รายละเอียดแนบท้ายค่าใช้จ่าย'}
-                    onChange={e => patchDoc1(next => { next.attachmentTitle = e.target.value; })}
-                  />
-                </label>
-                <label className="pw-field">
-                  <span>ชื่อโครงการ / กิจกรรมใต้หัวเรื่อง</span>
-                  <input
-                    value={cfg.attachmentSubtitle ?? ''}
-                    placeholder="เช่น โครงการส่งเสริมพัฒนาศักยภาพเด็กและเยาวชน..."
-                    onChange={e => patchDoc1(next => { next.attachmentSubtitle = e.target.value; })}
-                  />
-                </label>
+          {activeTab === 'facts' && (
+            <div style={{display: 'grid', gap: 10}}>
+              <div className="pw-doc1-flow-pill">
+                <span>โครงสร้างประโยค:</span>
+                <span>เนื่องจาก {division} + [ข้อความนำหน้า]</span>
+                <span>→</span>
+                <span className="pw-doc1-var-chip">
+                  มีความจำเป็นต้อง{terms.actionVerb}{previewTitle} จำนวน {d.items.length} รายการ
+                </span>
+                <span>→</span>
+                <span>[ข้อความปิดท้าย]</span>
               </div>
-
-              <div className="pw-row" style={{gap: 8, flexWrap: 'wrap'}}>
-                <button
-                  type="button"
-                  onClick={generateStarterTableFromItems}
-                  style={{display: 'inline-flex', alignItems: 'center', gap: 5}}
-                >
-                  <FilePlus2 size={14} strokeWidth={1.75} />
-                  ดึงตารางตั้งต้นจากรายการในข้อ 2
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingTableIndex(null);
-                    setTableModalOpen(true);
-                  }}
-                  style={{display: 'inline-flex', alignItems: 'center', gap: 5}}
-                >
-                  <Table2 size={14} strokeWidth={1.75} />
-                  สร้างตารางอิสระ (Merge / เพิ่ม-ลบแถว)
-                </button>
-                {customTables.map(item => (
-                  <button
-                    key={item.index}
-                    type="button"
-                    onClick={() => {
-                      setEditingTableIndex(item.index);
-                      setTableModalOpen(true);
-                    }}
-                    style={{display: 'inline-flex', alignItems: 'center', gap: 5}}
-                  >
-                    <Pencil size={13} strokeWidth={1.75} />
-                    แก้ไขตารางที่ {item.index + 1} ({item.table.rows.length} แถว × {item.table.colWidths.length} คอลัมน์)
-                  </button>
-                ))}
-              </div>
-
-              {customTables.length === 0 && (
-                <small className="pw-muted">
-                  กด "ดึงตารางตั้งต้นจากรายการในข้อ 2" หรือ "สร้างตารางอิสระ" เพื่อออกแบบตารางแนบท้าย (รองรับผสานเซลล์ ปรับความกว้างคอลัมน์ และเพิ่มรายการย่อย)
-                </small>
-              )}
 
               <label className="pw-field">
-                <span>หมายเหตุท้ายตาราง (ถ้ามี)</span>
-                <input
-                  value={cfg.attachmentNote ?? ''}
-                  placeholder="เช่น หมายเหตุ : ทุกรายการสามารถถัวเฉลี่ยกันได้ตามความเป็นจริง"
-                  onChange={e => patchDoc1(next => { next.attachmentNote = e.target.value; })}
+                <span>ข้อความนำหน้า (แทรกก่อน "มีความจำเป็นต้อง...")</span>
+                <textarea
+                  rows={2}
+                  value={cfg.factsIntro ?? ''}
+                  placeholder="เว้นว่างได้ หรือพิมพ์เพิ่ม เช่น ได้จัดโครงการ... ในวันที่ ๑๒ - ๑๓ ธันวาคม ๒๕๖๙ ณ ... จึง"
+                  onChange={e => patchDoc1(next => { next.factsIntro = e.target.value; })}
                 />
+              </label>
+
+              <label className="pw-field">
+                <span>ข้อความปิดท้าย (แทน "เพื่อใช้ในการปฏิบัติงานราชการภายในสำนักงาน{division}")</span>
+                <textarea
+                  rows={2}
+                  value={cfg.factsClosing ?? ''}
+                  placeholder={`เพื่อใช้ในการปฏิบัติงานราชการภายในสำนักงาน${division}`}
+                  onChange={e => patchDoc1(next => { next.factsClosing = e.target.value; })}
+                />
+                <div className="pw-chips" style={{marginTop: 5}} aria-label="ข้อความปิดท้ายสำเร็จรูป">
+                  {closingPresets.map(preset => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => patchDoc1(next => { next.factsClosing = preset; })}
+                    >
+                      {preset.length > 44 ? `${preset.slice(0, 44)}…` : preset}
+                    </button>
+                  ))}
+                </div>
+              </label>
+
+              <label className="pw-field">
+                <span>ย่อหน้าเพิ่มเติมใน "ข้อเท็จจริง" (ถ้าต้องการขึ้นย่อหน้าใหม่)</span>
+                <textarea
+                  rows={2}
+                  value={cfg.extraFacts ?? ''}
+                  placeholder="เว้นว่างได้ หรือพิมพ์รายละเอียดเพิ่มเติมเป็นอีกย่อหน้าหนึ่ง..."
+                  onChange={e => patchDoc1(next => { next.extraFacts = e.target.value; })}
+                />
+              </label>
+
+              <div className="pw-doc1-preview">
+                <span className="pw-doc1-preview-label">ตัวอย่างประโยค "ข้อเท็จจริง" ที่จะแสดงในเอกสารข้อ 1</span>
+                {factsPreview}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'regulations' && (
+            <div style={{display: 'grid', gap: 10}}>
+              <div style={{display: 'grid', gap: 6}}>
+                {DOC1_REGULATION_PRESETS.map((reg, idx) => {
+                  const checked = selectedRegs.includes(reg);
+                  return (
+                    <label
+                      key={idx}
+                      className={`pw-doc1-check-card${checked ? ' is-checked' : ''}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={e => toggleRegulation(reg, e.target.checked)}
+                      />
+                      <span>{reg}</span>
+                    </label>
+                  );
+                })}
+
+                {selectedRegs
+                  .filter(r => !(DOC1_REGULATION_PRESETS as readonly string[]).includes(r))
+                  .map((reg, idx) => (
+                    <div
+                      key={`custom-${idx}`}
+                      className="pw-doc1-check-card is-checked"
+                      style={{justifyContent: 'space-between', alignItems: 'center', cursor: 'default'}}
+                    >
+                      <span>{reg}</span>
+                      <button
+                        type="button"
+                        className="secondary"
+                        aria-label="ลบข้อระเบียบนี้"
+                        onClick={() => toggleRegulation(reg, false)}
+                        style={{padding: '4px 7px', height: 26}}
+                      >
+                        <Trash2 size={12} strokeWidth={1.75} />
+                      </button>
+                    </div>
+                  ))}
+              </div>
+
+              <div className="pw-row" style={{gap: 6}}>
+                <input
+                  style={{flex: 1, minWidth: 0}}
+                  value={customReg}
+                  placeholder="พิมพ์ข้อระเบียบหรือหนังสือสั่งการเพิ่มเติม..."
+                  onChange={e => setCustomReg(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomRegulation();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={!customReg.trim()}
+                  onClick={addCustomRegulation}
+                  style={{display: 'inline-flex', alignItems: 'center', gap: 4}}
+                >
+                  <Plus size={13} strokeWidth={1.75} />
+                  เพิ่มข้อระเบียบ
+                </button>
+              </div>
+
+              <label className={`pw-doc1-check-card${cfg.includeW119Proposal ? ' is-checked' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(cfg.includeW119Proposal)}
+                  onChange={e => patchDoc1(next => { next.includeW119Proposal = e.target.checked; })}
+                />
+                <span>
+                  เพิ่มหัวข้อ <strong>"กรณีใช้ระเบียบรายงานเกี่ยวกับค่าใช้จ่ายในการบริหารงานของหน่วยงานของรัฐ (ว 119)"</strong> ในข้อพิจารณาและข้อเสนอ
+                </span>
               </label>
             </div>
           )}
-        </fieldset>
-      </div>
+
+          {activeTab === 'opinions' && (
+            <div style={{display: 'grid', gap: 10}}>
+              <label className={`pw-doc1-check-card${cfg.showApprovalOpinions ? ' is-checked' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(cfg.showApprovalOpinions)}
+                  onChange={e => patchDoc1(next => { next.showApprovalOpinions = e.target.checked; })}
+                />
+                <span>
+                  แสดงช่องความเห็นผู้มีอำนาจลงความเห็นท้ายบันทึกข้อ 1 (ดึงรายชื่อจากแท็บ 3 · ผู้ลงนาม และปรับเพิ่ม/ลดต่อได้ในหน้าแก้ไขเอกสาร)
+                </span>
+              </label>
+
+              {cfg.showApprovalOpinions && (
+                <div className="pw-doc1-opinions-preview">
+                  {approvalPreview.map((slot, idx) => (
+                    <div key={idx} className="pw-doc1-opinion-slot">
+                      <strong>{idx + 1}. {slot.heading}</strong>
+                      <span>{slot.name}</span>
+                      <small>{slot.position}</small>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'table' && (
+            <div style={{display: 'grid', gap: 10}}>
+              <label className={`pw-doc1-check-card${cfg.enableAttachmentTable ? ' is-checked' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(cfg.enableAttachmentTable)}
+                  onChange={e =>
+                    patchDoc1(next => {
+                      next.enableAttachmentTable = e.target.checked;
+                      if (e.target.checked && !next.attachmentTitle?.trim()) {
+                        next.attachmentTitle = 'รายละเอียดแนบท้ายค่าใช้จ่าย';
+                      }
+                    })
+                  }
+                />
+                <span>เพิ่มหน้าแนบท้ายแบบตารางขึ้นหน้าใหม่ต่อท้ายบันทึกข้อ 1</span>
+              </label>
+
+              {cfg.enableAttachmentTable && (
+                <div style={{display: 'grid', gap: 10}}>
+                  <div className="pw-grid">
+                    <label className="pw-field">
+                      <span>หัวเรื่องหน้าแนบท้าย</span>
+                      <input
+                        value={cfg.attachmentTitle ?? 'รายละเอียดแนบท้ายค่าใช้จ่าย'}
+                        onChange={e => patchDoc1(next => { next.attachmentTitle = e.target.value; })}
+                      />
+                    </label>
+                    <label className="pw-field">
+                      <span>ชื่อโครงการ / กิจกรรมใต้หัวเรื่อง</span>
+                      <input
+                        value={cfg.attachmentSubtitle ?? ''}
+                        placeholder="เช่น โครงการส่งเสริมพัฒนาศักยภาพเด็กและเยาวชน..."
+                        onChange={e => patchDoc1(next => { next.attachmentSubtitle = e.target.value; })}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="pw-row" style={{gap: 8, flexWrap: 'wrap'}}>
+                    <button
+                      type="button"
+                      onClick={generateStarterTableFromItems}
+                      style={{display: 'inline-flex', alignItems: 'center', gap: 5}}
+                    >
+                      <FilePlus2 size={14} strokeWidth={1.75} />
+                      ดึงตารางตั้งต้นจากรายการในข้อ 2
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingTableIndex(null);
+                        setTableModalOpen(true);
+                      }}
+                      style={{display: 'inline-flex', alignItems: 'center', gap: 5}}
+                    >
+                      <Table2 size={14} strokeWidth={1.75} />
+                      สร้างตารางอิสระ (ผสานเซลล์ / ปรับคอลัมน์)
+                    </button>
+                    {customTables.map(item => (
+                      <button
+                        key={item.index}
+                        type="button"
+                        className="pw-doc1-table-pill"
+                        onClick={() => {
+                          setEditingTableIndex(item.index);
+                          setTableModalOpen(true);
+                        }}
+                      >
+                        <Pencil size={13} strokeWidth={1.75} />
+                        แก้ไขตารางที่ {item.index + 1} ({item.table.rows.length} แถว × {item.table.colWidths.length} คอลัมน์)
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="pw-field">
+                    <span>หมายเหตุท้ายตาราง (ถ้ามี)</span>
+                    <input
+                      value={cfg.attachmentNote ?? ''}
+                      placeholder="เช่น หมายเหตุ : ทุกรายการสามารถถัวเฉลี่ยกันได้ตามความเป็นจริง"
+                      onChange={e => patchDoc1(next => { next.attachmentNote = e.target.value; })}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <TableBuilderModal
         open={tableModalOpen}
@@ -373,6 +516,6 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
         }}
         onSave={handleSaveTable}
       />
-    </details>
+    </div>
   );
 }

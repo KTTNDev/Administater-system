@@ -1,3 +1,4 @@
+import {Plus, ShieldAlert, Trash2, Users} from 'lucide-react';
 import {SIGNATORIES} from '@/lib/procurement/workspace/model';
 import {QuickSaveCatalogButton} from '@/components/shared/FormCatalogControls';
 import {Field,formAmounts,type EditorProps} from '../fields';
@@ -102,13 +103,15 @@ export function InspectorsSignatoriesSection({
           </label>
         </div>
         {locked ? (
-          <p className="pw-warning">
-            วงเงินเกิน 100,000 บาท ต้องจัดทำเอกสารข้อ 2 เป็นคำสั่งเทศบาล และแต่งตั้งคณะกรรมการ TOR อย่างน้อย 3 คนขึ้นไป
-          </p>
+          <div className="pw-alert-strip">
+            <ShieldAlert size={15} strokeWidth={1.75} style={{flexShrink: 0}} />
+            <span>วงเงินเกิน 100,000 บาท ต้องจัดทำเอกสารข้อ 2 เป็นคำสั่งเทศบาล และแต่งตั้งคณะกรรมการ TOR อย่างน้อย 3 คนขึ้นไป</span>
+          </div>
         ) : over5000 ? (
-          <p className="pw-muted" style={{margin: '4px 0 6px'}}>
-            วงเงินเกิน 5,000 บาท แนะนำจัดทำเอกสารข้อ 2 เป็นคำสั่งเทศบาล (สามารถสลับเป็นบันทึกข้อความได้ตามความเหมาะสม)
-          </p>
+          <div className="pw-alert-strip is-info">
+            <Users size={15} strokeWidth={1.75} style={{flexShrink: 0}} />
+            <span>วงเงินเกิน 5,000 บาท แนะนำจัดทำเอกสารข้อ 2 เป็นคำสั่งเทศบาล (สามารถสลับเป็นบันทึกข้อความได้)</span>
+          </div>
         ) : null}
         {specList.map((p, i) => (
           <fieldset key={i}>
@@ -172,23 +175,34 @@ export function InspectorsSignatoriesSection({
                 onBeforeSave={() => onQuickSavePerson?.({fullName: p.fullName, position: p.position})}
               />
               {specList.length > 3 && i > 0 && (
-                <button type="button" className="pw-btn" onClick={() => removeSpecMember(i)}>
-                  ลบกรรมการคนนี้
+                <button
+                  type="button"
+                  className="pw-btn"
+                  onClick={() => removeSpecMember(i)}
+                  style={{display: 'inline-flex', alignItems: 'center', gap: 4}}
+                >
+                  <Trash2 size={13} strokeWidth={1.75} />
+                  ลบกรรมการ
                 </button>
               )}
             </div>
           </fieldset>
         ))}
         {specMode === 'COMMITTEE' && (
-          <div style={{marginTop: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem'}}>
-            <span className="pw-muted">คณะกรรมการ TOR ปัจจุบัน {specList.length} คน (เพิ่มได้สูงสุด 15 คน)</span>
+          <div className="pw-committee-bar">
+            <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 500}}>
+              <Users size={14} strokeWidth={1.75} />
+              คณะกรรมการ TOR ปัจจุบัน <strong style={{fontVariantNumeric: 'tabular-nums'}}>{specList.length}</strong> คน (สูงสุด 15 คน)
+            </span>
             <button
               type="button"
               className="pw-btn"
               disabled={specList.length >= 15}
               onClick={addSpecMember}
+              style={{display: 'inline-flex', alignItems: 'center', gap: 4}}
             >
-              + เพิ่มกรรมการ TOR
+              <Plus size={14} strokeWidth={1.75} />
+              เพิ่มกรรมการ TOR
             </button>
           </div>
         )}

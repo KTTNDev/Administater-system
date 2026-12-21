@@ -9,6 +9,33 @@ export const DOC1_REGULATION_PRESETS = [
   'หนังสือคณะกรรมการวินิจฉัยปัญหาการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ ด่วนที่สุด ที่ กค (กวจ) ๐๔๐๕.๒/ว ๘๐๔ เรื่อง แนวทางปฏิบัติการจัดซื้อจัดจ้างพัสดุไม่เกิน ๕๐,๐๐๐ บาท',
 ] as const;
 
+export function buildDoc01FactsText(params: {
+  divisionName: string;
+  actionVerb: string;
+  title: string;
+  countText: string;
+  factsIntro?: string;
+  factsClosing?: string;
+  hasAttachTable?: boolean;
+  allItemsScope?: boolean;
+}): string {
+  const introRaw = params.factsIntro?.trim() || '';
+  const lead = introRaw
+    ? introRaw.startsWith('เนื่องจาก')
+      ? `${introRaw} `
+      : `เนื่องจาก ${params.divisionName} ${introRaw} `
+    : `เนื่องจาก ${params.divisionName} `;
+  const closing =
+    params.factsClosing?.trim() ||
+    `เพื่อใช้ในการปฏิบัติงานราชการภายในสำนักงาน${params.divisionName}`;
+  const tail = params.hasAttachTable
+    ? ' ตามรายละเอียดที่แนบมาพร้อมนี้'
+    : params.allItemsScope
+      ? ' โดยมีรายละเอียดดังนี้'
+      : '';
+  return `${lead}มีความจำเป็นต้อง${params.actionVerb}${params.title} จำนวน ${params.countText} รายการ ${closing}${tail}`;
+}
+
 export function buildDoc01(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
   const cfg = c.doc1Config;
@@ -22,7 +49,16 @@ export function buildDoc01(x: TemplateContext) {
 
   const factBlocks = [
     p(
-      `เนื่องจาก ${a.divisionName} มีความจำเป็นต้อง${t.actionVerb}${x.title} จำนวน ${x.count} รายการ เพื่อใช้ในการปฏิบัติงานราชการภายในสำนักงาน${a.divisionName}${hasAttachTable ? ' ตามรายละเอียดที่แนบมาพร้อมนี้' : c.itemDetailScope === 'ALL_ITEMS' ? ' โดยมีรายละเอียดดังนี้' : ''}`,
+      buildDoc01FactsText({
+        divisionName: a.divisionName,
+        actionVerb: t.actionVerb,
+        title: x.title,
+        countText: x.count,
+        factsIntro: cfg?.factsIntro,
+        factsClosing: cfg?.factsClosing,
+        hasAttachTable,
+        allItemsScope: c.itemDetailScope === 'ALL_ITEMS',
+      }),
       'ข้อเท็จจริง',
     ),
     ...(extraFacts ? extraFacts.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => p(line)) : []),

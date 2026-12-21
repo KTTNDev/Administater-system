@@ -319,7 +319,9 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const customCase = fixture();
     const tableToken = serializeCustomTableToken(createDefaultCustomTable(3, 5));
     customCase.doc1Config = {
-      extraFacts: 'ในวันที่ 12 - 13 ธันวาคม 2569 ณ บีทีซี สเปซ ตำบลฉลอง',
+      factsIntro: 'ได้จัดโครงการพัฒนาศักยภาพเยาวชน ในวันที่ 12 - 13 ธันวาคม 2569 ณ บีทีซี สเปซ จึง',
+      factsClosing: 'เพื่อเป็นค่าใช้จ่ายในการจัดโครงการดังกล่าวให้เป็นไปตามวัตถุประสงค์ต่อไป',
+      extraFacts: 'ทั้งนี้ ได้รับอนุมัติโครงการเรียบร้อยแล้ว',
       regulations: [DOC1_REGULATION_PRESETS[0], DOC1_REGULATION_PRESETS[1], DOC1_REGULATION_PRESETS[2]],
       includeW119Proposal: true,
       showApprovalOpinions: true,
@@ -333,7 +335,11 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const drafts = mapProcurementCaseToDrafts(customCase, defaultAgency);
     const d1 = drafts.find(d => d.docId === '1')!.draft;
 
-    expect(d1.body).toContain('ในวันที่ ๑๒ - ๑๓ ธันวาคม ๒๕๖๙ ณ บีทีซี สเปซ ตำบลฉลอง');
+    expect(d1.body).toContain(
+      'เนื่องจาก กองสวัสดิการสังคม ได้จัดโครงการพัฒนาศักยภาพเยาวชน ในวันที่ ๑๒ - ๑๓ ธันวาคม ๒๕๖๙ ณ บีทีซี สเปซ จึง มีความจำเป็นต้องซื้อวัสดุสำนักงาน จำนวน ๒ รายการ เพื่อเป็นค่าใช้จ่ายในการจัดโครงการดังกล่าวให้เป็นไปตามวัตถุประสงค์ต่อไป ตามรายละเอียดที่แนบมาพร้อมนี้',
+    );
+    expect(d1.body).not.toContain('เพื่อใช้ในการปฏิบัติงานราชการภายในสำนักงานกองสวัสดิการสังคม');
+    expect(d1.body).toContain('ทั้งนี้ ได้รับอนุมัติโครงการเรียบร้อยแล้ว');
     expect(d1.body).toContain('๑. ระเบียบกระทรวงการคลัง');
     expect(d1.body).toContain('๒. ระเบียบกระทรวงมหาดไทย');
     expect(d1.body).toContain('๓. หนังสือคณะกรรมการวินิจฉัย');

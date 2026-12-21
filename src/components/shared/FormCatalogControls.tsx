@@ -9,6 +9,7 @@ import {
   type CatalogMeta,
   type FormCatalogEntry,
 } from '@/lib/form-catalog';
+import './form-catalog.css';
 
 type Listener = (entries: FormCatalogEntry[]) => void;
 
@@ -151,7 +152,7 @@ export function QuickSaveCatalogButton({
   return (
     <button
       type="button"
-      className="secondary"
+      className={`fc-save-btn${compact ? ' is-compact' : ''}${savedTick ? ' is-saved' : ''}`}
       disabled={!trimmed || saving || disabled}
       onClick={() => void handleClick()}
       title={
@@ -159,31 +160,8 @@ export function QuickSaveCatalogButton({
           ? 'บันทึกลงฐานข้อมูลเรียบร้อยแล้ว'
           : `บันทึก "${trimmed || CATALOG_KIND_LABELS[kind]}" ลงฐานข้อมูลเพื่อใช้กรอกครั้งต่อไป`
       }
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 4,
-        height: compact ? 28 : 30,
-        minHeight: compact ? 28 : 30,
-        padding: compact ? '0 7px' : '0 10px',
-        fontSize: 12,
-        fontWeight: 500,
-        whiteSpace: 'nowrap',
-        flexShrink: 0,
-        borderRadius: 6,
-        border: '1px solid var(--t-border-strong, #CBD5E1)',
-        background: savedTick ? 'var(--t-accent-soft, #DCFCE7)' : 'var(--t-surface, #FFFFFF)',
-        color: savedTick ? 'var(--t-accent-ink, #166534)' : 'var(--t-ink, #171717)',
-        cursor: !trimmed || saving || disabled ? 'not-allowed' : 'pointer',
-        opacity: !trimmed || disabled ? 0.55 : 1,
-      }}
     >
-      {savedTick ? (
-        <Check size={13} strokeWidth={2} />
-      ) : (
-        <BookmarkPlus size={13} strokeWidth={1.75} />
-      )}
+      {savedTick ? <Check size={13} strokeWidth={2.2} /> : <BookmarkPlus size={13} strokeWidth={1.75} />}
       {!compact && <span>{savedTick ? 'เก็บแล้ว' : saving ? 'กำลังเก็บ…' : buttonText}</span>}
     </button>
   );
@@ -218,6 +196,8 @@ export function FormCatalogManager() {
     });
   }, [entries, activeKind, query]);
 
+  const ActiveIcon = KIND_TABS.find(t => t.kind === activeKind)?.icon ?? Users;
+
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!newLabel.trim() || busy) return;
@@ -244,9 +224,9 @@ export function FormCatalogManager() {
   }
 
   return (
-    <div style={{display: 'grid', gap: 12}}>
-      <div style={{display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between'}}>
-        <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
+    <div className="fc-manager">
+      <div className="fc-manager-bar">
+        <div className="fc-tabs" role="tablist" aria-label="หมวดฐานข้อมูล">
           {KIND_TABS.map(({kind, label, icon: Icon}) => {
             const count = entries.filter(e => e.kind === kind).length;
             const active = activeKind === kind;
@@ -254,68 +234,31 @@ export function FormCatalogManager() {
               <button
                 key={kind}
                 type="button"
+                role="tab"
+                aria-selected={active}
+                className={`fc-tab${active ? ' is-active' : ''}`}
                 onClick={() => setActiveKind(kind)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '6px 12px',
-                  borderRadius: 8,
-                  border: active
-                    ? '1px solid var(--t-accent, #10B981)'
-                    : '1px solid var(--t-border-strong, #CBD5E1)',
-                  background: active ? 'var(--t-accent-soft, #ECFDF5)' : 'var(--t-surface, #FFFFFF)',
-                  color: active ? 'var(--t-accent-ink, #065F46)' : 'var(--t-ink, #171717)',
-                  fontWeight: active ? 600 : 500,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                }}
               >
                 <Icon size={14} strokeWidth={1.75} />
                 <span>{label}</span>
-                <span style={{fontVariantNumeric: 'tabular-nums', opacity: 0.75}}>({count})</span>
+                <span className="fc-tab-count">{count}</span>
               </button>
             );
           })}
         </div>
-        <label style={{position: 'relative', display: 'inline-flex', alignItems: 'center'}}>
-          <Search
-            size={14}
-            strokeWidth={1.75}
-            style={{position: 'absolute', left: 9, color: 'var(--t-muted, #64748B)', pointerEvents: 'none'}}
-          />
+        <label className="fc-search">
+          <Search size={14} strokeWidth={1.75} className="fc-search-icon" />
           <input
             type="search"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="ค้นหา..."
-            style={{
-              paddingLeft: 28,
-              height: 32,
-              borderRadius: 7,
-              border: '1px solid var(--t-border-strong, #CBD5E1)',
-              background: 'var(--t-input-bg, #FFFFFF)',
-              color: 'var(--t-ink, #171717)',
-              fontSize: 13,
-            }}
+            placeholder="ค้นหาในหมวดนี้..."
           />
         </label>
       </div>
 
-      <form
-        onSubmit={e => void handleAdd(e)}
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 8,
-          alignItems: 'flex-end',
-          padding: '10px 12px',
-          borderRadius: 8,
-          border: '1px solid var(--t-border, #E2E8F0)',
-          background: 'var(--t-surface-subtle, #F8FAFC)',
-        }}
-      >
-        <label style={{display: 'grid', gap: 4, flex: '2 1 200px', fontSize: 12.5}}>
+      <form className="fc-add-form" onSubmit={e => void handleAdd(e)}>
+        <label className="fc-add-field is-wide">
           <span>
             {activeKind === 'person'
               ? 'ชื่อ-นามสกุล'
@@ -336,7 +279,7 @@ export function FormCatalogManager() {
           />
         </label>
         {activeKind === 'person' && (
-          <label style={{display: 'grid', gap: 4, flex: '2 1 200px', fontSize: 12.5}}>
+          <label className="fc-add-field is-wide">
             <span>ตำแหน่ง</span>
             <input
               value={newPosition}
@@ -346,8 +289,8 @@ export function FormCatalogManager() {
           </label>
         )}
         {activeKind === 'place' && (
-          <label style={{display: 'grid', gap: 4, flex: '2 1 200px', fontSize: 12.5}}>
-            <span>ที่อยู่ / รายละเอียดเพิ่มเติม (ถ้ามี)</span>
+          <label className="fc-add-field is-wide">
+            <span>ที่อยู่ / รายละเอียดเพิ่มเติม</span>
             <input
               value={newAddress}
               onChange={e => setNewAddress(e.target.value)}
@@ -357,11 +300,11 @@ export function FormCatalogManager() {
         )}
         {activeKind === 'item' && (
           <>
-            <label style={{display: 'grid', gap: 4, flex: '0 1 110px', fontSize: 12.5}}>
+            <label className="fc-add-field is-sm">
               <span>หน่วยนับ</span>
-              <input value={newUnit} onChange={e => setNewUnit(e.target.value)} placeholder="เช่น รีม / เครื่อง" />
+              <input value={newUnit} onChange={e => setNewUnit(e.target.value)} placeholder="รีม / เครื่อง" />
             </label>
-            <label style={{display: 'grid', gap: 4, flex: '0 1 130px', fontSize: 12.5}}>
+            <label className="fc-add-field is-sm">
               <span>ราคา/หน่วย (บาท)</span>
               <input
                 type="number"
@@ -375,6 +318,7 @@ export function FormCatalogManager() {
         )}
         <button
           type="submit"
+          className="primary"
           disabled={!newLabel.trim() || busy}
           style={{display: 'inline-flex', alignItems: 'center', gap: 5, height: 34}}
         >
@@ -384,41 +328,40 @@ export function FormCatalogManager() {
       </form>
 
       {filtered.length === 0 ? (
-        <p style={{margin: 0, fontSize: 13, color: 'var(--t-muted, #64748B)'}}>
-          ยังไม่มีข้อมูลในหมวดนี้ — สามารถกดปุ่ม "เก็บลงฐานข้อมูล" จากหน้าฟอร์มต่าง ๆ หรือเพิ่มจากด้านบนได้เลย
-        </p>
+        <div className="fc-empty">
+          ยังไม่มีข้อมูลในหมวดนี้ — กดปุ่ม "เก็บลงฐานข้อมูล" จากหน้าฟอร์มต่าง ๆ หรือเพิ่มจากด้านบนได้ทันที
+        </div>
       ) : (
-        <div style={{display: 'grid', gap: 6, maxHeight: 360, overflowY: 'auto'}}>
+        <div className="fc-list">
           {filtered.map(entry => (
-            <div
-              key={entry.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                padding: '8px 10px',
-                borderRadius: 7,
-                border: '1px solid var(--t-border, #E2E8F0)',
-                background: 'var(--t-surface, #FFFFFF)',
-              }}
-            >
-              <div style={{minWidth: 0}}>
-                <div style={{fontWeight: 600, fontSize: 13.5, color: 'var(--t-ink, #171717)'}}>
-                  {entry.label}
-                </div>
-                <div style={{fontSize: 12, color: 'var(--t-muted, #64748B)'}}>
-                  {entry.kind === 'person' && (entry.meta.position || 'ไม่ระบุตำแหน่ง')}
-                  {entry.kind === 'place' && (entry.meta.address || 'สถานที่ / หน่วยงาน')}
-                  {entry.kind === 'item' &&
-                    [
-                      entry.meta.unit ? `หน่วย: ${entry.meta.unit}` : '',
-                      typeof entry.meta.unitPrice === 'number'
-                        ? `ราคาอ้างอิง: ${entry.meta.unitPrice.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท`
-                        : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || 'รายการพัสดุ'}
+            <div key={entry.id} className="fc-row">
+              <div className="fc-row-main">
+                <span className="fc-row-icon" aria-hidden="true">
+                  <ActiveIcon size={15} strokeWidth={1.75} />
+                </span>
+                <div style={{minWidth: 0}}>
+                  <div className="fc-row-title">{entry.label}</div>
+                  <div className="fc-row-meta">
+                    {entry.kind === 'person' && <span>{entry.meta.position || 'ไม่ระบุตำแหน่ง'}</span>}
+                    {entry.kind === 'place' && <span>{entry.meta.address || 'สถานที่ / หน่วยงาน'}</span>}
+                    {entry.kind === 'item' && (
+                      <>
+                        {entry.meta.unit && <span className="fc-meta-pill">หน่วย: {entry.meta.unit}</span>}
+                        {typeof entry.meta.unitPrice === 'number' && (
+                          <span className="fc-meta-pill">
+                            {entry.meta.unitPrice.toLocaleString('en-US', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}{' '}
+                            บาท
+                          </span>
+                        )}
+                        {!entry.meta.unit && typeof entry.meta.unitPrice !== 'number' && (
+                          <span>รายการพัสดุ</span>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
               <button
@@ -426,7 +369,7 @@ export function FormCatalogManager() {
                 className="secondary"
                 aria-label={`ลบ ${entry.label}`}
                 onClick={() => void deleteEntry(entry.id)}
-                style={{display: 'inline-flex', alignItems: 'center', padding: '4px 8px', height: 28}}
+                style={{display: 'inline-flex', alignItems: 'center', padding: '5px 8px', height: 28}}
               >
                 <Trash2 size={13} strokeWidth={1.75} />
               </button>
