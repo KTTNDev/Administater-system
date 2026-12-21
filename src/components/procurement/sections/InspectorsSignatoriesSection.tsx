@@ -9,9 +9,9 @@ export function InspectorsSignatoriesSection({record,master,update}:EditorProps)
   });
 
   const specList = d.specAssignees ?? [];
-  const specMode: 'DEFAULT' | 'SINGLE' | 'COMMITTEE_3' =
-    specList.length === 0 ? 'DEFAULT' : specList.length === 1 ? 'SINGLE' : 'COMMITTEE_3';
-  const setSpecMode = (mode: 'DEFAULT' | 'SINGLE' | 'COMMITTEE_3') =>
+  const specMode: 'DEFAULT' | 'SINGLE' | 'COMMITTEE' =
+    specList.length === 0 ? 'DEFAULT' : specList.length === 1 ? 'SINGLE' : 'COMMITTEE';
+  const setSpecMode = (mode: 'DEFAULT' | 'SINGLE' | 'COMMITTEE') =>
     update(n => {
       if (mode === 'DEFAULT') {
         n.caseInput.specAssignees = undefined;
@@ -27,11 +27,28 @@ export function InspectorsSignatoriesSection({record,master,update}:EditorProps)
         };
         n.caseInput.specAssignees = [{...first, role: 'INSPECTOR'}];
       } else {
-        n.caseInput.specAssignees = Array.from({length: 3}, (_, i) => ({
+        const count = Math.max(3, prev.length);
+        n.caseInput.specAssignees = Array.from({length: count}, (_, i) => ({
           ...(prev[i] ?? {fullName: '', position: ''}),
           role: i === 0 ? 'CHAIRPERSON' : 'MEMBER',
         }));
       }
+    });
+  const addSpecMember = () =>
+    update(n => {
+      const prev = n.caseInput.specAssignees ?? [];
+      if (prev.length >= 15) return;
+      n.caseInput.specAssignees = [...prev, {fullName: '', position: '', role: 'MEMBER'}];
+    });
+  const removeSpecMember = (index: number) =>
+    update(n => {
+      const prev = n.caseInput.specAssignees ?? [];
+      if (prev.length <= 3) return;
+      const next = prev.filter((_, idx) => idx !== index);
+      n.caseInput.specAssignees = next.map((m, i) => ({
+        ...m,
+        role: i === 0 ? 'CHAIRPERSON' : 'MEMBER',
+      }));
     });
 
   return (
@@ -39,19 +56,26 @@ export function InspectorsSignatoriesSection({record,master,update}:EditorProps)
       <h2>3 · ผู้ตรวจรับและผู้ลงนาม</h2>
 
       <fieldset>
-        <legend>ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ (เอกสารข้อ 2 และ 3)</legend>
+        <legend>ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ / TOR (เอกสารข้อ 2, 3 และ 4.1)</legend>
         <label className="pw-field">
-          ผู้รับผิดชอบกำหนดคุณลักษณะเฉพาะ
+          ผู้รับผิดชอบกำหนดคุณลักษณะเฉพาะ (TOR)
           <select
+            id="pw-specMode"
             aria-label="รูปแบบผู้กำหนดคุณลักษณะเฉพาะ"
-            value={specMode}
-            onChange={e => setSpecMode(e.target.value as 'DEFAULT' | 'SINGLE' | 'COMMITTEE_3')}
+            value={locked ? 'COMMITTEE' : specMode}
+            disabled={locked}
+            onChange={e => setSpecMode(e.target.value as 'DEFAULT' | 'SINGLE' | 'COMMITTEE')}
           >
             <option value="DEFAULT">ใช้เจ้าหน้าที่พัสดุ (ผู้เสนอ) ตามค่าเริ่มต้น</option>
             <option value="SINGLE">กำหนดเจ้าหน้าที่ผู้รับผิดชอบ 1 คน</option>
-            <option value="COMMITTEE_3">แต่งตั้งคณะกรรมการกำหนดคุณลักษณะ (3 คน)</option>
+            <option value="COMMITTEE">แต่งตั้งคณะกรรมการกำหนดคุณลักษณะ (3 คนขึ้นไป)</option>
           </select>
         </label>
+        {locked && (
+          <p className="pw-warning">
+            วงเงินเกิน 100,000 บาท ต้องแต่งตั้งคณะกรรมการกำหนดรายละเอียดคุณลักษณะเฉพาะ (TOR) อย่างน้อย 3 คนขึ้นไป
+          </p>
+        )}
         {specList.map((p, i) => (
           <fieldset key={i}>
             <legend>
@@ -105,8 +129,28 @@ export function InspectorsSignatoriesSection({record,master,update}:EditorProps)
                 onChange={v => update(n => { if (n.caseInput.specAssignees?.[i]) n.caseInput.specAssignees[i].position = v; })}
               />
             </div>
+            {specList.length > 3 && i > 0 && (
+              <div style={{marginTop: '0.5rem', display: 'flex', justifyContent: 'flex-end'}}>
+                <button type="button" className="pw-btn" onClick={() => removeSpecMember(i)}>
+                  ลบกรรมการคนนี้
+                </button>
+              </div>
+            )}
           </fieldset>
         ))}
+        {specMode === 'COMMITTEE' && (
+          <div style={{marginTop: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem'}}>
+            <span className="pw-muted">คณะกรรมการ TOR ปัจจุบัน {specList.length} คน (เพิ่มได้สูงสุด 15 คน)</span>
+            <button
+              type="button"
+              className="pw-btn"
+              disabled={specList.length >= 15}
+              onClick={addSpecMember}
+            >
+              + เพิ่มกรรมการ TOR
+            </button>
+          </div>
+        )}
       </fieldset>
 
       <label className="pw-field">

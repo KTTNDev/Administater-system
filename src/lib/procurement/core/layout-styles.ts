@@ -21,6 +21,11 @@ export const procurementLayoutStyles=`
 .procurement-tor .tor-signatures .signature .signature-role-line{white-space:nowrap}
 .procurement-tor .tor-signatures .signature p:not(.signature-role-line){margin-right:40mm}
 .procurement-tor .tor-signatures .sign-space{height:1.5lh}
+.procurement-tor .tor-signatures.tor-committee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm 6mm;margin-top:4mm;break-inside:avoid;page-break-inside:avoid}
+.procurement-tor .tor-signatures.tor-committee .signature{margin-left:0;width:100%}
+.procurement-tor .tor-signatures.tor-committee .signature:last-child:nth-child(odd){grid-column:1/-1;width:86mm;justify-self:center}
+.procurement-tor .tor-signatures.tor-committee .signature p:not(.signature-role-line){margin-right:10mm}
+.procurement-tor .tor-signatures.tor-committee .sign-space{height:1.8lh}
 .procurement-tor-items th,.procurement-tor-items td{border:0!important}
 .procurement-tor-items th:first-child,.procurement-tor-items td:first-child{width:8%;text-align:center}
 .procurement-tor-items th:nth-child(2){width:62%}

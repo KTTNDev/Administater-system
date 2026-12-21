@@ -27,7 +27,7 @@ export const DraftCaseSchema = ProcurementCaseInputSchema.extend({
   vendor:VendorSchema.extend({shopName:z.string(),contactPersonName:z.string(),address:z.string(),phone:z.string(),taxId:z.preprocess(cleanDigits(13),z.string().regex(/^\d{0,13}$/)),smeExpiryDate:blankOrDate.optional()}),
   items:z.array(z.object({id:z.string().min(1),description:z.string(),quantity:z.number().finite().nonnegative(),unit:z.string(),unitPrice:z.number().finite().nonnegative()})).max(1000),
   inspectors:z.array(z.object({personId:z.string().optional(),fullName:z.string(),position:z.string(),role:z.enum(['INSPECTOR','CHAIRPERSON','MEMBER'])})).max(3),
-  specAssignees:z.array(z.object({personId:z.string().optional(),fullName:z.string(),position:z.string(),role:z.enum(['INSPECTOR','CHAIRPERSON','MEMBER'])})).max(5).optional(),
+  specAssignees:z.array(z.object({personId:z.string().optional(),fullName:z.string(),position:z.string(),role:z.enum(['INSPECTOR','CHAIRPERSON','MEMBER'])})).max(15).optional(),
   signatories:z.object({procurementOfficer:draftPerson,divisionDirector:draftPerson,municipalClerk:draftPerson,mayor:draftPerson}),
   docs:z.object({
     ...Object.fromEntries(MEMO_TRACK.map(k=>[k,draftEntry])) as Record<typeof MEMO_TRACK[number],typeof draftEntry>,

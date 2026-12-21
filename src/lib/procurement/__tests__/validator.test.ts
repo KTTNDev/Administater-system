@@ -63,14 +63,25 @@ it('detects wrong numbers, chronology, holiday, budget, SME and penalty settings
     expect(issues.find(i => i.code === 'DATE_ON_NON_WORKING_DAY')?.suggestedFix).toBe('2026-11-23');
     expect(issues.filter(i => i.code === 'EXTERNAL_STAMP_REMINDER').map(i => i.docIds)).toEqual([['4.2', '11.5'], ['11.4']]);
 });
-it('requires one chair and two members above 100,000 baht', () => {
+it('requires inspector committee (3) and TOR spec committee (>= 3) above 100,000 baht', () => {
     const input = fixture();
     input.items = [{ ...input.items[0], quantity: 1, unitPrice: 100000.01 }];
     const codes = () => validateProcurementCase(computeProcurementCase(input)).filter(i => i.severity === 'ERROR').map(i => i.code);
     expect(codes()).toContain('INSPECTOR_COMMITTEE_REQUIRED');
+    expect(codes()).toContain('SPEC_COMMITTEE_REQUIRED');
     input.inspectorMode = 'COMMITTEE_3';
     expect(codes()).toContain('INSPECTOR_COMMITTEE_REQUIRED');
     input.inspectors = (['CHAIRPERSON', 'MEMBER', 'MEMBER'] as const).map((role, i) => ({ fullName: `ผู้ตรวจ ${i}`, position: 'เจ้าหน้าที่', role }));
+    expect(codes()).toEqual(['SPEC_COMMITTEE_REQUIRED']);
+    input.specAssignees = [
+        { fullName: 'นายประธาน ทีโออาร์', position: 'หัวหน้าฝ่าย', role: 'CHAIRPERSON' },
+        { fullName: 'นางกรรมการ หนึ่ง', position: 'นักวิชาการ', role: 'MEMBER' },
+    ];
+    expect(codes()).toEqual(['SPEC_COMMITTEE_REQUIRED']);
+    input.specAssignees.push({ fullName: 'นายเลขานุการ สอง', position: 'เจ้าพนักงานพัสดุ', role: 'MEMBER' });
+    expect(codes()).toEqual([]);
+    // 4+ committee members also pass cleanly
+    input.specAssignees.push({ fullName: 'นางกรรมการ สาม', position: 'นักวิชาการคอมพิวเตอร์', role: 'MEMBER' });
     expect(codes()).toEqual([]);
 });
 it('keeps five numbering tracks and years independent and never prints announcement registry numbers', () => {

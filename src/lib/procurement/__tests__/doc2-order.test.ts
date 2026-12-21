@@ -263,4 +263,39 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
       expect(serialized).not.toContain('รองนายกเทศบาล');
     }
   });
+
+  it('renders all 3+ TOR committee signatures on doc3 and doc4.1 when specAssignees has 3 or 4 members', () => {
+    const over100k = fixture();
+    over100k.items = [{id: 'big', description: 'ระบบคอมพิวเตอร์แม่ข่าย', quantity: 1, unit: 'ชุด', unitPrice: 120000}];
+    over100k.inspectorMode = 'COMMITTEE_3';
+    over100k.inspectors = [
+      {fullName: 'นายตรวจ หนึ่ง', position: 'หัวหน้าฝ่าย', role: 'CHAIRPERSON'},
+      {fullName: 'นางตรวจ สอง', position: 'นักวิชาการ', role: 'MEMBER'},
+      {fullName: 'นายตรวจ สาม', position: 'เจ้าพนักงาน', role: 'MEMBER'},
+    ];
+    over100k.specAssignees = [
+      {fullName: 'นายประธาน กำหนดสเปก', position: 'หัวหน้าฝ่ายบริหาร', role: 'CHAIRPERSON'},
+      {fullName: 'นางกรรมการ สเปกสอง', position: 'นักวิชาการคอมพิวเตอร์', role: 'MEMBER'},
+      {fullName: 'นายกรรมการ สเปกสาม', position: 'นายช่างไฟฟ้า', role: 'MEMBER'},
+      {fullName: 'นางเลขา สเปกสี่', position: 'เจ้าพนักงานพัสดุ', role: 'MEMBER'},
+    ];
+
+    const drafts = mapProcurementCaseToDrafts(over100k, defaultAgency);
+    const d3 = drafts.find(d => d.docId === '3')!.draft;
+    const d41 = drafts.find(d => d.docId === '4.1')!.draft;
+
+    expect(d3.body).toContain('บัดนี้คณะกรรมการได้จัดทำรายละเอียดคุณลักษณะเฉพาะ');
+    expect(d3.signer).toContain('นายประธาน กำหนดสเปก');
+    expect(d3.proposers).toHaveLength(3);
+    expect(d3.proposers[2].name).toContain('นางเลขา สเปกสี่');
+    expect(d3.proposers[2].position).toContain('กรรมการและเลขานุการ');
+
+    expect(d41.signer).toContain('นายประธาน กำหนดสเปก');
+    expect(d41.proposers).toHaveLength(3);
+    expect(d41.proposers.map(p => p.name)).toEqual([
+      'นางกรรมการ สเปกสอง',
+      'นายกรรมการ สเปกสาม',
+      'นางเลขา สเปกสี่',
+    ]);
+  });
 });

@@ -129,7 +129,7 @@ export const documentSchema = z.object({
   consideration: z.string().max(10000).default(""), proposal: z.string().max(10000).default(""),
   sectionHeadings: z.boolean().default(true),
   memoGuides: z.boolean().default(true),
-  proposers: z.array(z.object({name:text,position:text})).max(5).default([]),
+  proposers: z.array(z.object({name:text,position:text})).max(15).default([]),
   opinions: z.array(z.object({title:text,comment:z.string().max(3000).default(""),name:text,position:text,showDate:z.boolean().default(true),lines:z.number().int().min(1).max(3).default(3)})).max(5).default([]),
   legalReferenceIds: z.array(z.string().uuid()).max(30).default([]),
   urgency: z.enum(["ปกติ", "ด่วน", "ด่วนมาก", "ด่วนที่สุด"]).default("ปกติ"),

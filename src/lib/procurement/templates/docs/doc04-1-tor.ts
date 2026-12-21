@@ -1,10 +1,9 @@
 import {toThaiDigits} from '../../formatting';
-import {documentModel, paragraph as p, itemsTable, itemsDetailBlocks, hasSpecAttachment, specAttachmentBlocks, specAttachmentTitle, cluster, signatory, moneyText, text, type TemplateContext} from '../helpers';
-import {resolveSpecAssignees} from './doc02-assign-spec';
+import {documentModel, paragraph as p, itemsTable, itemsDetailBlocks, hasSpecAttachment, specAttachmentBlocks, specAttachmentTitle, cluster, moneyText, text, type TemplateContext} from '../helpers';
+import {specAssigneeSignatures} from './doc02-assign-spec';
 export function buildDoc041(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
-  const assignees = resolveSpecAssignees(x);
-  const lead = assignees[0];
+  const signatures = specAssigneeSignatures(x);
   const warrantyDisplay = c.warrantyText?.trim() ? c.warrantyText.trim() : c.warrantyYears && c.warrantyYears > 0 ? `${c.warrantyYears} ปี` : '-';
   const specBlocks = hasSpecAttachment(x)
     ? [p(`รายละเอียดตามเอกสารแนบท้าย (${specAttachmentTitle(x)})`)]
@@ -28,7 +27,7 @@ export function buildDoc041(x: TemplateContext) {
     p(`${toThaiDigits(c.installmentCount)} งวดงาน`, '๘. งวดงานและการจ่ายเงิน'),
     p(`คิดค่าปรับเป็นรายวันในอัตราร้อยละ ${c.penaltyRatePercent.toFixed(2)} ของราคา${t.penaltyBaseLabel}ที่ยังไม่ได้รับมอบ แต่ต้องไม่ต่ำกว่าวันละ ${moneyText(c.minPenaltyPerDay)} บาท`, '๙. อัตราค่าปรับ'),
     p(warrantyDisplay, '๑๐. การกำหนดระยะเวลารับประกันความชำรุดบกพร่อง (ถ้ามี)'),
-    cluster([], [signatory({id: lead.id, fullName: lead.fullName, position: lead.position}, assignees.length > 1 ? 'ประธานกรรมการกำหนดคุณลักษณะเฉพาะฯ' : 'เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ')]),
+    cluster([], signatures),
   ]);
   doc.header.lines.push('โดยวิธีเฉพาะเจาะจง');
   const customSpecBlocks = specAttachmentBlocks(x);
@@ -39,7 +38,7 @@ export function buildDoc041(x: TemplateContext) {
       blocks: [
         p(`แนบท้ายรายละเอียดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, undefined, false),
         ...customSpecBlocks,
-        cluster([], [signatory({id: lead.id, fullName: lead.fullName, position: lead.position}, assignees.length > 1 ? 'ประธานกรรมการกำหนดคุณลักษณะเฉพาะฯ' : 'เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ')]),
+        cluster([], signatures),
       ],
     });
   }

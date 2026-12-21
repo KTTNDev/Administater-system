@@ -77,7 +77,7 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     const model=models.find(model=>model.docId===docId)!;
     const allBlocks=model.pages.flatMap(page=>page.blocks);
     const clusters=allBlocks.filter(block=>block.kind==='signature-cluster');
-    const signatures=clusters.flatMap(cluster=>cluster.signatures),first=signatures[0];
+    const signatures=docId==='4.1'?(clusters[0]?.signatures??[]):clusters.flatMap(cluster=>cluster.signatures),first=signatures[0];
     const key=docId in registryKeys?registryKeys[docId as keyof typeof registryKeys]:null;
     const date=key?c.docs[key].date??'':docId==='4.1'?c.docs.doc3_reportSpec.date:c.docs.doc11_1_inspectionReport.date??'';
     const type:Draft['type']=model.family==='MEMO'?'internal':model.family==='ORDER'?'order':model.family==='ANNOUNCEMENT'?'announcement':model.family==='EXTERNAL_LETTER'?'external':'other';
@@ -87,7 +87,7 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     // Core already adds paragraph spacing. Empty separator paragraphs would double it.
     const body=toThaiDigits(model.pages.map((page,i)=>[i&&page.heading&&model.family!=='PHOTO_SHEET'?`## ${page.heading.join(' ')}`:'',...page.blocks.filter(block=>!layout||block.kind!=='metadata').map(blockText)].filter(Boolean).join('\n')).filter(Boolean).join('\n'));
     const autoSigner=['internal','external','order','announcement'].includes(type)||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3';
-    const multiSigners=docId==='10'||docId==='11.2'||docId==='11.3'?signatures:[];
+    const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3'?signatures:[];
     const doc12Opinions=docId==='12'?clusters.flatMap(cluster=>cluster.approvals).map(box=>({
       title:box.heading,
       comment:box.comments.filter(line=>!/^\.+$/.test(line.trim())).join('\n'),

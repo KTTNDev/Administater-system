@@ -11,7 +11,7 @@ export function sectionBadgeForPath(path: string): string {
   if (path.startsWith('vendor') || path.startsWith('items')) {
     return 'แท็บ 2 · รายการ / ร้านค้า';
   }
-  if (path.startsWith('signatories') || path.startsWith('inspector')) {
+  if (path.startsWith('signatories') || path.startsWith('inspector') || path.startsWith('specAssignees')) {
     return 'แท็บ 3 · ผู้ลงนาม / ตรวจรับ';
   }
   if (path === 'penaltyRatePercent' || path.startsWith('inspectionResult')) {

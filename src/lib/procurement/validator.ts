@@ -9,6 +9,9 @@ export function validateProcurementCase(c: ComputedProcurementCase, calendar: Ho
     const roles = c.inspectors.map(i => i.role);
     if (c.grandTotal > 100000 && c.inspectorMode === 'SINGLE' || c.inspectorMode === 'COMMITTEE_3' && (roles.length !== 3 || roles.filter(r => r === 'CHAIRPERSON').length !== 1 || roles.filter(r => r === 'MEMBER').length !== 2) || c.inspectorMode === 'SINGLE' && (roles.length !== 1 || roles[0] !== 'INSPECTOR'))
         add('INSPECTOR_COMMITTEE_REQUIRED', 'ERROR', ['6.1', '6.2', '11.1', '11.2', '11.3'], 'ตรวจจำนวนและบทบาทผู้ตรวจรับ: วงเงินเกิน 100,000 บาทต้องมีประธาน 1 คน และกรรมการ 2 คน');
+    const validSpecAssignees = (c.specAssignees ?? []).filter(m => m.fullName.trim() && m.position.trim());
+    if (c.grandTotal > 100000 && validSpecAssignees.length < 3)
+        add('SPEC_COMMITTEE_REQUIRED', 'ERROR', ['2', '3', '4.1'], 'วงเงินเกิน 100,000 บาท ต้องมีคณะกรรมการกำหนดคุณลักษณะเฉพาะ (TOR) อย่างน้อย 3 คนขึ้นไป');
     if (c.penaltyRatePercent !== c.terms.defaultPenaltyRatePercent)
         add('PENALTY_RATE_NONSTANDARD', 'WARNING', ['4.1', '10'], 'อัตราค่าปรับต่างจากค่าเริ่มต้นของประเภทงาน โปรดตรวจและยืนยัน');
     if (c.workflowModeOverride !== 'AUTO' && c.workflowModeOverride !== (c.grandTotal <= 5000 ? 'MANUAL_UNDER_5000' : 'EGP_OVER_5000'))
