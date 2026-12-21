@@ -5,6 +5,7 @@ import {buildBudgetTexts} from '@/lib/procurement/templates/helpers';
 import {defaultCaseTracker,defaultPurposeForType,type CaseWorkStatus} from '@/lib/procurement/workspace/model';
 import {deriveCaseMonthKey,formatThaiMonthYear,NOTE_QUICK_CHIPS,summarizeCaseNumbers,WORK_STATUS_LIST} from '@/lib/procurement/workspace/tracker';
 import {Field,formAmounts,money,type EditorProps} from '../fields';
+import {Doc1ConfigPanel} from './Doc1ConfigPanel';
 export function JobBudgetSection({record,master,update}:EditorProps){
   const d=record.caseInput,b=d.budgetLine,hire=d.procurementType==='HIRE',rent=d.procurementType==='RENT',division=record.agency.divisionName,total=formAmounts(d.items,d.vendor.isVatRegistered).grandTotal,allocated=b.allocatedAmount+b.transferInAmount-b.transferOutAmount,before=allocated-d.budgetSpentBefore;
   const purposePresets=hire
@@ -96,5 +97,6 @@ export function JobBudgetSection({record,master,update}:EditorProps){
     <div className="pw-field pw-wide"><label htmlFor="pw-tracker-note"><span>บันทึกช่วยจำ (Note) · จองเลขถึงไหนแล้ว / ขาดอะไร</span></label><textarea id="pw-tracker-note" rows={2} value={tracker.note} placeholder="เช่น จองเลขสมุดคุมครบแล้ว รอเสนอ ผอ.กอง เซ็น หรือส่งตั้งหนี้กองคลังแล้ว" onChange={e=>update(n=>{n.tracker={...(n.tracker??defaultCaseTracker()),note:e.target.value};})}/><div className="pw-chips" aria-label="ข้อความบันทึกช่วยจำด่วนในฟอร์ม">{NOTE_QUICK_CHIPS.map(chip=><button key={chip} type="button" onClick={()=>update(n=>{const cur=n.tracker??defaultCaseTracker(),prev=cur.note.trim();n.tracker={...cur,note:!prev?chip:prev.includes(chip)?prev:`${prev} · ${chip}`};})}>+ {chip}</button>)}</div></div>
   </div></fieldset>;})()}
   <dl className="pw-ledger" aria-label="สรุปงบประมาณ">{[['ตั้งไว้',allocated],['เบิกแล้ว',d.budgetSpentBefore],['คงเหลือก่อนเบิก',before],['ขอเบิกครั้งนี้',total],['คงเหลือยกไป',before-total]].map(([label,value])=><div key={label} className={Number(value)<0?'pw-error':''}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl>
+  <Doc1ConfigPanel record={record} update={update}/>
   <details><summary>ตัวเลือกขั้นสูง · แนวทางดำเนินงาน</summary><label className="pw-field">แนวทาง<select value={d.workflowModeOverride} onChange={e=>update(n=>{n.caseInput.workflowModeOverride=e.target.value as typeof d.workflowModeOverride;})}><option value="AUTO">สร้างครบทุกฉบับ 15 ฉบับ (ค่าเริ่มต้น — พร้อมใช้แม้ e-GP ล่ม)</option><option value="MANUAL_UNDER_5000">พิมพ์มือครบชุด 15 ฉบับ (ยืนยันเอง)</option><option value="EGP_OVER_5000">โหมด e-GP (ซ่อน 8 ฉบับที่ออกในระบบ e-GP)</option></select></label></details></section>;
 }

@@ -21,6 +21,7 @@ import {CircularProcurementWorkspace} from './CircularProcurementWorkspace';
 import {TopCommandBar} from './TopCommandBar';
 import {JobBudgetSection} from './sections/JobBudgetSection';
 import {ItemsVendorSection} from './sections/ItemsVendorSection';
+import {normalizeCatalogKey} from '@/lib/form-catalog';
 import {InspectorsSignatoriesSection} from './sections/InspectorsSignatoriesSection';
 import {TimelineNumberingSection} from './sections/TimelineNumberingSection';
 import {ProcurementWorkflowBoard} from './sections/ProcurementWorkflowBoard';
@@ -158,6 +159,48 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  }
  async function clone(){if(!record)return;const next=cloneCaseSafely(record);if(await open(next))setMessage('คัดลอกโครงสร้างงานเดิมแล้ว และล้างเลขที่หนังสือ วันที่ และรูปภาพเก่าออกทั้งหมดเพื่อป้องกันข้อมูลค้าง · กรุณากรอกยอดเบิกแล้วก่อนรายการนี้ใหม่');}
  useSaveShortcut(async()=>{if(!record)return;await state.flush();setMessage('บันทึกข้อมูลงานจัดซื้อจัดจ้างเรียบร้อยแล้ว (Ctrl+S)');},Boolean(record));
+ async function quickSavePersonToMaster(person:{fullName:string;position:string;actingLine?:string;actingTarget?:string}){
+  const name=person.fullName.trim(),pos=person.position.trim();
+  if(!name)return;
+  try{
+   const nextData=structuredClone(state.master.data);
+   const key=normalizeCatalogKey(name);
+   const idx=nextData.people.findIndex(p=>normalizeCatalogKey(p.fullName)===key);
+   if(idx>=0){
+    nextData.people[idx]={...nextData.people[idx],fullName:name,position:pos||nextData.people[idx].position||'เจ้าหน้าที่',actingLine:person.actingLine?.trim()||nextData.people[idx].actingLine,actingTarget:person.actingTarget?.trim()||nextData.people[idx].actingTarget};
+   }else{
+    nextData.people.push({id:crypto.randomUUID(),fullName:name,position:pos||'เจ้าหน้าที่',...(person.actingLine?.trim()?{actingLine:person.actingLine.trim()}:{}),...(person.actingTarget?.trim()?{actingTarget:person.actingTarget.trim()}:{})});
+   }
+   const saved=await procurementRepository.saveMasterData({data:nextData,version:state.master.version});
+   state.setMaster(saved);
+  }catch{}
+ }
+ async function quickSaveVendorToMaster(vendor:StoredCase['caseInput']['vendor']){
+  const shopName=vendor.shopName.trim();
+  if(!shopName)return;
+  try{
+   const nextData=structuredClone(state.master.data);
+   const key=normalizeCatalogKey(shopName);
+   const cleanVendor={
+    id:vendor.id&&nextData.vendors.some(v=>v.id===vendor.id)?vendor.id:crypto.randomUUID(),
+    shopName,
+    contactPersonName:vendor.contactPersonName.trim()||'-',
+    contactPersonTitle:vendor.contactPersonTitle.trim()||'ผู้จัดการ',
+    businessTypeTag:vendor.businessTypeTag.trim()||'ขายปลีก',
+    address:vendor.address.trim()||'-',
+    phone:vendor.phone.trim()||'-',
+    taxId:/^\d{13}$/.test(vendor.taxId.trim())?vendor.taxId.trim():'0000000000000',
+    isVatRegistered:vendor.isVatRegistered,
+    isSmeRegistered:vendor.isSmeRegistered,
+    ...(vendor.smeExpiryDate&&/^\d{4}-\d{2}-\d{2}$/.test(vendor.smeExpiryDate)?{smeExpiryDate:vendor.smeExpiryDate}:{}),
+   };
+   const idx=nextData.vendors.findIndex(v=>normalizeCatalogKey(v.shopName)===key);
+   if(idx>=0)nextData.vendors[idx]={...cleanVendor,id:nextData.vendors[idx].id};
+   else nextData.vendors.push(cleanVendor);
+   const saved=await procurementRepository.saveMasterData({data:nextData,version:state.master.version});
+   state.setMaster(saved);
+  }catch{}
+ }
  const masterModal=masterTab!==null&&<MasterDataDrawer record={state.master} initialTab={masterTab} onSave={state.setMaster} onClose={()=>setMasterTab(null)}/>;
  if(!state.ready)return <div className="pw-workspace">{state.error?<><p role="alert">{state.error}</p><button onClick={()=>location.reload()}>ลองใหม่</button></>:<WorkspaceLoading label="กำลังโหลดระบบจัดซื้อจัดจ้าง…"/>}</div>;
  if(circularMode&&!record){
@@ -229,7 +272,7 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  <CoreDraftBridge controller={core} disabled={busy} onRequestCreate={()=>void finishEntry()}/>
  <BinderNavigator input={record.caseInput} agency={record.agency} computed={computed} selected={selected} linkedDocIds={linkedDocIds} externalFiles={externalFiles} uploadingSlot={uploadingSlot} onSelect={id=>selectPreview(id,true)} onOpenDraft={id=>void core.open(id)} onJumpField={jumpToField} onQuickUpload={(slotId,picked)=>void uploadExternalFiles(slotId,picked,true)} busy={busy||core.loading} onOverride={(id,value)=>update(n=>{n.caseInput.manualDocumentOverrides=value?[...n.caseInput.manualDocumentOverrides,id]:n.caseInput.manualDocumentOverrides.filter(v=>v!==id);})}/>
  <div className="pw-split"><div className="pw-form"><nav className="pw-tabs" aria-label="ขั้นตอนกรอกข้อมูล">{sections.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{id==='items'&&record.caseInput.procurementType==='HIRE'?'2 รายการงานจ้าง / ผู้รับจ้าง':label}</button>)}</nav>
- {tab==='workflow'&&<ProcurementWorkflowBoard {...editor} computed={computed} registry={registry} busy={busy} onFlush={state.flush} onError={state.setError} onMessage={setMessage}/>} {tab==='job'&&<JobBudgetSection {...editor}/>} {tab==='items'&&<ItemsVendorSection {...editor} onAddVendor={()=>setMasterTab('vendors')} specFiles={externalFiles.filter(f=>f.slotId==='4.1')} uploadingSpec={uploadingSlot==='4.1'} onUploadSpecFiles={files=>void uploadExternalFiles('4.1',files,false)} onPreviewSpec={()=>{selectPreview('4.1',true);}}/>} {tab==='people'&&<InspectorsSignatoriesSection {...editor}/>} {tab==='timeline'&&<TimelineNumberingSection {...editor} computed={computed} registry={registry} onError={state.setError}/>} {tab==='inspection'&&<InspectionPhotosSection {...editor} computed={computed} onUploadBusy={setUploading}/>}
+ {tab==='workflow'&&<ProcurementWorkflowBoard {...editor} computed={computed} registry={registry} busy={busy} onFlush={state.flush} onError={state.setError} onMessage={setMessage}/>} {tab==='job'&&<JobBudgetSection {...editor}/>} {tab==='items'&&<ItemsVendorSection {...editor} onAddVendor={()=>setMasterTab('vendors')} onQuickSaveVendor={quickSaveVendorToMaster} specFiles={externalFiles.filter(f=>f.slotId==='4.1')} uploadingSpec={uploadingSlot==='4.1'} onUploadSpecFiles={files=>void uploadExternalFiles('4.1',files,false)} onPreviewSpec={()=>{selectPreview('4.1',true);}}/>} {tab==='people'&&<InspectorsSignatoriesSection {...editor} onQuickSavePerson={quickSavePersonToMaster}/>} {tab==='timeline'&&<TimelineNumberingSection {...editor} computed={computed} registry={registry} onError={state.setError}/>} {tab==='inspection'&&<InspectionPhotosSection {...editor} computed={computed} onUploadBusy={setUploading}/>}
  <footer className="pw-row"><button disabled={busy||tab===sections[0][0]} onClick={()=>{const index=sections.findIndex(([id])=>id===tab);setTab(sections[Math.max(0,index-1)][0]);}}>ก่อนหน้า</button><button disabled={busy||core.loading} className="pw-primary" onClick={()=>{const index=sections.findIndex(([id])=>id===tab);if(index===sections.length-1){void finishEntry();return;}setTab(sections[index+1][0]);}}>{tab===sections.at(-1)![0]?'ตรวจและสร้างชุดร่าง':'ถัดไป'}</button><button disabled={busy} onClick={()=>setDeleteCaseOpen(true)}>ลบงานนี้</button></footer></div>
  <aside className="pw-right"><ValidationPanel issues={issues} dueAcknowledged={record.dueAcknowledged} onJump={jump} onFix={fix}/>{isSelectedExternal?<ExternalSlotPreview slotId={selected} slotTitle={selectedDocTitle||'เอกสารภายนอก'} sourceLabel={selected==='OTHER'?sourceLabels.OTHER:(sourceLabels[selectedRow?.source??'']||'เอกสารภายนอก')} slotIds={allSlotIds} files={selectedSlotFiles} busy={busy||core.loading} uploading={uploadingSlot===selected} uploadError={extUploadError} onSelectSlot={id=>selectPreview(id,false)} onJumpBinder={jumpToBinder} onUpload={(slotId,picked)=>uploadExternalFiles(slotId,picked,false)} onUpdateFile={updateExternalFile} onMoveFile={moveExternalFile} onDeleteFile={deleteExternalFile} onDownloadSlotPdf={()=>requestExport({kind:'pdf',options:{...record.pdfDefaults,includeExternalFiles:true,profile:{mode:'SINGLE_DOC',docId:selected}}})}/>:<CoreA4Preview caseId={record.caseInput.id} docId={selected} docTitle={selectedDocTitle} docIds={allSlotIds} draft={core.links.find(row=>row.doc_id===selected)?.draft} loading={core.loading||core.busy} onSelectDoc={id=>selectPreview(id as ExternalDocSlot,false)} onJumpBinder={jumpToBinder} onReload={()=>void core.reload()} onCreate={finishEntry} onEdit={()=>void core.open(selected)} onDownload={kind=>requestExport(kind==='pdf'?{kind,options:{...record.pdfDefaults,profile:{mode:'SINGLE_DOC',docId:selected}}}:{kind,single:true})}/>}</aside></div>
  {masterModal}{pdf&&<ExportPdfModal defaults={record.pdfDefaults} docId={selected} externalFiles={externalFiles} onClose={()=>setPdf(false)} onExport={options=>{update(n=>{const nextDefaults={duplicateCopies:options.duplicateCopies??true,includeDividers:options.includeDividers??true,includeCoverChecklist:options.includeCoverChecklist??false,includeExternalFiles:options.includeExternalFiles??true,routingStripMode:options.routingStripMode??'FIRST_COPY_ONLY'};n.pdfDefaults=nextDefaults;try{localStorage.setItem('sarabun.procurement.pdf-defaults',JSON.stringify(nextDefaults));}catch{}});requestExport({kind:'pdf',options});}}/>}{blocking&&<BlockingErrorModal title={blocking==='CREATE_DRAFTS'?'ยังสร้างชุดร่างเอกสารไม่ได้ — คลิกแต่ละข้อเพื่อไปแก้ไขตรงจุด':'พบข้อผิดพลาดก่อนส่งออก — คลิกแต่ละข้อเพื่อไปแก้ไขตรงจุด'} issues={issues} canOverride={ProcurementCaseInputSchema.safeParse(cleanForExport(record.caseInput)).success} showOverride={blocking!=='CREATE_DRAFTS'} fieldForIssue={fieldFor} onJumpIssue={jump} onClose={()=>setBlocking(null)} onOverride={blocking!=='CREATE_DRAFTS'?()=>void doExport(blocking,true):undefined}/>}<SafeDeleteDialog open={deleteCaseOpen} title="ยืนยันการลบงานจัดซื้อจัดจ้าง" itemName={record.caseInput.projectTitleShort||record.caseInput.budgetLine.categoryType||'งานจัดซื้อจัดจ้าง'} description="ข้อมูลงานจัดซื้อจัดจ้างนี้จะถูกลบออกจากรายการ" busy={busy} onCancel={()=>setDeleteCaseOpen(false)} onConfirm={async()=>{setDeleteCaseOpen(false);await state.remove().catch(report);}}/></div>;

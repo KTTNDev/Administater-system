@@ -1,5 +1,8 @@
 import {describe, expect, it} from 'vitest';
+import {createDefaultCustomTable, findCustomTableTokens, serializeCustomTableToken} from '../../custom-table';
 import {fixMayorTitleText, formatMayorTitle} from '../../mayor-title';
+import {documentHtml} from '../../render-document';
+import {DOC1_REGULATION_PRESETS} from '../templates/docs/doc01-approve-principle';
 import {mapProcurementCaseToDrafts, syncProcurementDraft} from '../core/mapper';
 import {defaultAgency} from '../presets/default-agency';
 import {getBinderDocControl} from '../workspace/binder-control';
@@ -297,5 +300,71 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
       'นายกรรมการ สเปกสาม',
       'นางเลขา สเปกสี่',
     ]);
+
+    const dummyAssets = {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''};
+    const d3Html = documentHtml(d3, dummyAssets);
+    expect(d3Html).toContain('นายประธาน กำหนดสเปก');
+    expect(d3Html).toContain('นางกรรมการ สเปกสอง');
+    expect(d3Html).toContain('นายกรรมการ สเปกสาม');
+    expect(d3Html).toContain('นางเลขา สเปกสี่');
+    expect(d3Html).toContain('กรรมการและเลขานุการ');
+
+    const d41Html = documentHtml(d41, dummyAssets);
+    expect(d41Html).toContain('tor-committee');
+    expect(d41Html).toContain('นายประธาน กำหนดสเปก');
+    expect(d41Html).toContain('นางเลขา สเปกสี่');
+  });
+
+  it('supports doc1Config extraFacts, regulations, W119 proposal, Core opinions, and Core attachment table token', () => {
+    const customCase = fixture();
+    const tableToken = serializeCustomTableToken(createDefaultCustomTable(3, 5));
+    customCase.doc1Config = {
+      extraFacts: 'ในวันที่ 12 - 13 ธันวาคม 2569 ณ บีทีซี สเปซ ตำบลฉลอง',
+      regulations: [DOC1_REGULATION_PRESETS[0], DOC1_REGULATION_PRESETS[1], DOC1_REGULATION_PRESETS[2]],
+      includeW119Proposal: true,
+      showApprovalOpinions: true,
+      enableAttachmentTable: true,
+      attachmentTitle: 'รายละเอียดแนบท้ายค่าใช้จ่าย',
+      attachmentSubtitle: 'โครงการส่งเสริมพัฒนาศักยภาพเด็กและเยาวชน',
+      attachmentTableBody: tableToken,
+      attachmentNote: 'หมายเหตุ : ทุกรายการสามารถถัวเฉลี่ยกันได้ตามความเป็นจริง',
+    };
+
+    const drafts = mapProcurementCaseToDrafts(customCase, defaultAgency);
+    const d1 = drafts.find(d => d.docId === '1')!.draft;
+
+    expect(d1.body).toContain('ในวันที่ ๑๒ - ๑๓ ธันวาคม ๒๕๖๙ ณ บีทีซี สเปซ ตำบลฉลอง');
+    expect(d1.body).toContain('๑. ระเบียบกระทรวงการคลัง');
+    expect(d1.body).toContain('๒. ระเบียบกระทรวงมหาดไทย');
+    expect(d1.body).toContain('๓. หนังสือคณะกรรมการวินิจฉัย');
+    expect(d1.body).toContain('กรณีใช้ระเบียบรายงานเกี่ยวกับค่าใช้จ่ายในการบริหารงานของหน่วยงานของรัฐ');
+
+    // Attachment table is mapped to Core appendixPages (separate page after signatures & opinions)
+    expect(d1.appendixPages).toHaveLength(1);
+    expect(d1.appendixPages[0].title).toBe('รายละเอียดแนบท้ายค่าใช้จ่าย');
+    expect(d1.appendixPages[0].body).toContain('หมายเหตุ : ทุกรายการสามารถถัวเฉลี่ยกันได้ตามความเป็นจริง');
+
+    // Custom table JSON token must remain valid JSON (not corrupted by Thai digit conversion)
+    const parsedTables = findCustomTableTokens(d1.appendixPages[0].body);
+    expect(parsedTables).toHaveLength(1);
+    expect(parsedTables[0].table.rows).toHaveLength(3);
+
+    // Core opinions chain populated from signatories with official นายกเทศมนตรี title
+    expect(d1.opinions).toHaveLength(3);
+    expect(d1.opinions[0].title).toBe('ความเห็นของหัวหน้าเจ้าหน้าที่');
+    expect(d1.opinions[1].title).toBe('ความเห็นของปลัดเทศบาล');
+    expect(d1.opinions[2].title).toBe('ความเห็นของนายกเทศมนตรีตำบลฉลอง');
+
+    // Verify end-to-end Core HTML rendering (A4 Preview / PDF / Word source)
+    const html = documentHtml(d1, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
+    expect(html).toContain('ความเห็นของหัวหน้าเจ้าหน้าที่');
+    expect(html).toContain('ความเห็นของปลัดเทศบาล');
+    expect(html).toContain('ความเห็นของนายกเทศมนตรีตำบลฉลอง');
+    expect(html).toContain('class="appendix-page-start"');
+    expect(html).toContain('รายละเอียดแนบท้ายค่าใช้จ่าย');
+    expect(html).toContain('custom-table');
+    expect(html).not.toContain('[[TABLE:');
+    // Opinions appear BEFORE the appendix attachment page in HTML body
+    expect(html.indexOf('ความเห็นของนายกเทศมนตรีตำบลฉลอง')).toBeLessThan(html.indexOf('<h1 class="appendix-page-start">'));
   });
 });

@@ -1,3 +1,4 @@
+import {formatMayorTitle} from '../../mayor-title';
 import {documentSchema, type Draft} from '../../document';
 import {computeProcurementCase} from '../calculations';
 import {formatDocumentNumbers} from '../numbering';
@@ -36,8 +37,12 @@ export function syncProcurementDraft<T extends Draft>(current:T, generated:Draft
   if(current.layout==='standard'&&generated.layout.startsWith('procurement-')){
     result.layout=generated.layout;result.firstPageTop=generated.firstPageTop;changed=true;
   }
-  // The photo sheet's title is generated content; annex titles added to other documents belong to the editor.
-  const fields=[...SYNC_CONTENT_FIELDS,...generated.procurementSource?.docId==='11.3'?['appendixTitle'] as const:[]];
+  // The photo sheet's title is generated content; Doc 1 attachment table maps to appendixPages when enabled.
+  const fields=[
+    ...SYNC_CONTENT_FIELDS,
+    ...(generated.procurementSource?.docId==='11.3'?['appendixTitle'] as const:[]),
+    ...(generated.procurementSource?.docId==='1'&&generated.appendixPages.length>0?['appendixPages'] as const:[]),
+  ];
   for(const key of fields){
     if(JSON.stringify(current[key])!==JSON.stringify(generated[key]))changed=true;
     Object.assign(result,{[key]:structuredClone(generated[key])});
@@ -85,9 +90,16 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     const layout=({'4.1':'procurement-tor','10':'procurement-po','11.2':'procurement-inspection','11.3':'procurement-photos'} as const)[docId as '4.1'|'10'|'11.2'|'11.3'];
     const headerSubtitle=toThaiDigits((model.family==='ORDER'?model.header.lines.slice(3,-1):docId==='8'?model.header.lines.slice(2,-1):[]).join('\n'));
     // Core already adds paragraph spacing. Empty separator paragraphs would double it.
-    const body=toThaiDigits(model.pages.map((page,i)=>[i&&page.heading&&model.family!=='PHOTO_SHEET'?`## ${page.heading.join(' ')}`:'',...page.blocks.filter(block=>!layout||block.kind!=='metadata').map(blockText)].filter(Boolean).join('\n')).filter(Boolean).join('\n'));
+    const toThaiOutsideTableTokens=(raw:string)=>raw.split(/(\[\[TABLE:[\s\S]*?\]\])/).map(part=>part.startsWith('[[TABLE:')?part:toThaiDigits(part)).join('');
+    const body=toThaiOutsideTableTokens(model.pages.map((page,i)=>[i&&page.heading&&model.family!=='PHOTO_SHEET'?`## ${page.heading.join(' ')}`:'',...page.blocks.filter(block=>!layout||block.kind!=='metadata').map(blockText)].filter(Boolean).join('\n')).filter(Boolean).join('\n'));
     const autoSigner=['internal','external','order','announcement'].includes(type)||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3';
     const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3'?signatures:[];
+    const personPos=(p:typeof c.signatories.mayor)=>[p.position,p.actingLine,p.actingTarget].filter(Boolean).join('\n');
+    const doc1Opinions=docId==='1'&&c.doc1Config?.showApprovalOpinions?[
+      {title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:2},
+      {title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:2},
+      {title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:2},
+    ]:[];
     const doc12Opinions=docId==='12'?clusters.flatMap(cluster=>cluster.approvals).map(box=>({
       title:box.heading,
       comment:box.comments.filter(line=>!/^\.+$/.test(line.trim())).join('\n'),
@@ -95,7 +107,16 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
       position:position(box.signature),
       showDate:false,
       lines:1,
-    })):[];
+    })):doc1Opinions;
+    const doc1AppendixPages=docId==='1'&&c.doc1Config?.enableAttachmentTable?[{
+      id:'00000000-0000-4000-8000-000000000001',
+      title:toThaiDigits(c.doc1Config.attachmentTitle?.trim()||'รายละเอียดแนบท้ายค่าใช้จ่าย'),
+      body:[
+        c.doc1Config.attachmentSubtitle?.trim()?toThaiDigits(c.doc1Config.attachmentSubtitle.trim()):'',
+        c.doc1Config.attachmentTableBody?.trim()?toThaiOutsideTableTokens(c.doc1Config.attachmentTableBody.trim()):'',
+        c.doc1Config.attachmentNote?.trim()?toThaiDigits(c.doc1Config.attachmentNote.trim()):'',
+      ].filter(Boolean).join('\n'),
+    }]:[];
     const draft=documentSchema.parse({
       type,subject,headerSubtitle,number:key&&key!=='doc8_winnerAnnouncement'?numbers[key]:'',date,procurementSource:{caseId:c.id,docId},
       organization:type==='external'?a.officeTitle:a.municipalityName,department:type==='internal'?docId==='11.1'?(c.inspectorMode==='SINGLE'?'ผู้ตรวจรับพัสดุ':'คณะกรรมการตรวจรับพัสดุ'):[a.sectionName,a.divisionName].join(' '):type==='external'?[a.divisionName,a.subDepartmentFooter].join('\n'):a.divisionName,
@@ -106,6 +127,7 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
       // Memo proposers, order/announcement/external authorities, TOR officer, PO buyer/vendor, and inspection-sheet inspectors are automatic; Doc 12 includes all 3 review opinions.
       signer:autoSigner?first?.name??'':'',position:autoSigner&&first?position(first):(docId==='11.2'||docId==='11.3'?'ผู้ตรวจรับพัสดุ':''),
       proposers:multiSigners.slice(1).map(s=>({name:s.name,position:position(s)||'กรรมการ'})),opinions:doc12Opinions,
+      appendixPages:doc1AppendixPages,
       appendixTitle:docId==='11.3'?model.header.lines.join('\n'):'',
     });
     return {docId,copies:model.copies,draft};
