@@ -373,4 +373,31 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     // Opinions appear BEFORE the appendix attachment page in HTML body
     expect(html.indexOf('ความเห็นของนายกเทศมนตรีตำบลฉลอง')).toBeLessThan(html.indexOf('<h1 class="appendix-page-start">'));
   });
+
+  it('supports LUMP_SUM line items with direct total (no unit price) across calculations and documents', () => {
+    const rentCase = fixture();
+    rentCase.procurementType = 'RENT';
+    rentCase.itemDetailScope = 'ALL_ITEMS';
+    rentCase.itemListStyle = 'TABLE';
+    rentCase.items = [
+      {
+        id: 'lump-1',
+        description: 'คอมพิวเตอร์พร้อมอุปกรณ์',
+        quantity: 3,
+        unit: 'เครื่อง',
+        unitPrice: 0,
+        pricingMode: 'LUMP_SUM',
+        lumpSumTotal: 60000,
+      },
+    ];
+
+    const drafts = mapProcurementCaseToDrafts(rentCase, defaultAgency);
+    const d1 = drafts.find(d => d.docId === '1')!.draft;
+    const d10 = drafts.find(d => d.docId === '10')!.draft;
+
+    expect(d1.body).toContain('๖๐,๐๐๐.๐๐');
+    expect(d1.body).toContain('| - | ๖๐,๐๐๐.๐๐ |');
+    expect(d10.body).toContain('๖๐,๐๐๐.๐๐');
+    expect(d10.body).toContain('| - | ๖๐,๐๐๐.๐๐ |');
+  });
 });

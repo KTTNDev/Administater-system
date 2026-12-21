@@ -25,7 +25,7 @@ export const DraftCaseSchema = ProcurementCaseInputSchema.extend({
   purposeText:z.string(),projectTitleShort:z.string().optional(),
   budgetLine:BudgetLineSchema.extend({planName:z.string(),workName:z.string(),categoryGroup:z.string(),categoryType:z.string(),councilMeetingDate:blankOrDate.optional()}),
   vendor:VendorSchema.extend({shopName:z.string(),contactPersonName:z.string(),address:z.string(),phone:z.string(),taxId:z.preprocess(cleanDigits(13),z.string().regex(/^\d{0,13}$/)),smeExpiryDate:blankOrDate.optional()}),
-  items:z.array(z.object({id:z.string().min(1),description:z.string(),quantity:z.number().finite().nonnegative(),unit:z.string(),unitPrice:z.number().finite().nonnegative()})).max(1000),
+  items:z.array(z.object({id:z.string().min(1),description:z.string(),quantity:z.number().finite().nonnegative(),unit:z.string(),unitPrice:z.number().finite().nonnegative(),pricingMode:z.enum(['UNIT','LUMP_SUM']).optional(),lumpSumTotal:z.number().finite().nonnegative().optional()})).max(1000),
   inspectors:z.array(z.object({personId:z.string().optional(),fullName:z.string(),position:z.string(),role:z.enum(['INSPECTOR','CHAIRPERSON','MEMBER'])})).max(3),
   specAssignees:z.array(z.object({personId:z.string().optional(),fullName:z.string(),position:z.string(),role:z.enum(['INSPECTOR','CHAIRPERSON','MEMBER'])})).max(15).optional(),
   signatories:z.object({procurementOfficer:draftPerson,divisionDirector:draftPerson,municipalClerk:draftPerson,mayor:draftPerson}),

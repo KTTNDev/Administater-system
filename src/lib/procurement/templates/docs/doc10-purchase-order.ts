@@ -2,7 +2,7 @@ import {documentModel, paragraph as p, table, vatFooter, hasSpecAttachment, spec
 export function buildDoc10(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
   const rows = x.options.poTableMode === 'ITEMIZED'
-    ? c.items.map((item, i) => [String(i + 1), item.description, String(item.quantity), item.unit, moneyText(item.unitPrice), moneyText(c.lineTotals[i])])
+    ? c.items.map((item, i) => [String(i + 1), item.description, String(item.quantity), item.unit, item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice), moneyText(c.lineTotals[i])])
     : [['๑', `ค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, x.count, 'รายการ', x.total, x.total]];
   const items = table(['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคาต่อหน่วย (บาท)', 'จำนวนเงิน (บาท)'], rows);
   items.footerRows = [[{text: `(${x.amountWords})`, colspan: 6}], ...vatFooter(x, 6)];

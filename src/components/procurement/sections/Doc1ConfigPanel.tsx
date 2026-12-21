@@ -48,8 +48,8 @@ function buildTableFromProcurementItems(
     {text: toThaiDigits(idx + 1), align: 'center'},
     {text: item.description || `รายการที่ ${toThaiDigits(idx + 1)}`, align: 'left'},
     {text: `${toThaiDigits(item.quantity)} ${item.unit}`, align: 'center'},
-    {text: toThaiDigits(money(item.unitPrice)), align: 'right'},
-    {text: toThaiDigits(money(lineTotals[idx] ?? item.quantity * item.unitPrice)), align: 'right'},
+    {text: item.pricingMode === 'LUMP_SUM' ? '-' : toThaiDigits(money(item.unitPrice)), align: 'right'},
+    {text: toThaiDigits(money(lineTotals[idx] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice))), align: 'right'},
   ]);
   const totalRow: CustomTableCell[] = [
     {text: 'รวมเป็นเงิน', colSpan: 2, align: 'right', bold: true},

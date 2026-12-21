@@ -159,8 +159,8 @@ export function itemsPricedTable(x: TemplateContext): TableBlock {
       item.description,
       toThaiDigits(item.quantity),
       item.unit,
-      moneyText(item.unitPrice),
-      moneyText(x.c.lineTotals[i] ?? item.quantity * item.unitPrice),
+      item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice),
+      moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice)),
     ]),
   );
   t.columnWidths = [8, 40, 10, 10, 15, 17];
