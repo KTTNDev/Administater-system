@@ -44,12 +44,36 @@ function buildTableFromProcurementItems(
     {text: 'ราคา (บาท)', align: 'center', bold: true},
     {text: 'จำนวนเงิน (บาท)', align: 'center', bold: true},
   ];
-  const bodyRows: CustomTableCell[][] = items.map((item, idx) => [
-    {text: toThaiDigits(idx + 1), align: 'center'},
-    {text: item.description || `รายการที่ ${toThaiDigits(idx + 1)}`, align: 'left'},
-    {text: `${toThaiDigits(item.quantity)} ${item.unit}`, align: 'center'},
-    {text: item.pricingMode === 'LUMP_SUM' ? '-' : toThaiDigits(money(item.unitPrice)), align: 'right'},
-    {text: toThaiDigits(money(lineTotals[idx] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice))), align: 'right'},
+  const bodyRows: CustomTableCell[][] = items.flatMap((item, idx) => [
+    [
+      {text: toThaiDigits(idx + 1), align: 'center'},
+      {text: item.description || `รายการที่ ${toThaiDigits(idx + 1)}`, align: 'left'},
+      {text: `${toThaiDigits(item.quantity)} ${item.unit}`, align: 'center'},
+      {text: item.pricingMode === 'LUMP_SUM' ? '-' : toThaiDigits(money(item.unitPrice)), align: 'right'},
+      {text: toThaiDigits(money(lineTotals[idx] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice))), align: 'right'},
+    ],
+    ...(() => {
+      const grouped: string[] = [];
+      for (const raw of item.subItems ?? []) {
+        const isNested = /^\s{2,}|\t/.test(raw);
+        const clean = raw.trim();
+        if (!clean) continue;
+        const formatted = isNested
+          ? `\u00A0\u00A0\u00A0\u00A0- ${clean.replace(/^[-•–—]\s*/, '')}`
+          : /^(?:[-•–—]|[๐-๙0-9]+[.)]|\([๐-๙0-9]+\))/.test(clean)
+            ? clean
+            : `- ${clean}`;
+        if (isNested && grouped.length > 0) grouped[grouped.length - 1] += `\n${formatted}`;
+        else grouped.push(formatted);
+      }
+      return grouped.map((textVal): CustomTableCell[] => [
+        {text: '', align: 'center'},
+        {text: textVal, align: 'left'},
+        {text: '', align: 'center'},
+        {text: '', align: 'right'},
+        {text: '', align: 'right'},
+      ]);
+    })(),
   ]);
   const totalRow: CustomTableCell[] = [
     {text: 'รวมเป็นเงิน', colSpan: 2, align: 'right', bold: true},
@@ -166,6 +190,17 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
   const terms = getProcurementTerms(d.procurementType);
   const division = record.agency.divisionName;
   const previewTitle = d.projectTitleShort?.trim() || d.budgetLine.categoryType || '(ชื่อเรื่องย่อ)';
+  const subCount = d.items.reduce((n, it) => n + (it.subItems?.filter(s => s.trim()).length ?? 0), 0);
+  const totalDescChars = d.items.reduce(
+    (n, it) => n + [...it.description].length + (it.subItems ?? []).reduce((m, s) => m + [...s].length, 0),
+    0,
+  );
+  const autoNeedsAttach = d.items.length > 3 || subCount > 0 || totalDescChars > 240;
+  const itemsPlacement = cfg.itemsPlacement ?? 'AUTO';
+  const effectiveDoc1Attached =
+    Boolean(cfg.enableAttachmentTable) ||
+    (d.itemDetailScope === 'ALL_ITEMS' &&
+      (itemsPlacement === 'ATTACHED' || (itemsPlacement === 'AUTO' && autoNeedsAttach)));
   const factsPreview = buildDoc01FactsText({
     divisionName: division,
     actionVerb: terms.actionVerb,
@@ -173,8 +208,8 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
     countText: toThaiDigits(d.items.length),
     factsIntro: cfg.factsIntro,
     factsClosing: cfg.factsClosing,
-    hasAttachTable: Boolean(cfg.enableAttachmentTable),
-    allItemsScope: d.itemDetailScope === 'ALL_ITEMS',
+    hasAttachTable: effectiveDoc1Attached,
+    allItemsScope: d.itemDetailScope === 'ALL_ITEMS' && !effectiveDoc1Attached,
   });
   const closingPresets = [
     `เพื่อใช้ในการปฏิบัติงานราชการภายในสำนักงาน${division}`,
@@ -303,6 +338,25 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
                   placeholder="เว้นว่างได้ หรือพิมพ์รายละเอียดเพิ่มเติมเป็นอีกย่อหน้าหนึ่ง..."
                   onChange={e => patchDoc1(next => { next.extraFacts = e.target.value; })}
                 />
+              </label>
+
+              <label className="pw-field">
+                <span>ตำแหน่งตาราง / รายการสินค้าในเอกสารข้อ 1</span>
+                <select
+                  aria-label="ตำแหน่งตารางรายการในเอกสารข้อ 1"
+                  value={itemsPlacement}
+                  onChange={e =>
+                    patchDoc1(next => {
+                      next.itemsPlacement = e.target.value as 'AUTO' | 'INLINE' | 'ATTACHED';
+                    })
+                  }
+                >
+                  <option value="AUTO">
+                    อัตโนมัติ ({autoNeedsAttach ? 'งานนี้เนื้อหายาว/มีข้อย่อย → แยกเป็นเอกสารแนบท้าย' : 'งานนี้เนื้อหาสั้น → แสดงในข้อเท็จจริง'})
+                  </option>
+                  <option value="ATTACHED">แยกเป็นหน้าเอกสารแนบท้าย (ต่อจากลายเซ็น/ช่องความเห็น)</option>
+                  <option value="INLINE">แสดงในหัวข้อ "ข้อเท็จจริง" โดยตรง</option>
+                </select>
               </label>
 
               <div className="pw-doc1-preview">

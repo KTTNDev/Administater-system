@@ -1,7 +1,7 @@
 import {Plus, ShieldAlert, Trash2, Users} from 'lucide-react';
 import {SIGNATORIES} from '@/lib/procurement/workspace/model';
 import {QuickSaveCatalogButton} from '@/components/shared/FormCatalogControls';
-import {Field,formAmounts,type EditorProps} from '../fields';
+import {Check,Field,formAmounts,type EditorProps} from '../fields';
 
 export function InspectorsSignatoriesSection({
   record,
@@ -102,6 +102,19 @@ export function InspectorsSignatoriesSection({
             </select>
           </label>
         </div>
+        {(locked || doc2Fmt === 'ORDER') && (
+          <div style={{margin: '6px 0 8px'}}>
+            <Check
+              label="แสดงตาราง/รายการในคำสั่งแต่งตั้งฯ ข้อ 2 (ค่าเริ่มต้นไม่ใส่ · เลือกเฉพาะกรณีพิเศษ)"
+              checked={Boolean(d.docs.doc2_assignSpec.includeItemsInOrder)}
+              onChange={v =>
+                update(n => {
+                  n.caseInput.docs.doc2_assignSpec.includeItemsInOrder = v;
+                })
+              }
+            />
+          </div>
+        )}
         {locked ? (
           <div className="pw-alert-strip">
             <ShieldAlert size={15} strokeWidth={1.75} style={{flexShrink: 0}} />

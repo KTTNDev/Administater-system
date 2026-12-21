@@ -4,7 +4,7 @@ import type {SavedDraft} from '@/lib/document';
 import type {LinkedCoreDraft} from '@/lib/procurement/core/bindings';
 import {CORE_DRAFT_SAVED} from '@/lib/core-draft-events';
 import {procurementJson} from '@/lib/procurement/storage/client-request';
-import {appAlert,appConfirm} from '@/components/ui/AppDialogProvider';
+import {appAlert,appChoice,appConfirm} from '@/components/ui/AppDialogProvider';
 
 async function api(caseId:string,body?:unknown):Promise<LinkedCoreDraft[]>{
   return procurementJson<LinkedCoreDraft[]>('/api/procurement/core-drafts'+(body?'':`?caseId=${encodeURIComponent(caseId)}`),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'},'เชื่อมร่างหนังสือไม่สำเร็จ',120000);
@@ -71,19 +71,20 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
     let skipEditedInCore=false;
     if(existing){
       if(editedRows.length>0&&untouchedCount>0){
-        skipEditedInCore=true;
-        const ok=await appConfirm({
-          title:'อัปเดตเฉพาะฉบับที่ยังไม่ได้แก้ไขในหน้าเขียน',
-          description:`ตรวจพบ ${editedRows.length} ฉบับที่คุณแก้ไขไว้เองในหน้าเขียนหนังสือ ระบบจะข้ามฉบับเหล่านี้ให้อัตโนมัติเพื่อไม่ให้ข้อมูลที่แก้ไว้หาย และอัปเดตเฉพาะอีก ${untouchedCount} ฉบับที่เหลือ`,
+        const choice=await appChoice({
+          title:`อัปเดตชุดร่างเอกสารทั้ง ${rows.length} ฉบับ`,
+          description:`ตรวจพบ ${editedRows.length} ฉบับที่เคยแก้ไขไว้ในหน้าเขียนหนังสือ เลือกได้ว่าจะอัปเดตทั้งชุดให้ข้อมูลตรงกันเป็นเอกภาพ หรือข้ามฉบับที่แก้เองไว้`,
           warnings:[
-            `ฉบับที่ระบบจะเก็บไว้ไม่เขียนทับ (${editedRows.length} ฉบับ): ${editedRows.map(r=>r.draft?.subject?.slice(0,36)||r.doc_id).join(', ')}`,
-            'ลายเซ็นอิเล็กทรอนิกส์ กล่องข้อความ (Text Box) รูปภาพ และไฟล์แนบเดิมจะยังคงอยู่ครบถ้วน',
+            `ฉบับที่เคยแก้ในหน้าเขียน (${editedRows.length} ฉบับ): ${editedRows.map(r=>r.draft?.subject?.slice(0,36)||r.doc_id).join(', ')}`,
+            'ลายเซ็นอิเล็กทรอนิกส์ กล่องข้อความ (Text Box) รูปภาพ และไฟล์แนบเดิมจะยังคงอยู่ครบถ้วนทุกฉบับ',
           ],
           variant:'warning',
-          confirmLabel:`อัปเดตเฉพาะ ${untouchedCount} ฉบับที่ยังไม่แก้เอง`,
+          confirmLabel:`อัปเดตทั้งชุดครบ ${rows.length} ฉบับ`,
+          secondaryLabel:`ข้ามฉบับที่แก้เอง (อัปเดต ${untouchedCount} ฉบับ)`,
           cancelLabel:'ยกเลิก',
         });
-        if(!ok)return;
+        if(choice==='cancel')return;
+        skipEditedInCore=choice==='secondary';
       }else{
         const ok=await appConfirm({
           title:'ยืนยันการซิงก์เนื้อหาชุดร่างเอกสารใหม่',
@@ -140,6 +141,27 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
       lock.current=false;setBusy(false);onBusy(false);
     }
   }
+  async function syncOne(docId:string){await perform(async(id,version,allowDuplicateNumber)=>{
+    let rows=await api(id);
+    const target=rows.find(r=>r.doc_id===docId);
+    if(!target?.draft){
+      rows=await api(id,{caseId:id,caseVersion:version,mode:'create',allowDuplicateNumber});
+      publish(rows);setMessage(`สร้างร่างเอกสาร ${docId} แล้ว`);return;
+    }
+    if(target.editedInCore){
+      const ok=await appConfirm({
+        title:`อัปเดตเอกสาร ${docId} จากข้อมูลฟอร์มล่าสุด`,
+        description:`เอกสาร ${docId} เคยถูกแก้ไขไว้ในหน้าเขียนหนังสือ หากยืนยัน ระบบจะอัปเดตเนื้อหาและตารางจากข้อมูลฟอร์มล่าสุดมาทับ`,
+        warnings:['ลายเซ็นอิเล็กทรอนิกส์ กล่องข้อความ (Text Box) รูปภาพ และไฟล์แนบเดิมจะยังคงอยู่ครบถ้วน'],
+        variant:'warning',
+        confirmLabel:`อัปเดตเอกสาร ${docId}`,
+        cancelLabel:'ยกเลิก',
+      });
+      if(!ok)return;
+    }
+    rows=await api(id,{caseId:id,caseVersion:version,mode:'sync',docIds:[docId],skipEditedInCore:false,allowDuplicateNumber,expectedVersions:Object.fromEntries(rows.filter(row=>row.draft).map(row=>[row.doc_id,row.draft!.version]))});
+    publish(rows);setMessage(`อัปเดตเอกสาร ${docId} จากข้อมูลฟอร์มล่าสุดแล้ว`);
+  });}
   async function reload(){if(!caseId||lock.current)return;const epoch=generation.current;setLoading(true);try{const rows=await api(caseId);if(epoch===generation.current){setLinks(rows);setError('');return rows;}}catch(e){if(epoch===generation.current)setError(String(e));}finally{if(epoch===generation.current)setLoading(false);}}
   useEffect(()=>{
     if(!caseId)return;
@@ -148,6 +170,6 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
     window.addEventListener('focus',refresh);window.addEventListener(CORE_DRAFT_SAVED,refresh);window.addEventListener('storage',storage);document.addEventListener('visibilitychange',refresh);
     return()=>{window.removeEventListener('focus',refresh);window.removeEventListener(CORE_DRAFT_SAVED,refresh);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',refresh);};
   },[caseId]);
-  return {links,busy,loading,error,message,saveSet,quickSyncAfterSave,open,reload};
+  return {links,busy,loading,error,message,saveSet,quickSyncAfterSave,syncOne,open,reload};
 }
 export type CoreDraftController=ReturnType<typeof useCoreDrafts>;

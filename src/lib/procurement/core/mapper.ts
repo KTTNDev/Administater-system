@@ -57,7 +57,7 @@ export function syncProcurementDraft<T extends Draft>(current:T, generated:Draft
 }
 
 const position=(s:SignatureBlock)=>[...s.lines,s.label].filter(Boolean).join('\n');
-const cell=(text:string)=>text.replace(/\\/g,'\\\\').replace(/\|/g,'\\|').replace(/\r?\n/g,' ');
+const cell=(text:string)=>text.replace(/\\/g,'\\\\').replace(/\|/g,'\\|').replace(/\r?\n/g,'<br>');
 function blockText(block:DocumentBlock):string {
   switch(block.kind){
     case 'paragraph':return [block.heading?`## ${block.heading}`:'',block.text].filter(Boolean).join('\n');
@@ -81,12 +81,12 @@ function blockText(block:DocumentBlock):string {
 /** Uses Phase 1 calculations and the existing resolved templates; no Word process or I/O. */
 export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:AgencyConfig):MappedProcurementDraft[] {
   const c=computeProcurementCase(input),a=AgencyConfigSchema.parse(agency),numbers=formatDocumentNumbers(c.docs,a);
-  const models=buildAllCoreDocumentModels(c,a,{poTableMode:'ITEMIZED',showRoutingStrip:false});
+  const models=buildAllCoreDocumentModels(c,a,{poTableMode:'SUMMARY',showRoutingStrip:false});
   return CORE_DOC_IDS.map(docId=>{
     const model=models.find(model=>model.docId===docId)!;
     const allBlocks=model.pages.flatMap(page=>page.blocks);
     const clusters=allBlocks.filter(block=>block.kind==='signature-cluster');
-    const signatures=docId==='4.1'?(clusters[0]?.signatures??[]):clusters.flatMap(cluster=>cluster.signatures),first=signatures[0];
+    const signatures=docId==='4.1'||docId==='3'?(clusters[0]?.signatures??[]):clusters.flatMap(cluster=>cluster.signatures),first=signatures[0];
     const key=docId in registryKeys?registryKeys[docId as keyof typeof registryKeys]:null;
     const date=key?c.docs[key].date??'':docId==='4.1'?c.docs.doc3_reportSpec.date:c.docs.doc11_1_inspectionReport.date??'';
     const type:Draft['type']=model.family==='MEMO'?'internal':model.family==='ORDER'?'order':model.family==='ANNOUNCEMENT'?'announcement':model.family==='EXTERNAL_LETTER'?'external':'other';
@@ -95,15 +95,21 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     const headerSubtitle=toThaiDigits((model.family==='ORDER'?model.header.lines.slice(3,-1):docId==='8'?model.header.lines.slice(2,-1):[]).join('\n'));
     // Core already adds paragraph spacing. Empty separator paragraphs would double it.
     // Attachment pages (purpose === 'attachment') belong in Core appendixPages so they start on a fresh page AFTER signatures/opinions.
-    const toThaiOutsideTableTokens=(raw:string)=>raw.split(/(\[\[TABLE:[\s\S]*?\]\])/).map(part=>part.startsWith('[[TABLE:')?part:toThaiDigits(part)).join('');
+    const toThaiOutsideTableTokens=(raw:string)=>raw.split(/(\[\[(?:TABLE|APPENDIX_SIGNATURES):[\s\S]*?\]\])/).map(part=>part.startsWith('[[TABLE:')||part.startsWith('[[APPENDIX_SIGNATURES:')?part:toThaiDigits(part)).join('');
     const bodyPages=model.pages.filter(page=>page.purpose!=='attachment');
     const attachmentPages=model.pages.filter(page=>page.purpose==='attachment');
     const body=toThaiOutsideTableTokens(bodyPages.map((page,i)=>[i&&page.heading&&model.family!=='PHOTO_SHEET'?`## ${page.heading.join(' ')}`:'',...page.blocks.filter(block=>!layout||block.kind!=='metadata').map(blockText)].filter(Boolean).join('\n')).filter(Boolean).join('\n'));
-    const modelAppendixPages=attachmentPages.map((page,idx)=>({
-      id:`00000000-0000-4000-8000-${String(idx+10).padStart(12,'0')}`,
-      title:toThaiDigits(page.heading?.join(' ')||'เอกสารแนบท้าย'),
-      body:toThaiOutsideTableTokens(page.blocks.filter(block=>block.kind!=='signature-cluster'&&(!layout||block.kind!=='metadata')).map(blockText).filter(Boolean).join('\n')),
-    }));
+    const modelAppendixPages=attachmentPages.map((page,idx)=>{
+      const sigClusters=page.blocks.filter((b):b is Extract<DocumentBlock,{kind:'signature-cluster'}>=>b.kind==='signature-cluster');
+      const sigList=sigClusters.flatMap(cl=>cl.signatures).map(s=>({name:s.name,position:s.lines.join('\n'),role:s.label}));
+      const sigToken=sigList.length?`[[APPENDIX_SIGNATURES:${JSON.stringify(sigList)}]]`:'';
+      const contentBody=toThaiOutsideTableTokens(page.blocks.filter(block=>block.kind!=='signature-cluster'&&(!layout||block.kind!=='metadata')).map(blockText).filter(Boolean).join('\n'));
+      return {
+        id:`00000000-0000-4000-8000-${String(idx+10).padStart(12,'0')}`,
+        title:toThaiDigits(page.heading?.join('\n')||'เอกสารแนบท้าย'),
+        body:[contentBody,sigToken].filter(Boolean).join('\n'),
+      };
+    });
     const autoSigner=['internal','external','order','announcement'].includes(type)||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3';
     const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3'?signatures:[];
     const personPos=(p:typeof c.signatories.mayor)=>[p.position,p.actingLine,p.actingTarget].filter(Boolean).join('\n');

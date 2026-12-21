@@ -15,21 +15,19 @@ export const procurementLayoutStyles=`
 .procurement-tor .tor-sub-heading{margin-left:10mm;margin-top:4pt;text-decoration:none;font-weight:700}
 .procurement-tor .tor-level1-item{margin-left:10mm;text-indent:0}
 .procurement-tor .tor-sub-item{margin-left:20mm;text-indent:0}
-.procurement-tor .procurement-tor-items{width:calc(100% - 20mm);margin-left:20mm}
+.procurement-tor .procurement-tor-items{width:100%;margin-left:0}
 .procurement-tor .tor-signatures{display:block;margin-top:3mm}
-.procurement-tor .tor-signatures .signature{margin-left:auto;width:104mm;text-align:center}
+.procurement-tor .tor-signatures .signature{margin-left:auto;width:112mm;text-align:center}
 .procurement-tor .tor-signatures .signature .signature-role-line{white-space:nowrap}
-.procurement-tor .tor-signatures .signature p:not(.signature-role-line){margin-right:40mm}
 .procurement-tor .tor-signatures .sign-space{height:1.5lh}
-.procurement-tor .tor-signatures.tor-committee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm 6mm;margin-top:4mm;break-inside:avoid;page-break-inside:avoid}
-.procurement-tor .tor-signatures.tor-committee .signature{margin-left:0;width:100%}
-.procurement-tor .tor-signatures.tor-committee .signature:last-child:nth-child(odd){grid-column:1/-1;width:86mm;justify-self:center}
-.procurement-tor .tor-signatures.tor-committee .signature p:not(.signature-role-line){margin-right:10mm}
+.procurement-tor .tor-signatures.tor-committee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm 4mm;margin-top:4mm;break-inside:avoid;page-break-inside:avoid}
+.procurement-tor .tor-signatures.tor-committee .signature{margin-left:0;width:100%;min-width:0}
+.procurement-tor .tor-signatures.tor-committee .signature:last-child:nth-child(odd){grid-column:1/-1;width:94mm;justify-self:center}
 .procurement-tor .tor-signatures.tor-committee .sign-space{height:1.8lh}
 .procurement-auto-fit{table-layout:fixed;width:100%}
 .procurement-auto-fit th,.procurement-auto-fit td{overflow-wrap:break-word;word-break:break-word;padding:2.5pt 4pt;line-height:1.14}
 .procurement-auto-fit td.money{white-space:nowrap}
-.procurement-tor-items th,.procurement-tor-items td{border:0!important}
+.procurement-tor-items th{background:#f2f2f2;font-weight:700;text-align:center}
 .procurement-tor-items th:first-child,.procurement-tor-items td:first-child{text-align:center}
 .procurement-tor-items td:nth-child(n+3){text-align:center}
 .procurement-metadata{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin:6pt 0;break-inside:avoid}

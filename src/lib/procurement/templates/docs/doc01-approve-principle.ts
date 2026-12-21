@@ -1,5 +1,5 @@
 import {toThaiDigits} from '../../formatting';
-import {memo, paragraph as p, itemsDetailBlocks, cluster, signatory, approvalBoxes, text, type TemplateContext} from '../helpers';
+import {memo, paragraph as p, itemsDetailBlocks, needsAttachment, cluster, signatory, approvalBoxes, text, type TemplateContext} from '../helpers';
 
 export const DOC1_REGULATION_PRESETS = [
   'ระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๒ ข้อ ๒๘ ข้อ ๗๘ ข้อ ๗๙ และข้อ ๘๖',
@@ -40,7 +40,13 @@ export function buildDoc01(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
   const cfg = c.doc1Config;
   const extraFacts = cfg?.extraFacts?.trim() || '';
-  const hasAttachTable = Boolean(cfg?.enableAttachmentTable);
+  const hasCustomAttachTable = Boolean(cfg?.enableAttachmentTable);
+  const placement = cfg?.itemsPlacement ?? 'AUTO';
+  const attachGeneratedItems =
+    !hasCustomAttachTable &&
+    c.itemDetailScope === 'ALL_ITEMS' &&
+    (placement === 'ATTACHED' || (placement === 'AUTO' && needsAttachment(x)));
+  const hasAttachTable = hasCustomAttachTable || attachGeneratedItems;
   const regs = (cfg?.regulations ?? []).map(r => r.trim()).filter(Boolean);
   const regBlocks =
     regs.length > 1
@@ -57,12 +63,12 @@ export function buildDoc01(x: TemplateContext) {
         factsIntro: cfg?.factsIntro,
         factsClosing: cfg?.factsClosing,
         hasAttachTable,
-        allItemsScope: c.itemDetailScope === 'ALL_ITEMS',
+        allItemsScope: c.itemDetailScope === 'ALL_ITEMS' && !hasAttachTable,
       }),
       'ข้อเท็จจริง',
     ),
     ...(extraFacts ? extraFacts.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => p(line)) : []),
-    ...itemsDetailBlocks(x, {includeTotal: true}),
+    ...(attachGeneratedItems || hasCustomAttachTable ? [] : itemsDetailBlocks(x, {includeTotal: true})),
   ];
 
   const proposalBlocks = [
@@ -89,6 +95,17 @@ export function buildDoc01(x: TemplateContext) {
       approvalBoxes(x, 3, '1'),
     ),
   ]);
+
+  if (attachGeneratedItems) {
+    doc.pages.push({
+      purpose: 'attachment',
+      heading: ['รายละเอียดแนบท้ายค่าใช้จ่าย', text(`${x.title} จำนวน ${x.count} รายการ`)],
+      blocks: [
+        p(`แนบท้ายบันทึกขออนุมัติ${t.action} ที่ ${doc.header.number} ลงวันที่ ${doc.header.date}`, undefined, false),
+        ...itemsDetailBlocks(x, {includeTotal: true}),
+      ],
+    });
+  }
 
   return doc;
 }

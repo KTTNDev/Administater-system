@@ -9,8 +9,9 @@ export function buildDoc041(x: TemplateContext) {
     ? [p(`รายละเอียดตามเอกสารแนบท้าย (${specAttachmentTitle(x)})`)]
     : c.itemDetailScope === 'ALL_ITEMS' && c.itemListStyle === 'NUMBERED'
       ? itemsDetailBlocks(x, {includeTotal: true})
-      : [{...itemsTable(x), bordered: c.itemDetailScope === 'ALL_ITEMS' && c.itemListStyle === 'TABLE'}];
-  const doc = documentModel(x, '4.1', 'TOR', `รายละเอียดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, [
+      : [{...itemsTable(x), bordered: true}];
+  const leadTitle = x.title.startsWith(t.actionVerb) ? `ค่า${x.title}` : `ค่า${t.actionVerb}${x.title}`;
+  const doc = documentModel(x, '4.1', 'TOR', `รายละเอียดคุณลักษณะเฉพาะ${leadTitle} จำนวน ${x.count} รายการ`, [
     p(`ด้วย ${a.divisionName} จะ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, '๑. ความเป็นมา'),
     p(`เพื่อใช้ในการปฏิบัติงานราชการของ${a.divisionName} ให้เป็นไปอย่างเรียบร้อยและเกิดความสะดวกแก่เจ้าหน้าที่ผู้ปฏิบัติงาน`, '๒. วัตถุประสงค์'),
     p('๓.๑ ผู้ประสงค์จะเสนอราคาต้องเป็นผู้ประกอบการที่มีคุณสมบัติตรงตามเงื่อนไขที่เทศบาลกำหนดและผู้ประสงค์จะเสนอราคาจะต้องมีอาชีพเกี่ยวข้องกับลักษณะงานที่เทศบาลต้องการ', '๓. คุณสมบัติของผู้ยื่นราคา'),
@@ -19,7 +20,7 @@ export function buildDoc041(x: TemplateContext) {
     p('', '๔. รายละเอียดคุณลักษณะเฉพาะและเงื่อนไขของงาน'),
     p('', `๔.๑ รายละเอียดคุณลักษณะเฉพาะของค่า${x.title}`),
     ...specBlocks,
-    p(`๔.๒.๑ ${t.counterpartyLabel}จะต้องส่งมอบ${t.deliveryObject}ให้กับ${t.buyerLabel}ภายใน ${c.deliveryDays} วัน นับถัดจากวันที่ลงนามในสัญญา/${t.orderDocTitle} ${a.deliveryAddressFull}`, `๔.๒ เงื่อนไขของงาน${t.shortVerb}`),
+    p(`๔.๒.๑ ${t.counterpartyLabel}จะต้องส่งมอบ${t.deliveryObject}ให้กับ${t.buyerLabel}ภายใน ${c.deliveryDays} วัน นับถัดจากวันที่ลงนามในสัญญา/${t.orderDocTitle} ${x.deliveryLocation}`, `๔.๒ เงื่อนไขของงาน${t.shortVerb}`),
     p(`๔.๒.๒ ${t.buyerLabel}จะจ่ายเงินให้กับ${t.counterpartyLabel} เมื่อได้รับมอบ${t.deliveryObject}ถูกต้อง ครบถ้วน และ${x.inspectorTitle}ได้ตรวจรับไว้ถูกต้อง ครบถ้วนตามคุณลักษณะที่${a.municipalityName}กำหนดไว้`),
     p(`กำหนดส่งมอบ${t.deliveryObject}ภายใน ${c.deliveryDays} วัน นับถัดจากวันลงนามใน${t.orderDocTitle}`, '๕. กำหนดเวลาส่งมอบพัสดุ'),
     p('ใช้เกณฑ์พิจารณาถึงประโยชน์ของหน่วยงานของรัฐและวัตถุประสงค์ของการใช้งานเป็นสำคัญโดยการคำนึงถึงเกณฑ์ราคา', '๖. หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ'),

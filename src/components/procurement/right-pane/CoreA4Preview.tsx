@@ -1,10 +1,11 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {Layers,Maximize2} from 'lucide-react';
 import dynamic from 'next/dynamic';
 import type {SavedDraft} from '@/lib/document';
 import {procurementFetch} from '@/lib/procurement/storage/client-request';
 const AttachmentPreview=dynamic(()=>import('@/components/attachment-editor').then(m=>m.AttachmentPreview));
-export function CoreA4Preview({caseId,docId,docTitle,docIds,draft,loading,onSelectDoc,onJumpBinder,onReload,onCreate,onEdit,onDownload}:{caseId:string;docId:string;docTitle?:string;docIds?:string[];draft?:SavedDraft|null;loading:boolean;onSelectDoc?:(id:string)=>void;onJumpBinder?:()=>void;onReload:()=>void;onCreate:()=>void;onEdit:()=>void;onDownload:(kind:'pdf'|'docx')=>void}){
+export function CoreA4Preview({caseId,docId,docTitle,docIds,draft,loading,onSelectDoc,onJumpBinder,onReload,onCreate,onEdit,onSyncOne,onDownload,onOpenFullscreen}:{caseId:string;docId:string;docTitle?:string;docIds?:string[];draft?:SavedDraft|null;loading:boolean;onSelectDoc?:(id:string)=>void;onJumpBinder?:()=>void;onReload:()=>void;onCreate:()=>void;onEdit:()=>void;onSyncOne?:()=>void;onDownload:(kind:'pdf'|'docx')=>void;onOpenFullscreen?:(mode:'single'|'all')=>void}){
  const frame=useRef<HTMLIFrameElement>(null),container=useRef<HTMLDivElement>(null);
  const [html,setHtml]=useState(''),[error,setError]=useState(''),[ready,setReady]=useState(false),[pages,setPages]=useState(0),[height,setHeight]=useState(1123),[width,setWidth]=useState(480),[fit,setFit]=useState(true);
  useEffect(()=>{const el=container.current;if(!el)return;const observer=new ResizeObserver(([entry])=>setWidth(entry.contentRect.width));observer.observe(el);return()=>observer.disconnect();},[]);
@@ -39,10 +40,12 @@ export function CoreA4Preview({caseId,docId,docTitle,docIds,draft,loading,onSele
       {onJumpBinder&&<button type="button" onClick={onJumpBinder}>↑ การเรียงแฟ้ม</button>}
       <button type="button" onClick={onReload} disabled={loading}>โหลดฉบับล่าสุด</button>
       <button type="button" onClick={()=>setFit(!fit)}>{fit?'100%':'พอดีจอ'}</button>
+      {onOpenFullscreen&&<button type="button" disabled={!draft||loading} onClick={()=>onOpenFullscreen('single')} title="เปิดดูเอกสารเต็มจอ" style={{display:'inline-flex',alignItems:'center',gap:4}}><Maximize2 size={13} strokeWidth={1.75}/>เต็มจอ</button>}
+      {onOpenFullscreen&&<button type="button" disabled={loading} onClick={()=>onOpenFullscreen('all')} title="ดูภาพรวมเอกสารทุกฉบับในหน้าเดียว" style={{display:'inline-flex',alignItems:'center',gap:4}}><Layers size={13} strokeWidth={1.75}/>รวมทุกฉบับ</button>}
     </div>
   </div>
   <p className="pw-hint">ฉบับที่บันทึกในระบบร่างหนังสือ{draft?` · รุ่น ${draft.version}`:''} · การเปลี่ยนข้อมูลกลางจะไม่ทับฉบับนี้จนกว่าจะสั่งอัปเดตชุดร่าง</p>
-  <div className="pw-row"><button type="button" className="pw-primary" disabled={!draft||loading} onClick={onEdit}>แก้ไขฉบับนี้</button><button type="button" disabled={!draft||loading} onClick={()=>onDownload('pdf')}>โหลดฉบับนี้ PDF</button><button type="button" disabled={!draft||loading} onClick={()=>onDownload('docx')}>โหลดฉบับนี้ Word</button></div>
+  <div className="pw-row"><button type="button" className="pw-primary" disabled={!draft||loading} onClick={onEdit}>แก้ไขฉบับนี้</button>{onSyncOne&&<button type="button" disabled={!draft||loading} onClick={onSyncOne} title="อัปเดตเฉพาะฉบับนี้จากข้อมูลในฟอร์มล่าสุด">อัปเดตฉบับนี้จากฟอร์ม</button>}<button type="button" disabled={!draft||loading} onClick={()=>onDownload('pdf')}>โหลดฉบับนี้ PDF</button><button type="button" disabled={!draft||loading} onClick={()=>onDownload('docx')}>โหลดฉบับนี้ Word</button></div>
   <div className="pw-preview-canvas" ref={container}>{!draft?<div><p>{loading?'กำลังเปิดร่างฉบับจริง…':'ยังไม่มีร่างฉบับนี้ กรุณาสร้างชุดร่างก่อนดูตัวอย่าง'}</p>{!loading&&<button type="button" className="pw-primary" onClick={onCreate}>สร้างชุดร่างเพื่อดูตัวอย่าง</button>}</div>:<>{error&&<p className="pw-error" role="alert">{error}</p>}{!ready&&!error&&<p role="status">กำลังจัดหน้าจากร่างที่บันทึก…</p>}{html&&<div style={{width:Math.floor(794*scale),height:Math.ceil(height*scale),margin:'0 auto',overflow:'hidden'}}><iframe ref={frame} title={`ตัวอย่างเอกสาร ${docId}`} sandbox="allow-scripts allow-modals" srcDoc={html} style={{width:794,height,transform:`scale(${scale})`,transformOrigin:'top left'}}/></div>}<AttachmentPreview files={draft.attachmentFiles}/></>}</div>
   <small>TH Sarabun IT๙ · A4 · ตัวอย่าง {pages||'—'} หน้า{draft?.attachmentFiles.length?` · แนบ ${draft.attachmentFiles.reduce((n,a)=>n+a.pages,0)} หน้า`:''} · ใช้ฉบับเดียวกันสำหรับ Preview / PDF / Word</small>
  </section>;

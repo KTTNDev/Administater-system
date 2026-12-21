@@ -106,9 +106,13 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(d1.body).toContain('เครื่องคอมพิวเตอร์ All In One');
     expect(d1.body).toContain('๔๐,๐๐๐.๐๐');
     expect(d2.body).toContain('รายการที่ ๒');
-    expect(d3.body).toContain('รายการที่ ๓');
+    expect(d3.body).toContain('ตามรายละเอียดเอกสารแนบท้ายที่แนบมาพร้อมนี้');
+    expect(d3.appendixPages[0]?.title).toContain('เอกสารแนบท้าย\nร่างรายละเอียดคุณลักษณะเฉพาะ');
+    expect(d3.appendixPages[0]?.body).toContain('รายการที่ ๓');
+    expect(d3.appendixPages[0]?.body).toContain('[[APPENDIX_SIGNATURES:');
     expect(d61.body).toContain('๒.๑');
-    expect(d7.body).toContain('เครื่องคอมพิวเตอร์ All In One');
+    expect(d7.body).toContain('| ครุภัณฑ์คอมพิวเตอร์ จำนวน ๓ รายการ |');
+    expect(d7.body).not.toContain('เครื่องคอมพิวเตอร์ All In One');
     expect(d8.body).toContain('เครื่องสำรองไฟฟ้า');
     expect(d13.body).toContain('รายการที่ ๑');
     expect(d13.body).toContain('๖๐,๔๐๐.๐๐');
@@ -398,7 +402,7 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(d1.body).toContain('๖๐,๐๐๐.๐๐');
     expect(d1.body).toContain('| - | ๖๐,๐๐๐.๐๐ |');
     expect(d10.body).toContain('๖๐,๐๐๐.๐๐');
-    expect(d10.body).toContain('| - | ๖๐,๐๐๐.๐๐ |');
+    expect(d10.body).toContain('| ๓ | เครื่อง | ๒๐,๐๐๐.๐๐ | ๖๐,๐๐๐.๐๐ |');
 
     // Content-aware column widths shrink narrow columns (ลำดับ, จำนวน, หน่วย, ราคา/หน่วย = -) and expand รายการ
     const lumpWidths = computeProcurementColWidths(
@@ -416,5 +420,81 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     )!;
     expect(torWidths.reduce((a, b) => a + b, 0)).toBe(100);
     expect(torWidths[1]).toBeGreaterThanOrEqual(72); // รายละเอียด gets ~74%
+  });
+
+  it('renders subItems as sub-rows under the same item number across tables and PO without changing itemCount', () => {
+    const subCase = fixture();
+    subCase.procurementType = 'RENT';
+    subCase.itemDetailScope = 'ALL_ITEMS';
+    subCase.itemListStyle = 'TABLE';
+    subCase.items = [
+      {
+        id: 'band-1',
+        description: 'เครื่องดนตรีพร้อมอุปกรณ์ ราคาเหมารวม 2 วัน',
+        quantity: 2,
+        unit: 'วัน',
+        unitPrice: 30000,
+        subItems: ['กลองชุด 2 ชุด', '  พร้อมฉาบและขาตั้งครบชุด', 'กีต้าร์ไฟฟ้า 1 ตัว', 'เบส 1 ตัว'],
+      },
+    ];
+
+    const drafts = mapProcurementCaseToDrafts(subCase, defaultAgency);
+    const d1 = drafts.find(d => d.docId === '1')!.draft;
+    const d41 = drafts.find(d => d.docId === '4.1')!.draft;
+    const d10 = drafts.find(d => d.docId === '10')!.draft;
+
+    expect(d1.body).toContain('จำนวน ๑ รายการ');
+    // With subItems present and itemsPlacement='AUTO', Doc 1 auto-attaches the table to appendixPages
+    expect(d1.body).toContain('ตามรายละเอียดที่แนบมาพร้อมนี้');
+    expect(d1.appendixPages[0]?.body).toContain(`|  | - กลองชุด ๒ ชุด<br>\u00A0\u00A0\u00A0\u00A0- พร้อมฉาบและขาตั้งครบชุด |  |  |  |  |`);
+    expect(d1.appendixPages[0]?.body).toContain('|  | - กีต้าร์ไฟฟ้า ๑ ตัว |  |  |  |  |');
+
+    // Explicit INLINE override puts the table directly in Doc 1 facts body
+    const inlineSubCase = structuredClone(subCase);
+    inlineSubCase.doc1Config = {itemsPlacement: 'INLINE'};
+    const d1Inline = mapProcurementCaseToDrafts(inlineSubCase, defaultAgency).find(d => d.docId === '1')!.draft;
+    expect(d1Inline.body).toContain(`|  | - กลองชุด ๒ ชุด<br>\u00A0\u00A0\u00A0\u00A0- พร้อมฉาบและขาตั้งครบชุด |  |  |  |  |`);
+    expect(d1Inline.appendixPages).toHaveLength(0);
+    expect(d41.body).toContain(`|  | - กลองชุด ๒ ชุด<br>\u00A0\u00A0\u00A0\u00A0- พร้อมฉาบและขาตั้งครบชุด |  |  |`);
+    expect(d10.body).toContain('| ๑ | วัสดุสำนักงาน จำนวน ๑ รายการ | ๒ | วัน | ๓๐,๐๐๐.๐๐ | ๖๐,๐๐๐.๐๐ |');
+
+    // Non-divisible shared qty/unit falls back to '-' for unit price
+    const oddCase = structuredClone(subCase);
+    oddCase.items = [
+      {id: 'odd-1', description: 'ห้องอบรม', quantity: 3, unit: 'วัน', pricingMode: 'LUMP_SUM', unitPrice: 0, lumpSumTotal: 50000},
+      {id: 'odd-2', description: 'ห้องประชุม', quantity: 3, unit: 'วัน', pricingMode: 'LUMP_SUM', unitPrice: 0, lumpSumTotal: 50000},
+    ];
+    const oddD10 = mapProcurementCaseToDrafts(oddCase, defaultAgency).find(d => d.docId === '10')!.draft;
+    expect(oddD10.body).toContain('| ๓ | วัน | - | ๑๐๐,๐๐๐.๐๐ |');
+
+    // Custom deliveryLocation overrides agency.deliveryAddressFull in Doc 4.1 (TOR) and Doc 10 (PO)
+    oddCase.deliveryLocation = 'ณ สำนักงาน บริษัท บีทีซี สเปซ จำกัด เลขที่ 5/15 หมู่ 8 ต.ฉลอง';
+    const customLocDrafts = mapProcurementCaseToDrafts(oddCase, defaultAgency);
+    expect(customLocDrafts.find(d => d.docId === '4.1')!.draft.body).toContain('ณ สำนักงาน บริษัท บีทีซี สเปซ จำกัด เลขที่ ๕/๑๕ หมู่ ๘ ต.ฉลอง');
+    expect(customLocDrafts.find(d => d.docId === '10')!.draft.body).toContain('สถานที่ส่งมอบ ณ สำนักงาน บริษัท บีทีซี สเปซ จำกัด เลขที่ ๕/๑๕ หมู่ ๘ ต.ฉลอง');
+
+    // Doc 6.1 auto-attaches when subItems are present even with 1 main item
+    const d61 = drafts.find(d => d.docId === '6.1')!.draft;
+    expect(d61.body).toContain('รายละเอียดตามที่แนบ');
+    expect(d61.appendixPages[0]?.body).toContain(`|  | - กลองชุด ๒ ชุด<br>\u00A0\u00A0\u00A0\u00A0- พร้อมฉาบและขาตั้งครบชุด |`);
+
+    // Closing lead "จึงเรียนมาเพื่อ..." gets Before 6pt class (.closing-lead)
+    const d1Html = documentHtml(d1, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
+    expect(d1Html).toContain('closing-lead');
+    expect(d1Html).toContain('.closing-lead{margin-top:6pt!important}');
+  });
+
+  it('excludes items table from Doc 2 ORDER by default and includes it only when includeItemsInOrder is enabled', () => {
+    const orderCase = fixture();
+    orderCase.itemDetailScope = 'ALL_ITEMS';
+    orderCase.itemListStyle = 'TABLE';
+    orderCase.docs.doc2_assignSpec = {runningNo: '42', date: '2026-11-13', docFormat: 'ORDER', yearBE: 2570};
+
+    const orderDefault = mapProcurementCaseToDrafts(orderCase, defaultAgency).find(d => d.docId === '2')!.draft;
+    expect(orderDefault.body).not.toContain('| ลำดับ |');
+
+    orderCase.docs.doc2_assignSpec.includeItemsInOrder = true;
+    const orderWithTable = mapProcurementCaseToDrafts(orderCase, defaultAgency).find(d => d.docId === '2')!.draft;
+    expect(orderWithTable.body).toContain('| ลำดับ |');
   });
 });

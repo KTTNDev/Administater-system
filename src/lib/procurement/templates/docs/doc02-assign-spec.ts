@@ -72,11 +72,12 @@ export function buildDoc02(x: TemplateContext) {
         false,
       ),
     );
+    const showItemsInOrder = Boolean(c.docs.doc2_assignSpec.includeItemsInOrder) && c.itemDetailScope === 'ALL_ITEMS';
     const doc = documentModel(x, '2', 'ORDER', `คำสั่ง${a.municipalityName}`, [
       p(
-        `ด้วย ${a.municipalityName} โดย${a.divisionName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ${c.purposeText} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง${c.itemDetailScope === 'ALL_ITEMS' ? ' ดังนี้' : ''}`,
+        `ด้วย ${a.municipalityName} โดย${a.divisionName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ${c.purposeText} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง${showItemsInOrder ? ' ดังนี้' : ''}`,
       ),
-      ...itemsDetailBlocks(x, {includeTotal: false}),
+      ...(showItemsInOrder ? itemsDetailBlocks(x, {includeTotal: false}) : []),
       p(
         `อาศัยอำนาจตามความในพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงแต่งตั้ง${roleTitle}สำหรับการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังต่อไปนี้`,
       ),

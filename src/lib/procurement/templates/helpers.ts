@@ -103,6 +103,7 @@ export function context(c: ComputedProcurementCase, agency: AgencyConfig, option
     amountWords: c.amountInWords,
     inspectorTitle: c.inspectorMode === 'SINGLE' ? 'ผู้ตรวจรับพัสดุ' : 'คณะกรรมการตรวจรับพัสดุ',
     poNumber: text(numbers.doc10_purchaseOrder || `${agency.codes.poPrefix} ........`),
+    deliveryLocation: text(c.deliveryLocation?.trim() || agency.deliveryAddressFull),
     budgetBasis,
     budgetNarrative,
     vatInclusionPhrase: c.vendor.isVatRegistered ? 'ซึ่งรวมภาษีมูลค่าเพิ่มและภาษีอื่น ค่าขนส่ง ค่าจดทะเบียน และค่าใช้จ่ายอื่น ๆ ทั้งปวงไว้ด้วยแล้ว' : 'ซึ่งรวมภาษีอื่น ค่าขนส่ง ค่าจดทะเบียน และค่าใช้จ่ายอื่น ๆ ทั้งปวงไว้ด้วยแล้ว (ผู้ประกอบการไม่ได้จดทะเบียนภาษีมูลค่าเพิ่ม)',
@@ -148,19 +149,65 @@ export function routingStrip(x: TemplateContext): RenderedDocumentSpec['routingS
 export function needsAttachment(x: TemplateContext) {
   if (x.c.itemDisplayMode === 'INLINE') return false;
   if (x.c.itemDisplayMode === 'ATTACHED') return true;
-  return x.c.items.length > SARABUN_RULES.attachment.maxInlineItems || x.c.items.reduce((n, i) => n + [...i.description].length, 0) > SARABUN_RULES.attachment.maxInlineDescriptionChars;
+  const subCount = x.c.items.reduce((n, i) => n + (i.subItems?.filter(s => s.trim()).length ?? 0), 0);
+  const totalChars = x.c.items.reduce(
+    (n, i) => n + [...i.description].length + (i.subItems ?? []).reduce((m, s) => m + [...s].length, 0),
+    0,
+  );
+  return (
+    x.c.items.length > SARABUN_RULES.attachment.maxInlineItems ||
+    subCount > 0 ||
+    totalChars > SARABUN_RULES.attachment.maxInlineDescriptionChars
+  );
 }
-export const itemsTable = (x: TemplateContext) => ({...table(['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย'], x.c.items.map((item, i) => [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit])), columnWidths: [8, 62, 15, 15]});
+const hasSubPrefix = (s: string) => /^(?:[-•–—]|[๐-๙0-9]+[.)]|\([๐-๙0-9]+\))/.test(s);
+export const formatSubItemLine = (raw: string) => {
+  const isNested = /^\s{2,}|\t/.test(raw);
+  const clean = raw.trim();
+  if (!clean) return '';
+  if (isNested) {
+    const body = clean.replace(/^[-•–—]\s*/, '');
+    return `\u00A0\u00A0\u00A0\u00A0- ${body}`;
+  }
+  return hasSubPrefix(clean) ? clean : `- ${clean}`;
+};
+export function groupSubItemsForTable(subItems?: string[]): string[] {
+  const grouped: string[] = [];
+  for (const raw of subItems ?? []) {
+    const isNested = /^\s{2,}|\t/.test(raw);
+    const formatted = formatSubItemLine(raw);
+    if (!formatted) continue;
+    if (isNested && grouped.length > 0) {
+      grouped[grouped.length - 1] += `\n${formatted}`;
+    } else {
+      grouped.push(formatted);
+    }
+  }
+  return grouped;
+}
+export const itemsTable = (x: TemplateContext) => ({
+  ...table(
+    ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย'],
+    x.c.items.flatMap((item, i) => [
+      [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit],
+      ...groupSubItemsForTable(item.subItems).map(sub => ['', sub, '', '']),
+    ]),
+  ),
+  columnWidths: [8, 62, 15, 15],
+});
 export function itemsPricedTable(x: TemplateContext): TableBlock {
   const t = table(
     ['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคา/หน่วย', 'เป็นเงิน (บาท)'],
-    x.c.items.map((item, i) => [
-      toThaiDigits(i + 1),
-      item.description,
-      toThaiDigits(item.quantity),
-      item.unit,
-      item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice),
-      moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice)),
+    x.c.items.flatMap((item, i) => [
+      [
+        toThaiDigits(i + 1),
+        item.description,
+        toThaiDigits(item.quantity),
+        item.unit,
+        item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice),
+        moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice)),
+      ],
+      ...groupSubItemsForTable(item.subItems).map(sub => ['', sub, '', '', '', '']),
     ]),
   );
   t.columnWidths = [8, 40, 10, 10, 15, 17];
@@ -178,17 +225,21 @@ export function itemsDetailBlocks(
 ): DocumentBlock[] {
   if (x.c.itemDetailScope !== 'ALL_ITEMS') return [];
   if (x.c.itemListStyle === 'TABLE') return [itemsPricedTable(x)];
-  const rows: DocumentBlock[] = x.c.items.map((item, i) => {
-    const lineTotal = moneyText(x.c.lineTotals[i] ?? item.quantity * item.unitPrice);
+  const rows: DocumentBlock[] = x.c.items.flatMap((item, i) => {
+    const lineTotal = moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice));
     const prefix =
       options.prefixStyle === 'DECIMAL_2'
         ? `๒.${toThaiDigits(i + 1)}`
         : `**รายการที่ ${toThaiDigits(i + 1)}**`;
-    return paragraph(
-      `${prefix} ${item.description} จำนวน ${toThaiDigits(item.quantity)} ${item.unit} เป็นเงิน ${lineTotal} บาท`,
-      undefined,
-      false,
-    );
+    const subLines = (item.subItems ?? []).map(formatSubItemLine).filter(Boolean);
+    return [
+      paragraph(
+        `${prefix} ${item.description} จำนวน ${toThaiDigits(item.quantity)} ${item.unit} เป็นเงิน ${lineTotal} บาท`,
+        undefined,
+        false,
+      ),
+      ...subLines.map(sub => paragraph(`   ${sub}`, undefined, false)),
+    ];
   });
   if (options.includeTotal) {
     rows.push(paragraph(`รวมเป็นเงินทั้งสิ้น ${x.total} บาท (${x.amountWords})`, undefined, false));

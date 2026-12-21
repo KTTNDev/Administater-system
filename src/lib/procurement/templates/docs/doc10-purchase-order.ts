@@ -1,9 +1,31 @@
-import {documentModel, paragraph as p, table, vatFooter, hasSpecAttachment, specAttachmentTitle, cluster, signatory, dateText, moneyText, text, type TemplateContext} from '../helpers';
+import {documentModel, paragraph as p, table, groupSubItemsForTable, vatFooter, hasSpecAttachment, specAttachmentTitle, cluster, signatory, dateText, moneyText, text, type TemplateContext} from '../helpers';
 export function buildDoc10(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
+  const first = c.items[0];
+  const sharedUnit = first?.unit.trim() ?? '';
+  const allSameQtyUnit =
+    c.items.length > 0 &&
+    first.quantity > 0 &&
+    sharedUnit !== '' &&
+    c.items.every(item => item.quantity === first.quantity && item.unit.trim() === sharedUnit);
+  const totalSatang = Math.round(c.grandTotal * 100);
+  const summaryRow: string[] = allSameQtyUnit
+    ? [
+        '๑',
+        `${x.title} จำนวน ${x.count} รายการ`,
+        String(first.quantity),
+        sharedUnit,
+        totalSatang % first.quantity === 0 ? moneyText(totalSatang / first.quantity / 100) : '-',
+        x.total,
+      ]
+    : ['๑', `${x.title} จำนวน ${x.count} รายการ`, '๑', 'โครงการ', x.total, x.total];
+
   const rows = x.options.poTableMode === 'ITEMIZED'
-    ? c.items.map((item, i) => [String(i + 1), item.description, String(item.quantity), item.unit, item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice), moneyText(c.lineTotals[i])])
-    : [['๑', `ค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, x.count, 'รายการ', x.total, x.total]];
+    ? c.items.flatMap((item, i) => [
+        [String(i + 1), item.description, String(item.quantity), item.unit, item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice), moneyText(c.lineTotals[i])],
+        ...groupSubItemsForTable(item.subItems).map(sub => ['', sub, '', '', '', '']),
+      ])
+    : [summaryRow];
   const items = table(['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคาต่อหน่วย (บาท)', 'จำนวนเงิน (บาท)'], rows);
   items.footerRows = [[{text: `(${x.amountWords})`, colspan: 6}], ...vatFooter(x, 6)];
   items.columnWidths = [7, 39, 10, 10, 17, 17];
@@ -13,7 +35,7 @@ export function buildDoc10(x: TemplateContext) {
       [`${t.orderDocTitle} เลขที่ ${x.poNumber}`, `วันที่ ${dateText(c.docs.doc10_purchaseOrder.date)}`, `ส่วนราชการ ${a.municipalityName}`, `ที่อยู่ ${a.poAgencyAddress}`, `โทรศัพท์ ${a.phoneShort}`].map(text),
     ]}, items,
     p(`๑. กำหนดส่งมอบภายใน ${c.deliveryDays} วัน นับถัดจากวันลงนามใน${t.orderDocTitle}`, 'เงื่อนไข'),
-    p(`๒. สถานที่ส่งมอบ ${a.deliveryAddressFull}`),
+    p(`๒. สถานที่ส่งมอบ ${x.deliveryLocation}`),
     p(`๓. ระยะเวลารับประกัน ${c.warrantyText?.trim() ? c.warrantyText.trim() : c.warrantyYears === null ? '- ปี' : `${c.warrantyYears} ปี`}`),
     p(`๔. สงวนสิทธิ์ค่าปรับกรณีส่งมอบเกินกำหนด โดยคิดค่าปรับเป็นรายวันในอัตราร้อยละ ${c.penaltyRatePercent.toFixed(2)} ของราคา${t.penaltyBaseLabel}ที่ยังไม่ได้รับมอบ แต่จะต้องไม่ต่ำกว่าวันละ ${moneyText(c.minPenaltyPerDay)} บาท`),
     p(`๕. ส่วนราชการสงวนสิทธิ์ที่จะไม่รับมอบถ้าปรากฏว่า${t.deliveryObject}นั้นมีลักษณะไม่ตรงตามรายการที่ระบุไว้ใน${t.orderDocTitle}`),

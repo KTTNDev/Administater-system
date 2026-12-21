@@ -31,7 +31,7 @@ it('uses shared item totals, inclusive VAT, Thai amount words and the actual ins
   const input=templateFixture(),mapped=mapProcurementCaseToDrafts(input,defaultAgency),po=mapped.find(item=>item.docId==='10')!.draft;
   expect(po.body).toContain('๑,๕๒๐.๐๐');expect(po.body).toContain('๙๙.๔๔');
   expect(po.body).toContain('หนึ่งพันห้าร้อยยี่สิบบาทถ้วน');
-  expect(po.body).toContain('กล่องพลาสติก');expect(po.body).toContain('ตลับเมตร');
+  expect(po.body).toContain('วัสดุสำนักงาน จำนวน ๒ รายการ');expect(po.body).toContain('| ๑ | โครงการ | ๑,๕๒๐.๐๐ | ๑,๕๒๐.๐๐ |');
   expect(mapped.find(item=>item.docId==='11.1')!.draft.signer).toBe(input.inspectors[0].fullName);
   expect(mapped.find(item=>item.docId==='11.2')!.draft.signer).toBe(input.inspectors[0].fullName);
   expect(mapped.find(item=>item.docId==='11.2')!.draft.position).toBe(`${input.inspectors[0].position}\nผู้ตรวจรับพัสดุ`);
@@ -151,7 +151,7 @@ it('supports explicit INLINE and ATTACHED itemDisplayMode choices for Doc 6.1',(
 });
 
 it('Core rendering leaves extra signatures to text boxes and escapes literal table pipes safely',()=>{
-  const input=templateFixture();input.items[0].description='วัสดุ A | B <script>alert(1)</script>';
+  const input=templateFixture();input.projectTitleShort='วัสดุ A | B <script>alert(1)</script>';input.items[0].description='วัสดุ A | B <script>alert(1)</script>';
   const po=mapProcurementCaseToDrafts(input,defaultAgency).find(item=>item.docId==='10')!.draft;
   const html=documentHtml(po,{regular:'',bold:'',garuda:'',routingStamp:'',copyMark:''});
   expect(html).toContain('A | B &lt;script&gt;');expect(html).not.toContain('<script>alert(1)</script>');

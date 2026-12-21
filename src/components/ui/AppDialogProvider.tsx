@@ -24,16 +24,22 @@ export interface AppAlertOptions {
   confirmLabel?: string;
 }
 
+export interface AppChoiceOptions extends AppConfirmOptions {
+  secondaryLabel: string;
+}
+
 interface ActiveRequest {
-  kind: 'confirm' | 'alert';
+  kind: 'confirm' | 'alert' | 'choice';
   title: string;
   itemName?: string;
   description: string;
   warnings: string[];
   variant: AppDialogVariant;
   confirmLabel: string;
+  secondaryLabel?: string;
   cancelLabel: string;
   resolve: (result: boolean) => void;
+  resolveChoice?: (result: 'confirm' | 'secondary' | 'cancel') => void;
 }
 
 type Listener = (req: ActiveRequest) => void;
@@ -58,6 +64,31 @@ export function appConfirm(options: AppConfirmOptions): Promise<boolean> {
       confirmLabel: options.confirmLabel ?? 'ยืนยันดำเนินการ',
       cancelLabel: options.cancelLabel ?? 'ยกเลิก',
       resolve,
+    });
+  });
+}
+
+export function appChoice(options: AppChoiceOptions): Promise<'confirm' | 'secondary' | 'cancel'> {
+  if (!activeListener) {
+    if (typeof window !== 'undefined') {
+      const msg = [options.title, options.description, ...(options.warnings ?? [])].filter(Boolean).join('\n\n');
+      return Promise.resolve(window.confirm(msg) ? 'confirm' : 'cancel');
+    }
+    return Promise.resolve('cancel');
+  }
+  return new Promise<'confirm' | 'secondary' | 'cancel'>(resolveChoice => {
+    activeListener!({
+      kind: 'choice',
+      title: options.title,
+      itemName: options.itemName,
+      description: options.description,
+      warnings: options.warnings ?? [],
+      variant: options.variant ?? 'warning',
+      confirmLabel: options.confirmLabel ?? 'ยืนยันดำเนินการ',
+      secondaryLabel: options.secondaryLabel,
+      cancelLabel: options.cancelLabel ?? 'ยกเลิก',
+      resolve: ok => resolveChoice(ok ? 'confirm' : 'cancel'),
+      resolveChoice,
     });
   });
 }
@@ -171,6 +202,14 @@ export function AppDialogProvider() {
     setQueue(prev => {
       const [head, ...rest] = prev;
       if (head) head.resolve(result);
+      return rest;
+    });
+  }
+
+  function closeChoice(result: 'confirm' | 'secondary' | 'cancel') {
+    setQueue(prev => {
+      const [head, ...rest] = prev;
+      if (head) head.resolveChoice?.(result);
       return rest;
     });
   }
@@ -335,10 +374,10 @@ export function AppDialogProvider() {
             background: 'var(--t-canvas, #E6EBF0)',
           }}
         >
-          {current.kind === 'confirm' && (
+          {(current.kind === 'confirm' || current.kind === 'choice') && (
             <button
               type="button"
-              onClick={() => closeCurrent(false)}
+              onClick={() => (current.resolveChoice ? closeChoice('cancel') : closeCurrent(false))}
               style={{
                 height: 36,
                 padding: '0 16px',
@@ -354,11 +393,30 @@ export function AppDialogProvider() {
               {current.cancelLabel}
             </button>
           )}
+          {current.kind === 'choice' && current.secondaryLabel && (
+            <button
+              type="button"
+              onClick={() => closeChoice('secondary')}
+              style={{
+                height: 36,
+                padding: '0 16px',
+                borderRadius: 8,
+                border: '1px solid var(--t-border-strong, #94A3B8)',
+                background: 'var(--t-surface, #FFFFFF)',
+                color: 'var(--t-ink, #0F172A)',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {current.secondaryLabel}
+            </button>
+          )}
           <button
             ref={confirmBtnRef}
             type="button"
             data-testid="app-dialog-confirm-btn"
-            onClick={() => closeCurrent(true)}
+            onClick={() => (current.resolveChoice ? closeChoice('confirm') : closeCurrent(true))}
             style={{
               height: 36,
               padding: '0 16px',

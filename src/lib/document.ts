@@ -37,7 +37,7 @@ export const documentSchema = z.object({
   attachmentPhrase: z.enum(["ตามเอกสารที่แนบมาพร้อมนี้","รายละเอียดตามเอกสารแนบ","พร้อมนี้ได้แนบเอกสารประกอบการพิจารณา"]).default("ตามเอกสารที่แนบมาพร้อมนี้"),
   appendixTitle: z.string().trim().max(500).default(""),
   appendixLayout: z.enum(["auto","stack","columns"]).default("auto"),
-  appendixPages: z.array(z.object({id:z.string().uuid(),title:z.string().max(200).default(''),body:z.string().max(20000).default('')})).max(20).default([]),
+  appendixPages: z.array(z.object({id:z.string().uuid(),title:z.string().max(1000).default(''),body:z.string().max(50000).default('')})).max(20).default([]),
   appendixImages: z.array(z.object({id:z.string().uuid(),name:z.string().min(1).max(240),mime:z.enum(["image/png","image/jpeg"]),bytes:z.number().int().positive().max(10*1024*1024),width:z.number().int().positive().max(30000),height:z.number().int().positive().max(30000),caption:z.string().max(500).default(""),widthMm:z.number().min(20).max(195).default(150),page:z.number().int().min(1).max(100).optional(),xMm:z.number().min(0).max(195).optional(),yMm:z.number().min(0).max(285).optional()})).max(20).default([]),
   floatingItems: z.array(z.discriminatedUnion("kind",[
     z.object({kind:z.literal("text"),id:z.string().uuid(),page:z.number().int().min(1).max(100),xMm:z.number().min(0).max(195),yMm:z.number().min(0).max(285),widthMm:z.number().min(10).max(190),fontPt:z.number().min(8).max(48),bold:z.boolean().default(false),color:z.string().regex(/^#[0-9a-fA-F]{3,6}$/).optional(),text:z.string().max(4000)}),
