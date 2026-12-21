@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {formatMayorTitle} from '../mayor-title';
 import {createEmptyPlanRow, parseBudgetCell, type PlanActionMode, type PlanFormKind} from '../plan-defaults';
 
 export const PlanPackRowSchema = z.object({
@@ -134,7 +135,7 @@ export function createDefaultPlanPack(
       phone,
       memoNo: '',
       memoDate: today,
-      recipient: `นายก${org}`,
+      recipient: formatMayorTitle(org),
       signer: '',
       signerPosition: dept.startsWith('กอง') ? `ผู้อำนวยการ${dept}` : `หัวหน้า${dept}`,
       nationalStrategy: '',

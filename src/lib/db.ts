@@ -51,6 +51,39 @@ export function db() {
   if(!conn.prepare('PRAGMA table_info(documents)').all().some(column=>column.name==='deleted_at'))conn.exec('ALTER TABLE documents ADD COLUMN deleted_at TEXT');
   conn.exec(`CREATE TABLE IF NOT EXISTS document_numbers (id TEXT PRIMARY KEY,year INTEGER NOT NULL,number TEXT NOT NULL,document_id TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(year,number));`);
   conn.exec('CREATE TABLE IF NOT EXISTS document_sources ('+documentSourcesSql+'); CREATE INDEX IF NOT EXISTS document_sources_document ON document_sources(document_id);');
+  try {
+    const migrated = conn.prepare("SELECT value FROM settings WHERE key='migration_fix_mayor_title_v1'").get();
+    if (!migrated) {
+      const targets: ReadonlyArray<readonly [string, string]> = [
+        ['documents', 'data'],
+        ['procurement_domain_cases', 'data'],
+        ['procurement_domain_master', 'data'],
+        ['procurement_circular_cases', 'data'],
+        ['case_folder_domain_state', 'data'],
+        ['inventory_domain_state', 'data'],
+        ['inventory_form_drafts', 'data'],
+        ['plan_packs', 'data'],
+        ['spending_plans', 'data'],
+        ['budget_transfers', 'data'],
+        ['correspondence_entries', 'data'],
+        ['recovery_drafts', 'data'],
+        ['lab_documents', 'data'],
+        ['settings', 'value'],
+      ];
+      conn.transaction(() => {
+        for (const [table, col] of targets) {
+          const exists = conn.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
+          if (!exists) continue;
+          const cols = conn.prepare(`PRAGMA table_info("${table}")`).all() as Array<{name: string}>;
+          if (!cols.some(c => c.name === col)) continue;
+          conn.exec(
+            `UPDATE "${table}" SET "${col}" = REPLACE(REPLACE("${col}", 'รองนายกเทศบาล', 'รองนายกเทศมนตรี'), 'นายกเทศบาล', 'นายกเทศมนตรี') WHERE "${col}" LIKE '%นายกเทศบาล%'`
+          );
+        }
+        conn.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('migration_fix_mayor_title_v1', '1')").run();
+      })();
+    }
+  } catch { /* non-fatal on read-only DB */ }
   globalDb.sarabunDb = conn; return conn;
 }
 type Row = { id: string; data: string; version: number; created_at: string; updated_at: string; drive_file_id: string | null; synced_version: number | null; signed_scan_count: number };

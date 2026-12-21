@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {fixMayorTitleText, formatMayorTitle} from '../../mayor-title';
 import {mapProcurementCaseToDrafts, syncProcurementDraft} from '../core/mapper';
 import {defaultAgency} from '../presets/default-agency';
 import {getBinderDocControl} from '../workspace/binder-control';
@@ -240,5 +241,26 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     };
     const uploadD61 = mapProcurementCaseToDrafts(uploadCase, defaultAgency).find(d => d.docId === '6.1')!.draft;
     expect(uploadD61.body).toContain('รายละเอียดตามเอกสารแนบท้าย (แบบรูปรายการและเงื่อนไขการเช่าแนบท้าย)');
+  });
+
+  it('formats mayor/deputy-mayor titles as เทศมนตรี (never เทศบาล) across all generated drafts', () => {
+    expect(formatMayorTitle('เทศบาลตำบลฉลอง')).toBe('นายกเทศมนตรีตำบลฉลอง');
+    expect(formatMayorTitle('เทศบาลเมืองป่าตอง')).toBe('นายกเทศมนตรีเมืองป่าตอง');
+    expect(formatMayorTitle('เทศบาลนครภูเก็ต')).toBe('นายกเทศมนตรีนครภูเก็ต');
+    expect(formatMayorTitle('องค์การบริหารส่วนตำบลไม้ขาว')).toBe('นายกองค์การบริหารส่วนตำบลไม้ขาว');
+    expect(formatMayorTitle('นายกเทศบาลตำบลฉลอง')).toBe('นายกเทศมนตรีตำบลฉลอง');
+    expect(formatMayorTitle('รองนายกเทศบาลตำบลฉลอง')).toBe('รองนายกเทศมนตรีตำบลฉลอง');
+    expect(fixMayorTitleText('เรียน นายกเทศบาลตำบลฉลอง ผ่าน รองนายกเทศบาลตำบลฉลอง')).toBe(
+      'เรียน นายกเทศมนตรีตำบลฉลอง ผ่าน รองนายกเทศมนตรีตำบลฉลอง'
+    );
+
+    const drafts = mapProcurementCaseToDrafts(fixture(), defaultAgency);
+    const d1 = drafts.find(d => d.docId === '1')!.draft;
+    expect(d1.recipient).toBe('นายกเทศมนตรีตำบลฉลอง');
+    for (const {draft} of drafts) {
+      const serialized = JSON.stringify(draft);
+      expect(serialized).not.toContain('นายกเทศบาล');
+      expect(serialized).not.toContain('รองนายกเทศบาล');
+    }
   });
 });

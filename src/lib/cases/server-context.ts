@@ -9,6 +9,7 @@ import {
   readAttachment,
 } from '../attachments';
 import {db, getSetting, listDrafts, readDraft} from '../db';
+import {formatMayorTitle} from '../mayor-title';
 import {documentSchema, newDraft, type Draft, type SavedDraft} from '../document';
 import {storageConfig} from '../storage';
 import {template, type DocumentType} from '../templates';
@@ -181,7 +182,7 @@ export function buildQuickBlankCoreDraft(
     phone: org.phone,
     recipient:
       templateId === 'internal'
-        ? `นายก${org.name}`
+        ? formatMayorTitle(org.name)
         : templateId === 'external'
           ? placeholder('พิมพ์ตำแหน่งผู้รับหนังสือ')
           : '',

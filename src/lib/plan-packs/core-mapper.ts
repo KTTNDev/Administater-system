@@ -1,4 +1,5 @@
 import {serializeCustomTableToken, type CustomTableCell} from '../custom-table';
+import {formatMayorTitle} from '../mayor-title';
 import {documentSchema, type Draft} from '../document';
 import {planActionLabel} from '../plan-defaults';
 import {toThaiDigits} from '../procurement/formatting';
@@ -130,7 +131,7 @@ export function buildPlanPackMemoDraft(pack: PlanPackInput): Draft {
     department: `${dept} ${org}`,
     phone: pack.phone.trim(),
     salutation: 'เรียน',
-    recipient: pack.recipient.trim() || `นายก${org}`,
+    recipient: pack.recipient.trim() || formatMayorTitle(org),
     attachments: toThaiDigits(`${formRef} (${isP03 ? 'บัญชีครุภัณฑ์' : 'รายละเอียดโครงการพัฒนา'}) จำนวน 1 ชุด`),
     body: '',
     bodyMode: 'structured',

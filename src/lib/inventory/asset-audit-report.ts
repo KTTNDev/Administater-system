@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {serializeCustomTableToken, type CustomTableCell} from '../custom-table';
+import {formatMayorTitle} from '../mayor-title';
 import {documentSchema, type Draft} from '../document';
 import {formatThaiDate, toThaiDigits} from '../procurement/formatting';
 import {addWorkingDays} from '../procurement/circulars/schema';
@@ -304,7 +305,7 @@ export function buildAnnualAssetAuditMemoDraft(
     organization: cfg.organizationName,
     department: `${cfg.divisionName} ${cfg.organizationName}`,
     salutation: 'เรียน',
-    recipient: `นายก${cfg.organizationName}`,
+    recipient: formatMayorTitle(cfg.organizationName),
     attachments: toThaiDigits(
       `1. รายงานทะเบียนสังหาริมทรัพย์คงเหลือใช้งานได้ (จำนวน ${summary.goodCount} รายการ)\n2. บัญชีรายการครุภัณฑ์ชำรุด (จำนวน ${summary.damagedCount} รายการ)`,
     ),

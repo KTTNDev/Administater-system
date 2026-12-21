@@ -1,3 +1,4 @@
+import {formatMayorTitle} from '../../mayor-title';
 import {toThaiOfficialText, toThaiDigits, toThaiBahtText, formatThaiDate, formatThaiSignatureDate} from '../formatting';
 import {formatDocumentNumbers} from '../numbering';
 import type {AgencyConfig, ComputedProcurementCase, Person} from '../types';
@@ -117,7 +118,7 @@ export function inspectorList(x: TemplateContext): ParagraphBlock[] {
 }
 export function approvalBoxes(x: TemplateContext, tiers: 2 | 3, doc: GeneratedDocId): ApprovalBox[] {
   const {signatories: s} = x.c;
-  const clerk: ApprovalBox = {heading: text(`เรียน นายก${x.agency.municipalityName}`), comments: [doc === '1' || doc === '2' ? '- เพื่อโปรดพิจารณาอนุมัติ' : '- เพื่อโปรดพิจารณา'], signature: signatory(s.municipalClerk)};
+  const clerk: ApprovalBox = {heading: text(`เรียน ${formatMayorTitle(x.agency.municipalityName)}`), comments: [doc === '1' || doc === '2' ? '- เพื่อโปรดพิจารณาอนุมัติ' : '- เพื่อโปรดพิจารณา'], signature: signatory(s.municipalClerk)};
   const mayor: ApprovalBox = {heading: 'อนุมัติ', comments: [], signature: signatory(s.mayor)};
   return tiers === 2 ? [clerk, mayor] : [{heading: text(`เรียน ปลัด${x.agency.municipalityName}`), comments: [doc === '1' ? '- เพื่อโปรดพิจารณาอนุมัติ' : '- เพื่อโปรดทราบ/พิจารณา', '- เห็นควรอนุมัติ'], signature: signatory(s.divisionDirector)}, clerk, mayor];
 }
@@ -134,7 +135,7 @@ export function documentModel(x: TemplateContext, id: GeneratedDocId, family: Do
   const number = key ? text(x.numbers[key] || `${x.agency.codes.internalMemoPrefix}/........`) : undefined;
   return {
     docId: id, family, title: subject, copies: ['6.2', '8', '9'].includes(id) ? 3 : ['10', '11.2'].includes(id) ? 2 : 1,
-    header: family === 'MEMO' ? {lines: ['บันทึกข้อความ'], department: text(id === '11.1' ? `${x.inspectorTitle} ${x.agency.municipalityName}` : `${x.agency.sectionName} ${x.agency.divisionName} ${x.agency.municipalityName} โทร. ${x.agency.phoneDisplay}`), number, date: dateText(entry?.date), subject, recipient: text(`นายก${x.agency.municipalityName}`)} : {lines: [subject]},
+    header: family === 'MEMO' ? {lines: ['บันทึกข้อความ'], department: text(id === '11.1' ? `${x.inspectorTitle} ${x.agency.municipalityName}` : `${x.agency.sectionName} ${x.agency.divisionName} ${x.agency.municipalityName} โทร. ${x.agency.phoneDisplay}`), number, date: dateText(entry?.date), subject, recipient: text(formatMayorTitle(x.agency.municipalityName))} : {lines: [subject]},
     pages: [{purpose: 'body', blocks}], footerLines: [], routingStrip: null,
     continuationNote: text(`ใบต่อ${family === 'MEMO' ? 'บันทึกข้อความ' : 'เอกสาร'} เรื่อง ${subject}${number ? ` ที่ ${number}` : ''}${entry?.date ? ` ลงวันที่ ${dateText(entry.date)}` : ''}`),
     layout: {density: x.options.density ?? 'normal', singlePagePreferred: prefersSinglePage(id), keepTrailingBodyLines: 2},

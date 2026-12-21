@@ -1,6 +1,7 @@
 import 'server-only';
 import {randomUUID} from 'node:crypto';
 import {PDFDocument} from 'pdf-lib';
+import {formatMayorTitle} from '../mayor-title';
 import {documentSchema, type Draft} from '../document';
 import {toThaiDigits, toThaiOfficialText} from '../procurement/formatting';
 import {CaseDomainStateSchema, CaseFolderSchema} from './schema';
@@ -108,7 +109,7 @@ function legacyPayloadToCoreDraft(
     type = 'internal';
     const prefix = String(codes.internalMemoPrefix || 'ภก 52906');
     number = runningNo ? toThaiOfficialText(`${prefix}/${runningNo}`) : '';
-    recipient = String(payload.recipient || `นายก${municipalityName}`);
+    recipient = String(payload.recipient || formatMayorTitle(municipalityName));
     const sec = (payload.sections ?? {}) as Record<string, unknown>;
     const tables = Array.isArray(payload.tables)
       ? (payload.tables as Record<string, unknown>[]).map(formatTableMd).filter(Boolean)

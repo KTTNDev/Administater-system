@@ -1,4 +1,5 @@
 import {serializeCustomTableToken, type CustomTableCell} from '../../custom-table';
+import {formatMayorTitle} from '../../mayor-title';
 import {documentSchema, type Draft} from '../../document';
 import {formatThaiDate, toThaiBahtText, toThaiDigits} from '../formatting';
 import {AgencyConfigSchema} from '../schema';
@@ -263,7 +264,9 @@ function buildReviewOpinions(input: CircularCaseInput, approvalPrompt = 'อน�
 }
 
 const mayorRecipient = (mayor: Person, agency: AgencyConfig) =>
-  mayor.actingTarget?.trim() || `นายก${agency.municipalityName}`;
+  mayor.actingTarget?.trim()
+    ? formatMayorTitle(mayor.actingTarget.trim())
+    : formatMayorTitle(agency.municipalityName);
 
 function makeInternalMemo(
   input: CircularCaseInput,

@@ -1,3 +1,4 @@
+import {formatMayorTitle} from '../../mayor-title';
 import {formatThaiDate, toThaiBahtText, toThaiDigits} from '../../procurement/formatting';
 import {defaultAgency} from '../../procurement/presets/default-agency';
 import type {AgencyConfig, Person, SignatoryChain} from '../../procurement/types';
@@ -970,7 +971,7 @@ export function buildInv05AnnualAudit213Form(
       docNo: thaiText(options.docNo || `${agency.codes.internalMemoPrefix}/`),
       dateDisplay: formatThaiDate(auditDate),
       subject: thaiText(`รายงานผลการตรวจสอบพัสดุประจำปีงบประมาณ พ.ศ. ${fiscalYearBE}`),
-      recipient: thaiText(`นายก${agency.municipalityName}`),
+      recipient: thaiText(formatMayorTitle(agency.municipalityName)),
     },
     paragraphs: [
       thaiText(

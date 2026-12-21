@@ -1,3 +1,4 @@
+import {formatMayorTitle} from '../../../mayor-title';
 import {memo, paragraph as p, cluster, signatory, dateText, type TemplateContext} from '../helpers';
 export function buildDoc12(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
@@ -11,7 +12,7 @@ export function buildDoc12(x: TemplateContext) {
     cluster(['จึงเรียนมาเพื่อโปรดทราบ'], [signatory(c.signatories.procurementOfficer, 'เจ้าหน้าที่พัสดุ')], [
       {heading: 'ความเห็นของหัวหน้าเจ้าหน้าที่', comments: ['................................................................'], signature: signatory(c.signatories.divisionDirector)},
       {heading: 'ความเห็นของปลัดเทศบาล', comments: ['................................................................'], signature: signatory(c.signatories.municipalClerk)},
-      {heading: `ความคิดเห็นของนายก${a.municipalityName}`, comments: ['- ทราบ/เห็นชอบ'], signature: signatory(c.signatories.mayor)},
+      {heading: `ความคิดเห็นของ${formatMayorTitle(a.municipalityName)}`, comments: ['- ทราบ/เห็นชอบ'], signature: signatory(c.signatories.mayor)},
     ], 'vertical'),
   ]);
   return doc;
