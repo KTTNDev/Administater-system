@@ -63,26 +63,41 @@ it('detects wrong numbers, chronology, holiday, budget, SME and penalty settings
     expect(issues.find(i => i.code === 'DATE_ON_NON_WORKING_DAY')?.suggestedFix).toBe('2026-11-23');
     expect(issues.filter(i => i.code === 'EXTERNAL_STAMP_REMINDER').map(i => i.docIds)).toEqual([['4.2', '11.5'], ['11.4']]);
 });
-it('requires inspector committee (3) and TOR spec committee (>= 3) above 100,000 baht', () => {
+it('requires inspector committee (3), TOR spec committee (>= 3), and Doc 2 ORDER above 100,000 baht', () => {
     const input = fixture();
     input.items = [{ ...input.items[0], quantity: 1, unitPrice: 100000.01 }];
     const codes = () => validateProcurementCase(computeProcurementCase(input)).filter(i => i.severity === 'ERROR').map(i => i.code);
     expect(codes()).toContain('INSPECTOR_COMMITTEE_REQUIRED');
     expect(codes()).toContain('SPEC_COMMITTEE_REQUIRED');
+    expect(codes()).toContain('DOC2_ORDER_REQUIRED');
     input.inspectorMode = 'COMMITTEE_3';
     expect(codes()).toContain('INSPECTOR_COMMITTEE_REQUIRED');
     input.inspectors = (['CHAIRPERSON', 'MEMBER', 'MEMBER'] as const).map((role, i) => ({ fullName: `ผู้ตรวจ ${i}`, position: 'เจ้าหน้าที่', role }));
-    expect(codes()).toEqual(['SPEC_COMMITTEE_REQUIRED']);
+    expect(codes()).toEqual(['SPEC_COMMITTEE_REQUIRED', 'DOC2_ORDER_REQUIRED']);
     input.specAssignees = [
         { fullName: 'นายประธาน ทีโออาร์', position: 'หัวหน้าฝ่าย', role: 'CHAIRPERSON' },
         { fullName: 'นางกรรมการ หนึ่ง', position: 'นักวิชาการ', role: 'MEMBER' },
     ];
-    expect(codes()).toEqual(['SPEC_COMMITTEE_REQUIRED']);
+    expect(codes()).toEqual(['SPEC_COMMITTEE_REQUIRED', 'DOC2_ORDER_REQUIRED']);
     input.specAssignees.push({ fullName: 'นายเลขานุการ สอง', position: 'เจ้าพนักงานพัสดุ', role: 'MEMBER' });
+    expect(codes()).toEqual(['DOC2_ORDER_REQUIRED']);
+    // Switching doc2 to ORDER with an independent order number (e.g. 42) must not trigger MEMO_NUMBER_OUT_OF_ORDER
+    input.docs.doc2_assignSpec = { runningNo: '42', date: '2026-11-13', docFormat: 'ORDER', yearBE: 2570 };
     expect(codes()).toEqual([]);
     // 4+ committee members also pass cleanly
     input.specAssignees.push({ fullName: 'นางกรรมการ สาม', position: 'นักวิชาการคอมพิวเตอร์', role: 'MEMBER' });
     expect(codes()).toEqual([]);
+});
+it('recommends Doc 2 ORDER (non-blocking warning) between 5,000.01 and 100,000 baht while allowing MEMO', () => {
+    const input = fixture();
+    input.items = [{ ...input.items[0], quantity: 1, unitPrice: 12000 }];
+    const issues = validateProcurementCase(computeProcurementCase(input));
+    expect(issues.filter(i => i.severity === 'ERROR')).toEqual([]);
+    expect(issues.some(i => i.code === 'DOC2_ORDER_RECOMMENDED' && i.severity === 'WARNING')).toBe(true);
+    input.docs.doc2_assignSpec = { runningNo: '15', date: '2026-11-13', docFormat: 'ORDER', yearBE: 2570 };
+    const afterOrder = validateProcurementCase(computeProcurementCase(input));
+    expect(afterOrder.filter(i => i.severity === 'ERROR')).toEqual([]);
+    expect(afterOrder.some(i => i.code === 'DOC2_ORDER_RECOMMENDED')).toBe(false);
 });
 it('keeps five numbering tracks and years independent and never prints announcement registry numbers', () => {
     const entries = [{ track: 'INTERNAL_MEMO' as const, yearBE: 2569, runningNo: '0010' }, { track: 'ANNOUNCEMENT' as const, yearBE: 2569, runningNo: '999' }];

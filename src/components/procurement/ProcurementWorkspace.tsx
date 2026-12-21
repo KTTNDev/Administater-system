@@ -59,8 +59,26 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  useEffect(()=>{onBusy(state.saving||exporting||uploading||linking);},[onBusy,state.saving,exporting,uploading,linking]);
  useEffect(()=>{if(selected!=='OTHER'&&computed&&!buildBinderManifest(computed).some(r=>r.docId===selected))setSelected('1');},[computed,selected]);
  const total=record?formAmounts(record.caseInput.items,record.caseInput.vendor.isVatRegistered).grandTotal:0;
+ const prevTotalRef=useRef<{caseId:string;total:number}>({caseId:'',total:0});
  useEffect(()=>{if(record&&total>100000&&record.caseInput.inspectorMode!=='COMMITTEE_3')update(n=>{n.caseInput.inspectorMode='COMMITTEE_3';n.caseInput.inspectors=Array.from({length:3},(_,i)=>({...n.caseInput.inspectors[i]??{fullName:'',position:''},role:i===0?'CHAIRPERSON':'MEMBER'}));});},[total,record?.caseInput.inspectorMode]); // eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{if(record&&total>100000&&(record.caseInput.specAssignees?.length??0)<3)update(n=>{const prev=n.caseInput.specAssignees??[];n.caseInput.specAssignees=Array.from({length:3},(_,i)=>({...prev[i]??{fullName:'',position:''},role:i===0?'CHAIRPERSON':'MEMBER'}));});},[total,record?.caseInput.specAssignees?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{
+  if(!record)return;
+  const caseId=record.caseInput.id;
+  const prev=prevTotalRef.current;
+  const crossedOver5000=prev.caseId===caseId&&prev.total<=5000&&total>5000;
+  prevTotalRef.current={caseId,total};
+  const doc2Fmt=record.caseInput.docs.doc2_assignSpec.docFormat??'MEMO';
+  if((total>100000||crossedOver5000)&&doc2Fmt!=='ORDER'){
+   update(n=>{
+    n.caseInput.docs.doc2_assignSpec.docFormat='ORDER';
+    if(!n.caseInput.docs.doc2_assignSpec.yearBE){
+     const dt=n.caseInput.docs.doc2_assignSpec.date;
+     n.caseInput.docs.doc2_assignSpec.yearBE=dt?Number(dt.slice(0,4))+543:n.caseInput.budgetLine.fiscalYearBE;
+    }
+   });
+  }
+ },[total,record?.caseInput.id,record?.caseInput.docs.doc2_assignSpec.docFormat]); // eslint-disable-line react-hooks/exhaustive-deps
  const busy=state.saving||exporting||uploading||linking;
  function startNew(type:'BUY'|'HIRE'|'RENT'='BUY'){const next=newCase(state.master.data,type);try{const defaults=PdfDefaultsSchema.safeParse(JSON.parse(localStorage.getItem('sarabun.procurement.pdf-defaults')||'null'));if(defaults.success)next.pdfDefaults=defaults.data;}catch{}return open(next);}
  function report(e:unknown){state.setError(e instanceof Error?e.message:String(e));}
@@ -104,7 +122,7 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  function deleteExternalFile(fileId:string){
   update(n=>{n.externalFiles=(n.externalFiles??[]).filter(f=>f.id!==fileId);});
  }
- function fieldFor(issue:ValidationIssue){if(issue.field)return issue.field;if(issue.code==='BUDGET_EXCEEDED')return 'budgetSpentBefore';if(issue.code==='INSPECTOR_COMMITTEE_REQUIRED')return 'inspectorMode';if(issue.code==='SPEC_COMMITTEE_REQUIRED')return 'specAssignees.0.fullName';if(issue.code==='PENALTY_RATE_NONSTANDARD')return 'penaltyRatePercent';if(issue.code==='DUE_DATE_ON_HOLIDAY')return 'due';const row=TIMELINE.find(r=>r[0]===issue.docIds.at(-1));return row?`docs.${row[1]}.${issue.code==='MEMO_NUMBER_OUT_OF_ORDER'?'runningNo':'date'}`:'purposeText';}
+ function fieldFor(issue:ValidationIssue){if(issue.field)return issue.field;if(issue.code==='BUDGET_EXCEEDED')return 'budgetSpentBefore';if(issue.code==='INSPECTOR_COMMITTEE_REQUIRED')return 'inspectorMode';if(issue.code==='SPEC_COMMITTEE_REQUIRED')return 'specAssignees.0.fullName';if(issue.code==='DOC2_ORDER_REQUIRED'||issue.code==='DOC2_ORDER_RECOMMENDED')return 'docs.doc2_assignSpec.docFormat';if(issue.code==='PENALTY_RATE_NONSTANDARD')return 'penaltyRatePercent';if(issue.code==='DUE_DATE_ON_HOLIDAY')return 'due';const row=TIMELINE.find(r=>r[0]===issue.docIds.at(-1));return row?`docs.${row[1]}.${issue.code==='MEMO_NUMBER_OUT_OF_ORDER'?'runningNo':'date'}`:'purposeText';}
  function jumpToField(path:string){
    const section=path==='due'||path.startsWith('docs')||path==='inspectionResult.deliveryDate'?'timeline':path.startsWith('vendor')||path.startsWith('items')?'items':path.startsWith('signatories')||path.startsWith('inspector')||path.startsWith('specAssignees')?'people':path==='penaltyRatePercent'||path.startsWith('inspectionResult')?'inspection':'job';
    setTab(section);

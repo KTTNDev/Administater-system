@@ -12,12 +12,18 @@ export function validateProcurementCase(c: ComputedProcurementCase, calendar: Ho
     const validSpecAssignees = (c.specAssignees ?? []).filter(m => m.fullName.trim() && m.position.trim());
     if (c.grandTotal > 100000 && validSpecAssignees.length < 3)
         add('SPEC_COMMITTEE_REQUIRED', 'ERROR', ['2', '3', '4.1'], 'วงเงินเกิน 100,000 บาท ต้องมีคณะกรรมการกำหนดคุณลักษณะเฉพาะ (TOR) อย่างน้อย 3 คนขึ้นไป');
+    if (c.grandTotal > 100000 && c.docs.doc2_assignSpec.docFormat !== 'ORDER')
+        add('DOC2_ORDER_REQUIRED', 'ERROR', ['2', '3'], 'วงเงินเกิน 100,000 บาท เอกสารข้อ 2 ต้องจัดทำเป็นคำสั่งเทศบาล (เลขคำสั่ง)');
+    else if (c.grandTotal > 5000 && c.grandTotal <= 100000 && c.docs.doc2_assignSpec.docFormat !== 'ORDER')
+        add('DOC2_ORDER_RECOMMENDED', 'WARNING', ['2'], 'วงเงินเกิน 5,000 บาท แนะนำจัดทำเอกสารข้อ 2 เป็นคำสั่งเทศบาล (สามารถเลือกบันทึกข้อความได้หากต้องการ)');
     if (c.penaltyRatePercent !== c.terms.defaultPenaltyRatePercent)
         add('PENALTY_RATE_NONSTANDARD', 'WARNING', ['4.1', '10'], 'อัตราค่าปรับต่างจากค่าเริ่มต้นของประเภทงาน โปรดตรวจและยืนยัน');
     if (c.workflowModeOverride !== 'AUTO' && c.workflowModeOverride !== (c.grandTotal <= 5000 ? 'MANUAL_UNDER_5000' : 'EGP_OVER_5000'))
         add('WORKFLOW_MODE_OVERRIDDEN', 'WARNING', [], 'แนวทางถูกเลือกต่างจากเกณฑ์วงเงินของสเปก');
     let previous: typeof MEMO_TRACK[number] | undefined;
     for (const key of MEMO_TRACK) {
+        if (key === 'doc2_assignSpec' && c.docs.doc2_assignSpec.docFormat === 'ORDER')
+            continue;
         const row = c.docs[key];
         if (!row.runningNo)
             continue;

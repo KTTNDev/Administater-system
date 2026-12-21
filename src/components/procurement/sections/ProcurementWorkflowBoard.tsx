@@ -337,8 +337,9 @@ export function ProcurementWorkflowBoard({
                       const trackMeta = REGISTRY_TRACK_META[effectiveTrack];
                       const isEgpRef = isEgp && !['6.2', '10'].includes(docId) && ['6.1', '7', '8', '9', '12'].includes(docId);
                       const doc2Format = d.docs.doc2_assignSpec.docFormat ?? 'MEMO';
+                      const doc2OrderLocked = (computed?.grandTotal ?? 0) > 100000;
                       const displayLabel =
-                        key === 'doc2_assignSpec' && doc2Format === 'ORDER'
+                        key === 'doc2_assignSpec' && (doc2OrderLocked || doc2Format === 'ORDER')
                           ? 'คำสั่งแต่งตั้งผู้กำหนดคุณลักษณะ'
                           : label;
 
@@ -354,7 +355,9 @@ export function ProcurementWorkflowBoard({
                               <div className="pw-wf-sub-inline" style={{flexWrap: 'wrap', gap: 6}}>
                                 <select
                                   aria-label="รูปแบบเอกสารข้อ 2"
-                                  value={doc2Format}
+                                  value={doc2OrderLocked ? 'ORDER' : doc2Format}
+                                  disabled={doc2OrderLocked}
+                                  title={doc2OrderLocked ? 'วงเงินเกิน 100,000 บาท ต้องจัดทำเป็นคำสั่งเทศบาล' : undefined}
                                   style={{
                                     height: 24,
                                     minHeight: 24,
@@ -381,7 +384,7 @@ export function ProcurementWorkflowBoard({
                                   <option value="MEMO">บันทึกข้อความ</option>
                                   <option value="ORDER">คำสั่งเทศบาล</option>
                                 </select>
-                                {doc2Format === 'ORDER' && (
+                                {(doc2OrderLocked || doc2Format === 'ORDER') && (
                                   <>
                                     <span>ปีคำสั่ง พ.ศ.</span>
                                     <input

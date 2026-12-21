@@ -2,7 +2,15 @@ import {SIGNATORIES} from '@/lib/procurement/workspace/model';
 import {Field,formAmounts,type EditorProps} from '../fields';
 
 export function InspectorsSignatoriesSection({record,master,update}:EditorProps){
-  const d=record.caseInput,locked=formAmounts(d.items,d.vendor.isVatRegistered).grandTotal>100000;
+  const d=record.caseInput,grandTotal=formAmounts(d.items,d.vendor.isVatRegistered).grandTotal,locked=grandTotal>100000,over5000=grandTotal>5000;
+  const doc2Fmt=d.docs.doc2_assignSpec.docFormat??'MEMO';
+  const setDoc2Fmt=(nextFmt:'MEMO'|'ORDER')=>update(n=>{
+    n.caseInput.docs.doc2_assignSpec.docFormat=nextFmt;
+    if(nextFmt==='ORDER'&&!n.caseInput.docs.doc2_assignSpec.yearBE){
+      const dt=n.caseInput.docs.doc2_assignSpec.date;
+      n.caseInput.docs.doc2_assignSpec.yearBE=dt?Number(dt.slice(0,4))+543:n.caseInput.budgetLine.fiscalYearBE;
+    }
+  });
   const setMode=(committee:boolean)=>update(n=>{
     n.caseInput.inspectorMode=committee?'COMMITTEE_3':'SINGLE';
     n.caseInput.inspectors=Array.from({length:committee?3:1},(_,i)=>({...n.caseInput.inspectors[i]??{fullName:'',position:''},role:committee?(i===0?'CHAIRPERSON':'MEMBER'):'INSPECTOR'}));
@@ -57,25 +65,43 @@ export function InspectorsSignatoriesSection({record,master,update}:EditorProps)
 
       <fieldset>
         <legend>ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ / TOR (เอกสารข้อ 2, 3 และ 4.1)</legend>
-        <label className="pw-field">
-          ผู้รับผิดชอบกำหนดคุณลักษณะเฉพาะ (TOR)
-          <select
-            id="pw-specMode"
-            aria-label="รูปแบบผู้กำหนดคุณลักษณะเฉพาะ"
-            value={locked ? 'COMMITTEE' : specMode}
-            disabled={locked}
-            onChange={e => setSpecMode(e.target.value as 'DEFAULT' | 'SINGLE' | 'COMMITTEE')}
-          >
-            <option value="DEFAULT">ใช้เจ้าหน้าที่พัสดุ (ผู้เสนอ) ตามค่าเริ่มต้น</option>
-            <option value="SINGLE">กำหนดเจ้าหน้าที่ผู้รับผิดชอบ 1 คน</option>
-            <option value="COMMITTEE">แต่งตั้งคณะกรรมการกำหนดคุณลักษณะ (3 คนขึ้นไป)</option>
-          </select>
-        </label>
-        {locked && (
+        <div className="pw-grid">
+          <label className="pw-field">
+            รูปแบบเอกสารข้อ 2 (มอบหมายกำหนดคุณลักษณะ)
+            <select
+              aria-label="รูปแบบเอกสารข้อ 2 ในส่วนผู้กำหนดคุณลักษณะ"
+              value={locked ? 'ORDER' : doc2Fmt}
+              disabled={locked}
+              onChange={e => setDoc2Fmt(e.target.value === 'ORDER' ? 'ORDER' : 'MEMO')}
+            >
+              <option value="MEMO">บันทึกข้อความ (เลขบันทึกภายใน)</option>
+              <option value="ORDER">คำสั่งเทศบาล (เลขคำสั่ง)</option>
+            </select>
+          </label>
+          <label className="pw-field">
+            ผู้รับผิดชอบกำหนดคุณลักษณะเฉพาะ (TOR)
+            <select
+              id="pw-specMode"
+              aria-label="รูปแบบผู้กำหนดคุณลักษณะเฉพาะ"
+              value={locked ? 'COMMITTEE' : specMode}
+              disabled={locked}
+              onChange={e => setSpecMode(e.target.value as 'DEFAULT' | 'SINGLE' | 'COMMITTEE')}
+            >
+              <option value="DEFAULT">ใช้เจ้าหน้าที่พัสดุ (ผู้เสนอ) ตามค่าเริ่มต้น</option>
+              <option value="SINGLE">กำหนดเจ้าหน้าที่ผู้รับผิดชอบ 1 คน</option>
+              <option value="COMMITTEE">แต่งตั้งคณะกรรมการกำหนดคุณลักษณะ (3 คนขึ้นไป)</option>
+            </select>
+          </label>
+        </div>
+        {locked ? (
           <p className="pw-warning">
-            วงเงินเกิน 100,000 บาท ต้องแต่งตั้งคณะกรรมการกำหนดรายละเอียดคุณลักษณะเฉพาะ (TOR) อย่างน้อย 3 คนขึ้นไป
+            วงเงินเกิน 100,000 บาท ต้องจัดทำเอกสารข้อ 2 เป็นคำสั่งเทศบาล และแต่งตั้งคณะกรรมการ TOR อย่างน้อย 3 คนขึ้นไป
           </p>
-        )}
+        ) : over5000 ? (
+          <p className="pw-muted" style={{margin: '4px 0 6px'}}>
+            วงเงินเกิน 5,000 บาท แนะนำจัดทำเอกสารข้อ 2 เป็นคำสั่งเทศบาล (สามารถสลับเป็นบันทึกข้อความได้ตามความเหมาะสม)
+          </p>
+        ) : null}
         {specList.map((p, i) => (
           <fieldset key={i}>
             <legend>
