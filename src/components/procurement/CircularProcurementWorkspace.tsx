@@ -46,7 +46,7 @@ import {
 } from '@/lib/budget-taxonomy';
 import type {SavedDraft} from '@/lib/document';
 import {documentHtml, type DocumentAssets} from '@/lib/render-document';
-import {useSaveShortcut} from '@/lib/save-shortcut';
+import {showShortcutToast, useSaveShortcut} from '@/lib/save-shortcut';
 import type {WorkspaceMaster} from '@/lib/procurement/workspace/model';
 import {procurementFetch, procurementJson} from '@/lib/procurement/storage/client-request';
 import {
@@ -441,7 +441,14 @@ export function CircularProcurementWorkspace({
 
   useSaveShortcut(async () => {
     if (!record) return;
-    await saveCurrent();
+    const saved = await saveCurrent();
+    if (!saved) return;
+    if (links.length > 0 && compliance?.eligible) {
+      await createOrSyncCoreDrafts('sync');
+      showShortcutToast('บันทึกข้อมูลและอัปเดตชุดร่างเอกสารแล้ว (Ctrl+S)');
+    } else {
+      showShortcutToast('บันทึกข้อมูลเรียบร้อยแล้ว (Ctrl+S)');
+    }
   }, Boolean(record));
 
   async function createOrSyncCoreDrafts(mode: 'create' | 'sync', docIds?: CircularCoreDocId[]) {
@@ -1246,7 +1253,7 @@ export function CircularProcurementWorkspace({
                   {master.budgetLines.length > 0 && (
                     <select
                       aria-label="เลือกจากคลังงบประมาณที่บันทึกไว้"
-                      value={master.budgetLines.some(b => b.id === c.budgetLine.id) ? c.budgetLine.id : ''}
+                      value={master.budgetLines.find(b => b.id === c.budgetLine.id && b.planName.trim() === c.budgetLine.planName.trim() && b.categoryType.trim() === c.budgetLine.categoryType.trim())?.id ?? ''}
                       onChange={e => {
                         const found = master.budgetLines.find(b => b.id === e.target.value);
                         if (found) updateCase(d => { d.budgetLine = structuredClone(found); });

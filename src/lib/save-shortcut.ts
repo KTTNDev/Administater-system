@@ -61,11 +61,11 @@ function findFallbackSaveButton(): HTMLButtonElement | null {
       if (formSubmit && isVisibleButton(formSubmit)) return formSubmit;
     }
 
-    // 1b. Any visible button labeled "บันทึก..."
+    // 1b. Any visible button labeled "บันทึก..." or "อัปเดต..."
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).filter(isVisibleButton);
     const saveBtn = buttons.find(b => {
       const text = (b.textContent || '').trim();
-      return /^(บันทึก|เซฟ)/.test(text) && !/PDF|Word|Drive/i.test(text);
+      return /^(บันทึก|เซฟ|อัปเดต)/.test(text) && !/PDF|Word|Drive|ZIP/i.test(text);
     });
     if (saveBtn) return saveBtn;
 
@@ -77,7 +77,7 @@ function findFallbackSaveButton(): HTMLButtonElement | null {
   return null;
 }
 
-function showShortcutToast(message: string, isError = false): void {
+export function showShortcutToast(message: string, isError = false): void {
   const existing = document.getElementById('sarabun-ctrl-s-toast');
   if (existing) existing.remove();
 

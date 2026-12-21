@@ -115,6 +115,31 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
     if(!draft)throw Error('ร่างอยู่ในถังขยะ กรุณากู้คืนร่างเดิมก่อนเปิด');
     setOpening(draft);
   });}
+  async function quickSyncAfterSave(caseVersion:number):Promise<{synced:boolean;updatedCount:number;skippedCount:number;error?:string}>{
+    if(!caseId||lock.current)return {synced:false,updatedCount:0,skippedCount:0};
+    lock.current=true;setBusy(true);onBusy(true);setError('');
+    try{
+      const rows=await api(caseId);
+      if(!rows.length)return {synced:false,updatedCount:0,skippedCount:0};
+      const editedCount=rows.filter(r=>r.editedInCore).length;
+      const untouchedCount=rows.length-editedCount;
+      if(untouchedCount===0)return {synced:false,updatedCount:0,skippedCount:editedCount};
+      const nextRows=await api(caseId,{
+        caseId,
+        caseVersion,
+        mode:'sync',
+        skipEditedInCore:true,
+        allowDuplicateNumber:true,
+        expectedVersions:Object.fromEntries(rows.filter(row=>row.draft).map(row=>[row.doc_id,row.draft!.version])),
+      });
+      publish(nextRows);
+      return {synced:true,updatedCount:untouchedCount,skippedCount:editedCount};
+    }catch(e){
+      return {synced:false,updatedCount:0,skippedCount:0,error:e instanceof Error?e.message:String(e)};
+    }finally{
+      lock.current=false;setBusy(false);onBusy(false);
+    }
+  }
   async function reload(){if(!caseId||lock.current)return;const epoch=generation.current;setLoading(true);try{const rows=await api(caseId);if(epoch===generation.current){setLinks(rows);setError('');return rows;}}catch(e){if(epoch===generation.current)setError(String(e));}finally{if(epoch===generation.current)setLoading(false);}}
   useEffect(()=>{
     if(!caseId)return;
@@ -123,6 +148,6 @@ export function useCoreDrafts({caseId,disabled,flush,onBusy,onOpenDocument,onDra
     window.addEventListener('focus',refresh);window.addEventListener(CORE_DRAFT_SAVED,refresh);window.addEventListener('storage',storage);document.addEventListener('visibilitychange',refresh);
     return()=>{window.removeEventListener('focus',refresh);window.removeEventListener(CORE_DRAFT_SAVED,refresh);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',refresh);};
   },[caseId]);
-  return {links,busy,loading,error,message,saveSet,open,reload};
+  return {links,busy,loading,error,message,saveSet,quickSyncAfterSave,open,reload};
 }
 export type CoreDraftController=ReturnType<typeof useCoreDrafts>;

@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {useSaveShortcut} from '@/lib/save-shortcut';
+import {showShortcutToast,useSaveShortcut} from '@/lib/save-shortcut';
 import type {SavedDraft} from '@/lib/document';
 import type {DocumentAssets} from '@/lib/render-document';
 import {CoreDraftBridge} from './CoreDraftBridge';
@@ -158,7 +158,35 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
    void core.saveSet();
  }
  async function clone(){if(!record)return;const next=cloneCaseSafely(record);if(await open(next))setMessage('คัดลอกโครงสร้างงานเดิมแล้ว และล้างเลขที่หนังสือ วันที่ และรูปภาพเก่าออกทั้งหมดเพื่อป้องกันข้อมูลค้าง · กรุณากรอกยอดเบิกแล้วก่อนรายการนี้ใหม่');}
- useSaveShortcut(async()=>{if(!record)return;await state.flush();setMessage('บันทึกข้อมูลงานจัดซื้อจัดจ้างเรียบร้อยแล้ว (Ctrl+S)');},Boolean(record));
+ async function saveAndSyncDrafts(fromShortcut=false){
+  if(!record)return;
+  try{
+   const version=await state.flush();
+   if(!version)return;
+   const suffix=fromShortcut?' (Ctrl+S)':'';
+   if(core.links.length>0){
+    const validForSync=ProcurementCaseInputSchema.safeParse(cleanForExport(record.caseInput)).success;
+    if(validForSync){
+     const res=await core.quickSyncAfterSave(version);
+     if(res.synced){
+      const msg=res.skippedCount>0
+       ?`บันทึกข้อมูลและอัปเดตร่าง ${res.updatedCount} ฉบับแล้ว (ข้าม ${res.skippedCount} ฉบับที่แก้เองในหน้าเขียน)${suffix}`
+       :`บันทึกข้อมูลและอัปเดตชุดร่างเอกสารแล้ว${suffix}`;
+      setMessage(msg);showShortcutToast(msg);return;
+     }
+     if(res.skippedCount>0&&!res.error){
+      const msg=`บันทึกข้อมูลงานแล้ว (ร่างทั้ง ${res.skippedCount} ฉบับถูกแก้ไขเองไว้ จึงไม่ได้เขียนทับ)${suffix}`;
+      setMessage(msg);showShortcutToast(msg);return;
+     }
+    }
+    const msg=`บันทึกข้อมูลงานแล้ว (ยังไม่อัปเดตร่างเพราะข้อมูลยังไม่ครบถ้วน)${suffix}`;
+    setMessage(msg);showShortcutToast(msg);return;
+   }
+   const msg=`บันทึกข้อมูลงานจัดซื้อจัดจ้างเรียบร้อยแล้ว${suffix}`;
+   setMessage(msg);showShortcutToast(msg);
+  }catch(e){report(e);}
+ }
+ useSaveShortcut(()=>{void saveAndSyncDrafts(true);},Boolean(record)&&masterTab===null);
  async function quickSavePersonToMaster(person:{fullName:string;position:string;actingLine?:string;actingTarget?:string}){
   const name=person.fullName.trim(),pos=person.position.trim();
   if(!name)return;
@@ -181,8 +209,10 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
   try{
    const nextData=structuredClone(state.master.data);
    const key=normalizeCatalogKey(shopName);
+   const idx=nextData.vendors.findIndex(v=>normalizeCatalogKey(v.shopName)===key);
+   const assignedId=idx>=0?nextData.vendors[idx].id:crypto.randomUUID();
    const cleanVendor={
-    id:vendor.id&&nextData.vendors.some(v=>v.id===vendor.id)?vendor.id:crypto.randomUUID(),
+    id:assignedId,
     shopName,
     contactPersonName:vendor.contactPersonName.trim()||'-',
     contactPersonTitle:vendor.contactPersonTitle.trim()||'ผู้จัดการ',
@@ -194,11 +224,11 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
     isSmeRegistered:vendor.isSmeRegistered,
     ...(vendor.smeExpiryDate&&/^\d{4}-\d{2}-\d{2}$/.test(vendor.smeExpiryDate)?{smeExpiryDate:vendor.smeExpiryDate}:{}),
    };
-   const idx=nextData.vendors.findIndex(v=>normalizeCatalogKey(v.shopName)===key);
-   if(idx>=0)nextData.vendors[idx]={...cleanVendor,id:nextData.vendors[idx].id};
+   if(idx>=0)nextData.vendors[idx]=cleanVendor;
    else nextData.vendors.push(cleanVendor);
    const saved=await procurementRepository.saveMasterData({data:nextData,version:state.master.version});
    state.setMaster(saved);
+   update(n=>{if(normalizeCatalogKey(n.caseInput.vendor.shopName)===key)n.caseInput.vendor.id=assignedId;});
   }catch{}
  }
  const masterModal=masterTab!==null&&<MasterDataDrawer record={state.master} initialTab={masterTab} onSave={state.setMaster} onClose={()=>setMasterTab(null)}/>;
@@ -266,7 +296,7 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  const selectedSlotFiles=externalFiles.filter(f=>f.slotId===selected);
  function selectPreview(id:ExternalDocSlot,scrollToPreview=false){setSelected(id);setExtUploadError('');if(scrollToPreview)requestAnimationFrame(()=>{const el=document.getElementById('pw-preview-panel');if(!el)return;const rect=el.getBoundingClientRect();if(rect.top>window.innerHeight-260||rect.bottom<120)el.scrollIntoView({behavior:'instant',block:'start'});});}
  function jumpToBinder(){const el=document.getElementById('pw-binder-board') as HTMLDetailsElement|null;if(!el)return;el.open=true;el.scrollIntoView({behavior:'instant',block:'start'});}
- return <div className="pw-workspace" aria-busy={exporting}><BackgroundActivityPill visible={exporting||uploading||linking} label={exporting?'กำลังสร้างไฟล์เอกสารจัดซื้อจัดจ้าง…':uploading?'กำลังอัปโหลดไฟล์หลักฐาน…':'กำลังเชื่อมต่อร่างหนังสือ…'}/>{returnToCaseFolder&&onReturnToCaseFolder&&<div className="pw-banner pw-info" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><span>เปิดจากแฟ้มงาน: <strong>{returnToCaseFolder.folderTitle}</strong></span><button type="button" className="pw-primary" disabled={busy} onClick={async()=>{await state.flush().catch(report);onReturnToCaseFolder();}}>กลับแฟ้มงาน</button></div>}<TopCommandBar procurementType={record.caseInput.procurementType} title={record.caseInput.projectTitleShort??''} mode={record.caseInput.workflowModeOverride==='EGP_OVER_5000'?'โหมด e-GP (7 ฉบับ)':mode==='EGP_OVER_5000'?'สร้างครบ 15 ฉบับ (วงเงินเกิน 5,000 · ใช้แทน e-GP ได้)':'สร้างครบ 15 ฉบับ'} saving={state.saving} dirty={state.dirty} busy={busy} canDownloadSingleWord={!isSelectedExternal} canUndo={!!state.history.length} onUndo={state.undo} onBack={()=>{void state.close().catch(report);}} onSave={()=>{void state.flush().catch(report);}} onClone={()=>void clone()} onMaster={()=>setMasterTab('agency')} onPdf={requestPdf} onWord={single=>requestExport({kind:'docx',single})} onArchiveLocal={()=>void archiveCaseLocal()}/>
+ return <div className="pw-workspace" aria-busy={exporting}><BackgroundActivityPill visible={exporting||uploading||linking} label={exporting?'กำลังสร้างไฟล์เอกสารจัดซื้อจัดจ้าง…':uploading?'กำลังอัปโหลดไฟล์หลักฐาน…':'กำลังเชื่อมต่อร่างหนังสือ…'}/>{returnToCaseFolder&&onReturnToCaseFolder&&<div className="pw-banner pw-info" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><span>เปิดจากแฟ้มงาน: <strong>{returnToCaseFolder.folderTitle}</strong></span><button type="button" className="pw-primary" disabled={busy} onClick={async()=>{await state.flush().catch(report);onReturnToCaseFolder();}}>กลับแฟ้มงาน</button></div>}<TopCommandBar procurementType={record.caseInput.procurementType} title={record.caseInput.projectTitleShort??''} mode={record.caseInput.workflowModeOverride==='EGP_OVER_5000'?'โหมด e-GP (7 ฉบับ)':mode==='EGP_OVER_5000'?'สร้างครบ 15 ฉบับ (วงเงินเกิน 5,000 · ใช้แทน e-GP ได้)':'สร้างครบ 15 ฉบับ'} saving={state.saving} dirty={state.dirty} busy={busy} canDownloadSingleWord={!isSelectedExternal} canUndo={!!state.history.length} onUndo={state.undo} onBack={()=>{void state.close().catch(report);}} onSave={()=>{void saveAndSyncDrafts(false);}} onClone={()=>void clone()} onMaster={()=>setMasterTab('agency')} onPdf={requestPdf} onWord={single=>requestExport({kind:'docx',single})} onArchiveLocal={()=>void archiveCaseLocal()}/>
  {state.error&&<p className="pw-banner pw-error" role="alert">{state.error} <button onClick={()=>void state.flush().catch(report)}>ลองบันทึกอีกครั้ง</button>{record.version>0&&<button disabled={busy} onClick={async()=>{const ok=await appConfirm({title:'โหลดข้อมูลล่าสุดจากฐานข้อมูล?',description:'ระบบจะดึงข้อมูลฉบับที่บันทึกล่าสุดจากฐานข้อมูลกลับมาแสดงแทนข้อมูลในหน้าจอนี้',warnings:['การแก้ไขที่ยังไม่ได้บันทึกในหน้าต่างนี้ทั้งหมดจะถูกยกเลิกและไม่สามารถกู้คืนได้'],variant:'warning',confirmLabel:'โหลดข้อมูลล่าสุด',cancelLabel:'ยกเลิก'});if(ok)void state.reload().catch(report);}}>เปิดข้อมูลที่บันทึกล่าสุด</button>}</p>}{message&&<p className="pw-banner pw-info" role="status">{message}</p>}{exporting&&<p className="pw-banner" role="status">กำลังจัดหน้าและสร้างไฟล์ โปรดรอสักครู่…</p>}
  {commitInput&&<div className="pw-card pw-row"><strong>บันทึกเลขที่หนังสือล่าสุดลงทะเบียนคุมเลขรัน?</strong><button onClick={async()=>{try{setRegistry(await procurementRepository.advanceNumberingRegistry(commitInput));setCommitInput(null);setMessage('บันทึกทะเบียนคุมเลขรันแล้ว งานถัดไปจะเสนอเลขใหม่ตามทะเบียนทั้ง 5 ประเภท');}catch(e){report(e);}}}>บันทึกเลขลงทะเบียน</button><button onClick={()=>setCommitInput(null)}>ภายหลัง</button></div>}
  <CoreDraftBridge controller={core} disabled={busy} onRequestCreate={()=>void finishEntry()}/>

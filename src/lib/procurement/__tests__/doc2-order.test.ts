@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {createDefaultCustomTable, findCustomTableTokens, serializeCustomTableToken} from '../../custom-table';
 import {fixMayorTitleText, formatMayorTitle} from '../../mayor-title';
-import {documentHtml} from '../../render-document';
+import {computeProcurementColWidths, documentHtml} from '../../render-document';
 import {DOC1_REGULATION_PRESETS} from '../templates/docs/doc01-approve-principle';
 import {mapProcurementCaseToDrafts, syncProcurementDraft} from '../core/mapper';
 import {defaultAgency} from '../presets/default-agency';
@@ -230,10 +230,10 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const d10 = drafts.find(d => d.docId === '10')!.draft;
 
     expect(d41.body).toContain('รายละเอียดตามเอกสารแนบท้าย');
-    expect(d41.body).toContain('เครื่องคอมพิวเตอร์ All In One');
-    expect(d41.body).toContain('หน่วยความจำหลัก (RAM)');
+    expect(d41.appendixPages[0]?.body).toContain('เครื่องคอมพิวเตอร์ All In One');
+    expect(d41.appendixPages[0]?.body).toContain('หน่วยความจำหลัก (RAM)');
     expect(d61.body).toContain('รายละเอียดตามเอกสารแนบท้าย');
-    expect(d61.body).toContain('เครื่องสำรองไฟฟ้า');
+    expect(d61.appendixPages[0]?.body).toContain('เครื่องสำรองไฟฟ้า');
     expect(d10.body).toContain('เป็นไปตามเอกสารแนบท้าย');
 
     const uploadCase = structuredClone(base);
@@ -399,5 +399,22 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(d1.body).toContain('| - | ๖๐,๐๐๐.๐๐ |');
     expect(d10.body).toContain('๖๐,๐๐๐.๐๐');
     expect(d10.body).toContain('| - | ๖๐,๐๐๐.๐๐ |');
+
+    // Content-aware column widths shrink narrow columns (ลำดับ, จำนวน, หน่วย, ราคา/หน่วย = -) and expand รายการ
+    const lumpWidths = computeProcurementColWidths(
+      ['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคา/หน่วย', 'เป็นเงิน (บาท)'],
+      [['๑', 'คอมพิวเตอร์พร้อมอุปกรณ์ครบชุดสำหรับงานฝึกอบรม', '๓', 'เครื่อง', '-', '๖๐,๐๐๐.๐๐']],
+    )!;
+    expect(lumpWidths.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(lumpWidths[0]).toBeLessThanOrEqual(9); // ลำดับ (fits header on 1 line)
+    expect(lumpWidths[4]).toBe(11); // ราคา/หน่วย is '-' so squeezed tight
+    expect(lumpWidths[1]).toBeGreaterThanOrEqual(45); // รายการ gets generous width
+
+    const torWidths = computeProcurementColWidths(
+      ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย'],
+      [['๑', 'เช่าห้องอบรมและฝึกปฏิบัติทำ workshop จำนวน ๓ ห้อง', '๓', 'ห้อง']],
+    )!;
+    expect(torWidths.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(torWidths[1]).toBeGreaterThanOrEqual(72); // รายละเอียด gets ~74%
   });
 });

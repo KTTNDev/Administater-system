@@ -37,15 +37,19 @@ export function syncProcurementDraft<T extends Draft>(current:T, generated:Draft
   if(current.layout==='standard'&&generated.layout.startsWith('procurement-')){
     result.layout=generated.layout;result.firstPageTop=generated.firstPageTop;changed=true;
   }
-  // The photo sheet's title is generated content; Doc 1 attachment table maps to appendixPages when enabled.
+  // The photo sheet's title is generated content; generated attachment pages merge cleanly while preserving user-added appendixPages.
   const fields=[
     ...SYNC_CONTENT_FIELDS,
     ...(generated.procurementSource?.docId==='11.3'?['appendixTitle'] as const:[]),
-    ...(generated.procurementSource?.docId==='1'&&generated.appendixPages.length>0?['appendixPages'] as const:[]),
   ];
   for(const key of fields){
     if(JSON.stringify(current[key])!==JSON.stringify(generated[key]))changed=true;
     Object.assign(result,{[key]:structuredClone(generated[key])});
+  }
+  const isGenAppendix=(id:string)=>id.startsWith('00000000-0000-4000-8000-');
+  const nextAppendixPages=[...structuredClone(generated.appendixPages),...structuredClone(current.appendixPages.filter(p=>!isGenAppendix(p.id)))];
+  if(JSON.stringify(current.appendixPages)!==JSON.stringify(nextAppendixPages)){
+    result.appendixPages=nextAppendixPages;changed=true;
   }
   if(changed)result.status='draft';
   documentSchema.parse(result);
@@ -90,8 +94,16 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     const layout=({'4.1':'procurement-tor','10':'procurement-po','11.2':'procurement-inspection','11.3':'procurement-photos'} as const)[docId as '4.1'|'10'|'11.2'|'11.3'];
     const headerSubtitle=toThaiDigits((model.family==='ORDER'?model.header.lines.slice(3,-1):docId==='8'?model.header.lines.slice(2,-1):[]).join('\n'));
     // Core already adds paragraph spacing. Empty separator paragraphs would double it.
+    // Attachment pages (purpose === 'attachment') belong in Core appendixPages so they start on a fresh page AFTER signatures/opinions.
     const toThaiOutsideTableTokens=(raw:string)=>raw.split(/(\[\[TABLE:[\s\S]*?\]\])/).map(part=>part.startsWith('[[TABLE:')?part:toThaiDigits(part)).join('');
-    const body=toThaiOutsideTableTokens(model.pages.map((page,i)=>[i&&page.heading&&model.family!=='PHOTO_SHEET'?`## ${page.heading.join(' ')}`:'',...page.blocks.filter(block=>!layout||block.kind!=='metadata').map(blockText)].filter(Boolean).join('\n')).filter(Boolean).join('\n'));
+    const bodyPages=model.pages.filter(page=>page.purpose!=='attachment');
+    const attachmentPages=model.pages.filter(page=>page.purpose==='attachment');
+    const body=toThaiOutsideTableTokens(bodyPages.map((page,i)=>[i&&page.heading&&model.family!=='PHOTO_SHEET'?`## ${page.heading.join(' ')}`:'',...page.blocks.filter(block=>!layout||block.kind!=='metadata').map(blockText)].filter(Boolean).join('\n')).filter(Boolean).join('\n'));
+    const modelAppendixPages=attachmentPages.map((page,idx)=>({
+      id:`00000000-0000-4000-8000-${String(idx+10).padStart(12,'0')}`,
+      title:toThaiDigits(page.heading?.join(' ')||'เอกสารแนบท้าย'),
+      body:toThaiOutsideTableTokens(page.blocks.filter(block=>block.kind!=='signature-cluster'&&(!layout||block.kind!=='metadata')).map(blockText).filter(Boolean).join('\n')),
+    }));
     const autoSigner=['internal','external','order','announcement'].includes(type)||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3';
     const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3'?signatures:[];
     const personPos=(p:typeof c.signatories.mayor)=>[p.position,p.actingLine,p.actingTarget].filter(Boolean).join('\n');
@@ -127,7 +139,7 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
       // Memo proposers, order/announcement/external authorities, TOR officer, PO buyer/vendor, and inspection-sheet inspectors are automatic; Doc 12 includes all 3 review opinions.
       signer:autoSigner?first?.name??'':'',position:autoSigner&&first?position(first):(docId==='11.2'||docId==='11.3'?'ผู้ตรวจรับพัสดุ':''),
       proposers:multiSigners.slice(1).map(s=>({name:s.name,position:position(s)||'กรรมการ'})),opinions:doc12Opinions,
-      appendixPages:doc1AppendixPages,
+      appendixPages:[...modelAppendixPages,...doc1AppendixPages],
       appendixTitle:docId==='11.3'?model.header.lines.join('\n'):'',
     });
     return {docId,copies:model.copies,draft};

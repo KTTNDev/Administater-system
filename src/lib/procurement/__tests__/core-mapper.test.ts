@@ -146,7 +146,8 @@ it('supports explicit INLINE and ATTACHED itemDisplayMode choices for Doc 6.1',(
   const shortAttached=templateFixture(1520);shortAttached.itemDisplayMode='ATTACHED';
   const doc61Attached=mapProcurementCaseToDrafts(shortAttached,defaultAgency).find(item=>item.docId==='6.1')!.draft;
   expect(doc61Attached.body).toContain('รายละเอียดตามที่แนบ');
-  expect(doc61Attached.body).toContain('เอกสารแนบท้าย');
+  expect(doc61Attached.body).not.toContain('เอกสารแนบท้าย');
+  expect(doc61Attached.appendixPages[0]?.title).toContain('เอกสารแนบท้าย');
 });
 
 it('Core rendering leaves extra signatures to text boxes and escapes literal table pipes safely',()=>{
