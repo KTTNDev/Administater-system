@@ -48,8 +48,6 @@ export const procurementLayoutStyles=`
 .procurement-po .po-signatures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm 6mm;margin-top:3mm;break-inside:avoid;page-break-inside:avoid}
 .procurement-po .po-signatures .signature{margin:0;width:100%;min-width:0;text-align:center}
 .procurement-po .po-signatures .signature .signature-role-line{white-space:nowrap}
-.procurement-po .po-signatures .signature:first-child p:not(.signature-role-line){margin-right:2mm}
-.procurement-po .po-signatures .signature:nth-child(2) p:not(.signature-role-line){margin-right:12mm}
 .procurement-po .po-signatures .sign-space{height:1.8lh}
 .procurement-table-caption{text-align:center;font-weight:700}
 .procurement-signatures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5mm 8mm;break-inside:avoid;page-break-inside:avoid}
@@ -67,7 +65,6 @@ export const procurementLayoutStyles=`
 .procurement-inspection .inspection-signatures{display:block;margin-top:6mm}
 .procurement-inspection .inspection-signatures .signature{margin-left:56mm;width:104mm;text-align:center}
 .procurement-inspection .inspection-signatures .signature .signature-role-line{white-space:nowrap}
-.procurement-inspection .inspection-signatures .signature p:not(.signature-role-line){margin-right:12mm}
 .procurement-inspection .inspection-signatures .sign-space{height:3lh}
 .procurement-inspection:has(.inspection-committee) .procurement-heading{margin-bottom:6mm}
 .procurement-inspection:has(.inspection-committee) .procurement-check-label{margin:4mm 0 3mm 25mm}
@@ -95,12 +92,10 @@ export const procurementLayoutStyles=`
 .procurement-photo-sheet .photo-signatures{display:block;margin-top:2mm}
 .procurement-photo-sheet .photo-signatures .signature{margin-left:56mm;width:104mm;text-align:center}
 .procurement-photo-sheet .photo-signatures .signature .signature-role-line{white-space:nowrap}
-.procurement-photo-sheet .photo-signatures .signature p:not(.signature-role-line){margin-right:12mm}
 .procurement-photo-sheet .photo-signatures .sign-space{height:2.2lh}
 .procurement-photo-sheet .photo-signatures.inspection-committee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 6mm}
 .procurement-photo-sheet .photo-signatures.inspection-committee .signature{margin-left:0;width:100%}
 .procurement-photo-sheet .photo-signatures.inspection-committee .signature:nth-child(3){grid-column:1/-1;width:78mm;justify-self:center}
-.procurement-photo-sheet .photo-signatures.inspection-committee .signature p:not(.signature-role-line){margin-right:10mm}
 .procurement-photo-sheet .photo-signatures.inspection-committee .sign-space{height:1.5lh}
 .procurement-photo-placeholder{min-height:30mm;display:grid;place-items:center;text-align:center;border:1px dashed #777}
 `;
