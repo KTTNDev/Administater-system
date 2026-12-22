@@ -1,5 +1,5 @@
 'use strict';
-const {app, BrowserWindow, dialog, ipcMain, Menu, shell, Tray, nativeImage} = require('electron');
+const {app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, shell, Tray, nativeImage} = require('electron');
 const {spawn} = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -426,6 +426,10 @@ function setupTray() {
         },
       },
       {
+        label: 'เปิด/ซ่อน Desktop Widget (Ctrl+Shift+W)',
+        click: () => toggleWidgetWindow(),
+      },
+      {
         label: 'ตั้งค่าโปรแกรม / เปลี่ยนที่เก็บไฟล์',
         click: () => openWizard(),
       },
@@ -518,6 +522,38 @@ async function launchMainWorkspace(cfg) {
         return {action: 'deny'};
       });
 
+      const winSession = mainWindow.webContents.session;
+      if (!winSession.__sarabunDownloadHookAttached) {
+        winSession.__sarabunDownloadHookAttached = true;
+        let lastExportDir = '';
+        winSession.on('will-download', (_event, item) => {
+          try {
+            const filename = item.getFilename() || 'document';
+            const baseDir =
+              lastExportDir && fs.existsSync(lastExportDir)
+                ? lastExportDir
+                : app.getPath('downloads');
+            item.setSaveDialogOptions({
+              title: 'เลือกโฟลเดอร์และบันทึกไฟล์',
+              defaultPath: path.join(baseDir, filename),
+            });
+          } catch {
+            // fallback to Electron default save dialog
+          }
+          item.once('done', (_doneEvent, state) => {
+            if (state !== 'completed') return;
+            const savedPath = item.getSavePath();
+            if (!savedPath || !fs.existsSync(savedPath)) return;
+            lastExportDir = path.dirname(savedPath);
+            // Open Explorer highlighting the saved file, then auto-open the file itself
+            shell.showItemInFolder(savedPath);
+            setTimeout(() => {
+              void shell.openPath(savedPath);
+            }, 250);
+          });
+        });
+      }
+
       await mainWindow.loadURL(`http://127.0.0.1:${activePort}/`);
       mainWindow.maximize();
       mainWindow.show();
@@ -596,6 +632,127 @@ ipcMain.handle('wizard:save-and-launch', async (_e, input) => {
   }
 });
 
+let widgetWindow = null;
+let widgetExpandedHeight = 580;
+
+function openWidgetWindow() {
+  if (!activePort) return;
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.show();
+    widgetWindow.focus();
+    return;
+  }
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = 390;
+  const height = widgetExpandedHeight;
+  const cfg = loadConfig();
+  const savedPos = cfg.widgetBounds;
+  const x =
+    savedPos && Number.isFinite(savedPos.x)
+      ? Math.max(workArea.x, Math.min(savedPos.x, workArea.x + workArea.width - 120))
+      : workArea.x + workArea.width - width - 18;
+  const y =
+    savedPos && Number.isFinite(savedPos.y)
+      ? Math.max(workArea.y, Math.min(savedPos.y, workArea.y + workArea.height - 120))
+      : workArea.y + 18;
+
+  widgetWindow = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    minWidth: 340,
+    minHeight: 46,
+    frame: false,
+    resizable: true,
+    alwaysOnTop: true,
+    skipTaskbar: false,
+    backgroundColor: '#E6EBF0',
+    title: 'WorkWorkWork Widget',
+    icon: getWindowIcon(),
+    webPreferences: {
+      preload: path.join(__dirname, 'main-preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  const saveWidgetBounds = () => {
+    if (!widgetWindow || widgetWindow.isDestroyed()) return;
+    const b = widgetWindow.getBounds();
+    if (b.height > 80) widgetExpandedHeight = b.height;
+    try {
+      const cur = loadConfig();
+      saveConfig({...cur, widgetBounds: {x: b.x, y: b.y}});
+    } catch {
+      // ignore bounds persistence error
+    }
+  };
+  widgetWindow.on('moved', saveWidgetBounds);
+  widgetWindow.on('resized', saveWidgetBounds);
+  widgetWindow.on('closed', () => {
+    widgetWindow = null;
+  });
+
+  void widgetWindow.loadURL(`http://127.0.0.1:${activePort}/widget`);
+}
+
+function toggleWidgetWindow() {
+  if (!activePort) return;
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    if (widgetWindow.isVisible()) {
+      widgetWindow.hide();
+    } else {
+      widgetWindow.show();
+      widgetWindow.focus();
+    }
+    return;
+  }
+  openWidgetWindow();
+}
+
+ipcMain.handle('widget:toggle', () => {
+  toggleWidgetWindow();
+  return true;
+});
+
+ipcMain.handle('widget:set-always-on-top', (_e, flag) => {
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.setAlwaysOnTop(Boolean(flag));
+    return widgetWindow.isAlwaysOnTop();
+  }
+  return Boolean(flag);
+});
+
+ipcMain.handle('widget:set-collapsed', (_e, collapsed) => {
+  if (!widgetWindow || widgetWindow.isDestroyed()) return false;
+  const b = widgetWindow.getBounds();
+  if (collapsed) {
+    if (b.height > 80) widgetExpandedHeight = b.height;
+    widgetWindow.setBounds({x: b.x, y: b.y, width: b.width, height: 46});
+  } else {
+    widgetWindow.setBounds({x: b.x, y: b.y, width: b.width, height: Math.max(360, widgetExpandedHeight)});
+  }
+  return Boolean(collapsed);
+});
+
+ipcMain.handle('widget:open-main-route', (_e, routeUrl) => {
+  if (!activePort) return;
+  const cleanRoute = typeof routeUrl === 'string' && routeUrl.startsWith('/') ? routeUrl : '/';
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    void mainWindow.loadURL(`http://127.0.0.1:${activePort}${cleanRoute}`);
+  }
+});
+
+ipcMain.handle('widget:hide', () => {
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.hide();
+  }
+});
+
 app.on('second-instance', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
@@ -607,6 +764,7 @@ app.on('second-instance', () => {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  globalShortcut.unregisterAll();
   stopEmbeddedServer();
 });
 
@@ -619,6 +777,11 @@ app.on('window-all-closed', () => {
 });
 
 app.whenReady().then(async () => {
+  try {
+    globalShortcut.register('CommandOrControl+Shift+W', () => toggleWidgetWindow());
+  } catch {
+    // ignore if shortcut already registered by another app
+  }
   const cfg = loadConfig();
   if (!cfg.configured) {
     openWizard();
