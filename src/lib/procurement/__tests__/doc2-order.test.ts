@@ -106,10 +106,8 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(d1.body).toContain('เครื่องคอมพิวเตอร์ All In One');
     expect(d1.body).toContain('๔๐,๐๐๐.๐๐');
     expect(d2.body).toContain('รายการที่ ๒');
-    expect(d3.body).toContain('ตามรายละเอียดเอกสารแนบท้ายที่แนบมาพร้อมนี้');
-    expect(d3.appendixPages[0]?.title).toContain('เอกสารแนบท้าย\nร่างรายละเอียดคุณลักษณะเฉพาะ');
-    expect(d3.appendixPages[0]?.body).toContain('รายการที่ ๓');
-    expect(d3.appendixPages[0]?.body).toContain('[[APPENDIX_SIGNATURES:');
+    expect(d3.body).toContain('ตามรายละเอียดคุณลักษณะเฉพาะ (TOR) ที่แนบมาพร้อมนี้');
+    expect(d3.appendixPages).toHaveLength(0);
     expect(d61.body).toContain('๒.๑');
     expect(d7.body).toContain('| ครุภัณฑ์คอมพิวเตอร์ จำนวน ๓ รายการ |');
     expect(d7.body).not.toContain('เครื่องคอมพิวเตอร์ All In One');
@@ -307,16 +305,21 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
 
     const dummyAssets = {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''};
     const d3Html = documentHtml(d3, dummyAssets);
+    expect(d3Html).toContain('spec-committee-signatures');
     expect(d3Html).toContain('นายประธาน กำหนดสเปก');
     expect(d3Html).toContain('นางกรรมการ สเปกสอง');
     expect(d3Html).toContain('นายกรรมการ สเปกสาม');
     expect(d3Html).toContain('นางเลขา สเปกสี่');
     expect(d3Html).toContain('กรรมการและเลขานุการ');
+    expect(d3Html).not.toContain('หัวหน้าฝ่ายบริหาร');
+    expect(d3Html).not.toContain('เจ้าพนักงานพัสดุ');
 
     const d41Html = documentHtml(d41, dummyAssets);
-    expect(d41Html).toContain('tor-committee');
+    expect(d41Html).toContain('tor-page-footer');
     expect(d41Html).toContain('นายประธาน กำหนดสเปก');
     expect(d41Html).toContain('นางเลขา สเปกสี่');
+    expect(d41Html).not.toContain('หัวหน้าฝ่ายบริหาร');
+    expect(d41Html).not.toContain('เจ้าพนักงานพัสดุ');
   });
 
   it('supports doc1Config extraFacts, regulations, W119 proposal, Core opinions, and Core attachment table token', () => {

@@ -86,7 +86,7 @@ export function extractWordPages(): WordPage[] {
       }
       if(el.classList.contains('minutes-speech')) { const label=el.querySelector('.minutes-speaker-person');if(label)result.overlays.push(para(label));const p=para(el);const padding=parseFloat(getComputedStyle(el).paddingLeft)||0;p.x+=padding;p.width-=padding;result.blocks.push(p);return;}
       if(el.classList.contains('memo-row')) { result.blocks.push(para(el)); return; }
-      const special = floating || el.matches('.letter-head,.appendix-sheet,.certificate-photo-area,.procurement-metadata,.procurement-signatures');
+      const special = floating || el.matches('.letter-head,.appendix-sheet,.certificate-photo-area,.procurement-metadata,.procurement-signatures,.spec-committee-signatures');
       if(el.matches('p,h1,h2,figcaption,.letter-number,.letter-agency,.opinion-line,.certificate-photo') || el.matches('.floating-item,.copy-mark-text,.urgency,.security,.page-number,.continuation-cue,.security-control,.external-footer-motto') && !el.querySelector('img') || el.parentElement?.classList.contains('memo-head') && el.tagName==='STRONG') {
         const p=para(el);
         // The header's ข anchor splits DOM spans, but its title remains one editable Word run.

@@ -405,23 +405,23 @@ it('places snug full-width dot guides under every visual line of single- and mul
   await page.close();
 },180000);
 
-it('places the spec-writer signature role line above name and position on Doc 3 in preview and Word',async()=>{
+it('places the spec-writer signature role line above name without position on Doc 3 in preview and Word',async()=>{
   const input=templateFixture(22890),doc3=mapProcurementCaseToDrafts(input,defaultAgency).find(d=>d.docId==='3')!.draft;
+  expect(doc3.appendixPages).toHaveLength(0);
   const {page,count}=await preview(doc3,'doc03-spec-signature');
   expect(count).toBe(1);
   const sigParas=await page.locator('#pages .spec-signature > p').allInnerTexts();
-  expect(sigParas).toHaveLength(3);
-  expect(sigParas[0]).toMatch(/^\(ลงชื่อ\).+เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ$/);
+  expect(sigParas).toHaveLength(2);
+  expect(sigParas[0]).toMatch(/^\(ลงชื่อ\).+เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะฯ$/);
   expect(sigParas[1]).toBe(`(${input.signatories.procurementOfficer.fullName})`);
-  expect(sigParas[2]).toBe(input.signatories.procurementOfficer.position);
   await page.close();
 
   const word=await renderWord(doc3),zip=await JSZip.loadAsync(word),xml=await zip.file('word/document.xml')!.async('string');
   const savedText=Array.from(xml.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g),m=>m[1]).join('').replaceAll('\u2060','');
-  const rolePos=savedText.indexOf('เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ'),namePos=savedText.indexOf(`(${input.signatories.procurementOfficer.fullName})`),posPos=savedText.indexOf(input.signatories.procurementOfficer.position);
+  const rolePos=savedText.indexOf('เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะฯ'),namePos=savedText.indexOf(`(${input.signatories.procurementOfficer.fullName})`);
   expect(rolePos).toBeGreaterThan(0);
   expect(namePos).toBeGreaterThan(rolePos);
-  expect(posPos).toBeGreaterThan(namePos);
+  expect(savedText).not.toContain(input.signatories.procurementOfficer.position);
 },180000);
 
 it('renders inline item rows in Doc 6.1 as a borderless headerless aligned list in preview and Word',async()=>{
@@ -573,10 +573,10 @@ it('renders role-only proposer on Doc 1 and 10-clause ว 159 TOR hierarchy with
 
   const doc41=mapped.find(d=>d.docId==='4.1')!.draft;
   expect(doc41.signer).toBe(baseInput.signatories.procurementOfficer.fullName);
-  expect(doc41.position).toContain(baseInput.signatories.procurementOfficer.position);
-  expect(doc41.position).toContain('เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ');
+  expect(doc41.position).toBe('เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะฯ');
+  expect(doc41.position).not.toContain(baseInput.signatories.procurementOfficer.position);
   const {page,count,text}=await preview(doc41,'doc041-v159');
-  expect(count).toBeGreaterThanOrEqual(2);
+  expect(count).toBeGreaterThanOrEqual(1);
   await page.locator('#pages .page').nth(count-1).screenshot({path:`${output}/doc041-v159-page2.png`});
   const headings=['๑. ความเป็นมา','๒. วัตถุประสงค์','๓. คุณสมบัติของผู้ยื่นราคา','๔. รายละเอียดคุณลักษณะเฉพาะและเงื่อนไขของงาน','๕. กำหนดเวลาส่งมอบพัสดุ','๖. หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ','๗. วงเงินงบประมาณ/วงเงินที่ได้รับจัดสรร','๘. งวดงานและการจ่ายเงิน','๙. อัตราค่าปรับ','๑๐. การกำหนดระยะเวลารับประกันความชำรุดบกพร่อง (ถ้ามี)'];
   let prevIdx=-1;
@@ -604,14 +604,14 @@ it('renders role-only proposer on Doc 1 and 10-clause ว 159 TOR hierarchy with
   expect(geom.h4Mm).toBeLessThan(1);
   expect(Math.abs(geom.h41Mm-10)).toBeLessThan(1.5);
   expect(Math.abs(geom.h42Mm-10)).toBeLessThan(1.5);
-  expect(Math.abs(geom.tblMm-20)).toBeLessThan(1.5);
+  expect(geom.tblMm).toBeLessThan(1.5);
   expect(Math.abs(geom.item421Mm-20)).toBeLessThan(1.5);
   expect(Math.abs(geom.p1IndentMm-10)).toBeLessThan(1.5);
-  const sigText=await page.locator('#pages .tor-signatures .spec-signature').innerText();
+  const sigText=await page.locator('#pages .tor-page-footer .tor-page-signer').first().innerText();
   expect(sigText).toContain('(ลงชื่อ)');
-  expect(sigText).toContain('เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ');
+  expect(sigText).toContain('เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะฯ');
   expect(sigText).toContain(baseInput.signatories.procurementOfficer.fullName);
-  expect(sigText).toContain(baseInput.signatories.procurementOfficer.position);
+  expect(sigText).not.toContain(baseInput.signatories.procurementOfficer.position);
   await page.close();
 
   const customInput={...baseInput,installmentCount:2,warrantyText:'1 ปี'};
@@ -621,8 +621,8 @@ it('renders role-only proposer on Doc 1 and 10-clause ว 159 TOR hierarchy with
   const word=await renderWord(doc41),zip=await JSZip.loadAsync(word),xml=await zip.file('word/document.xml')!.async('string');
   const savedText=Array.from(xml.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g),m=>m[1]).join('').replaceAll('\u2060','');
   expect(savedText).toContain('๑๐. การกำหนดระยะเวลารับประกันความชำรุดบกพร่อง (ถ้ามี)');
-  expect(savedText).toContain('เจ้าหน้าที่กำหนดคุณลักษณะเฉพาะฯ');
-  expect(savedText).toContain(baseInput.signatories.procurementOfficer.position);
+  expect(savedText).toContain('เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะฯ');
+  expect(savedText).not.toContain(baseInput.signatories.procurementOfficer.position);
 },180000);
 
 it('applies Round 2 polish across Docs 6.2, 7, 8, 9, 10, 12 and 14pt continuation notes',async()=>{

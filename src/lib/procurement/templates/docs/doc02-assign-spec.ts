@@ -49,14 +49,16 @@ export function getSpecAssigneeRoleTitle(x: TemplateContext) {
     : 'เจ้าหน้าที่กำหนดรายละเอียดคุณลักษณะเฉพาะและราคากลาง';
 }
 
-export function specAssigneeSignatures(x: TemplateContext) {
+export function specAssigneeSignatures(x: TemplateContext, opts?: {includePosition?: boolean}) {
   const assignees = resolveSpecAssignees(x);
-  return assignees.map(person =>
-    signatory(
+  const includePosition = opts?.includePosition ?? false;
+  return assignees.map(person => ({
+    ...signatory(
       {id: person.id, fullName: person.fullName, position: person.position},
       person.roleLabel,
     ),
-  );
+    ...(includePosition ? {} : {lines: []}),
+  }));
 }
 
 export function buildDoc02(x: TemplateContext) {
