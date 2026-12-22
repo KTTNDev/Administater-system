@@ -10,7 +10,7 @@ export function buildDoc03(x: TemplateContext) {
     ? `ตามคำสั่ง${a.municipalityName} ที่ ${x.numbers.doc2_assignSpec} ลงวันที่ ${dateText(c.docs.doc2_assignSpec.date)} เรื่อง แต่งตั้ง${roleTitle}สำหรับการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ นั้น`
     : `ตามบันทึกข้อความ${a.divisionName} ที่ ${x.numbers.doc2_assignSpec} ลงวันที่ ${dateText(c.docs.doc2_assignSpec.date)} เรื่อง ขออนุมัติมอบหมายหน้าที่การกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ นั้น`;
   const actorText = assignees.length > 1 ? 'คณะกรรมการได้จัดทำ' : 'เจ้าหน้าที่จัดทำ';
-  const signatures = specAssigneeSignatures(x);
+  const signatures = specAssigneeSignatures(x, {includePosition: true});
 
   return memo(x, '3', `รายงานผลการจัดทำรายละเอียดคุณลักษณะเฉพาะของ${x.title}ที่${t.actionVerb}`, [
     p(referenceLine, 'เรื่องเดิม'),

@@ -1,12 +1,13 @@
-import {memo, paragraph as p, itemsTable, itemsPricedTable, itemsDetailBlocks, hasSpecAttachment, specAttachmentBlocks, specAttachmentTitle, needsAttachment, inspectorList, cluster, signatory, approvalBoxes, moneyText, text, type TemplateContext} from '../helpers';
+import {memo, paragraph as p, itemsTable, itemsPricedTable, itemsDetailBlocks, resolveDocItemDisplay, hasSpecAttachment, specAttachmentBlocks, specAttachmentTitle, needsAttachment, inspectorList, cluster, signatory, approvalBoxes, moneyText, text, type TemplateContext} from '../helpers';
 export function buildDoc061(x: TemplateContext) {
   const {c, agency: a, terms: t} = x, hasSpec = hasSpecAttachment(x), attached = needsAttachment(x) || hasSpec;
+  const {scope: doc61Scope} = resolveDocItemDisplay(x, '6.1');
   const itemSectionBlocks = hasSpec
     ? [p(`รายละเอียดตามเอกสารแนบท้าย (${specAttachmentTitle(x)})`, '๒. รายละเอียดของพัสดุ')]
     : attached
       ? [p('รายละเอียดตามที่แนบ', '๒. รายละเอียดของพัสดุ')]
-      : c.itemDetailScope === 'ALL_ITEMS'
-        ? [p(`รายละเอียด${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังนี้`, '๒. รายละเอียดของพัสดุ'), ...itemsDetailBlocks(x, {includeTotal: false, prefixStyle: 'DECIMAL_2'})]
+      : doc61Scope === 'ALL_ITEMS'
+        ? [p(`รายละเอียด${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังนี้`, '๒. รายละเอียดของพัสดุ'), ...itemsDetailBlocks(x, {includeTotal: false, prefixStyle: 'DECIMAL_2', docId: '6.1'})]
         : [p(c.items.map((item, i) => `${i + 1}. ${item.description} จำนวน ${item.quantity} ${item.unit}`).join('\n'), '๒. รายละเอียดของพัสดุ')];
   const doc = memo(x, '6.1', `รายงานขอ${t.shortVerb}${x.title}`, [
     p(`ด้วย ${a.divisionName} ${a.municipalityName} มีความประสงค์จะขอ${t.shortVerb}${x.title} โดยขอเบิกจ่ายตาม${x.budgetBasis} คงเหลือ ${moneyText(c.budgetRemainingBefore)} บาท เบิกจ่ายครั้งนี้ ${x.total} บาท ซึ่งมีรายละเอียดดังต่อไปนี้`),
@@ -28,7 +29,7 @@ export function buildDoc061(x: TemplateContext) {
       heading: ['เอกสารแนบท้าย', text(hasSpec ? specAttachmentTitle(x) : `${c.budgetLine.categoryType} จำนวน ${x.count} รายการ`)],
       blocks: [
         p(`แนบท้ายรายงานขอ${t.shortVerb} ที่ ${doc.header.number} ลงวันที่ ${doc.header.date}`, undefined, false),
-        c.itemDetailScope === 'ALL_ITEMS' || hasSpec ? itemsPricedTable(x) : itemsTable(x),
+        doc61Scope === 'ALL_ITEMS' || hasSpec ? itemsPricedTable(x) : itemsTable(x),
         ...customSpec,
       ],
     });

@@ -311,8 +311,8 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(d3Html).toContain('นายกรรมการ สเปกสาม');
     expect(d3Html).toContain('นางเลขา สเปกสี่');
     expect(d3Html).toContain('กรรมการและเลขานุการ');
-    expect(d3Html).not.toContain('หัวหน้าฝ่ายบริหาร');
-    expect(d3Html).not.toContain('เจ้าพนักงานพัสดุ');
+    expect(d3Html).toContain('หัวหน้าฝ่ายบริหาร');
+    expect(d3Html).toContain('เจ้าพนักงานพัสดุ');
 
     const d41Html = documentHtml(d41, dummyAssets);
     expect(d41Html).toContain('tor-page-footer');
@@ -475,6 +475,23 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const customLocDrafts = mapProcurementCaseToDrafts(oddCase, defaultAgency);
     expect(customLocDrafts.find(d => d.docId === '4.1')!.draft.body).toContain('ณ สำนักงาน บริษัท บีทีซี สเปซ จำกัด เลขที่ ๕/๑๕ หมู่ ๘ ต.ฉลอง');
     expect(customLocDrafts.find(d => d.docId === '10')!.draft.body).toContain('สถานที่ส่งมอบ ณ สำนักงาน บริษัท บีทีซี สเปซ จำกัด เลขที่ ๕/๑๕ หมู่ ๘ ต.ฉลอง');
+
+    // Per-document item display overrides: global COUNT_ONLY, Doc 1 = TABLE, Doc 2 = NUMBERED, Doc 13 = INHERIT (COUNT_ONLY)
+    const perDocCase = fixture();
+    perDocCase.itemDetailScope = 'COUNT_ONLY';
+    perDocCase.itemListStyle = 'NUMBERED';
+    perDocCase.docItemDisplayOverrides = {
+      '1': 'ALL_ITEMS_TABLE',
+      '2': 'ALL_ITEMS_NUMBERED',
+    };
+    const perDocDrafts = mapProcurementCaseToDrafts(perDocCase, defaultAgency);
+    const pd1 = perDocDrafts.find(d => d.docId === '1')!.draft;
+    const pd2 = perDocDrafts.find(d => d.docId === '2')!.draft;
+    const pd13 = perDocDrafts.find(d => d.docId === '13')!.draft;
+    expect(pd1.body).toContain('| ลำดับ | รายการ | จำนวน | หน่วย | ราคา/หน่วย | เป็นเงิน (บาท) |');
+    expect(pd2.body).toContain('รายการที่ ๑');
+    expect(pd13.body).not.toContain('รายการที่ ๑');
+    expect(pd13.body).not.toContain('| ลำดับ | รายการ |');
 
     // Doc 6.1 auto-attaches when subItems are present even with 1 main item
     const d61 = drafts.find(d => d.docId === '6.1')!.draft;

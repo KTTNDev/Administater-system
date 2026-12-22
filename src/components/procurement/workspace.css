@@ -626,8 +626,15 @@
   background: var(--t-accent-soft, #F0FDF4);
 }
 .pw-doc1-check-card input[type="checkbox"] {
-  margin-top: 3px;
-  flex-shrink: 0;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  padding: 0 !important;
+  margin: 2px 0 0 0 !important;
+  flex: none !important;
+  accent-color: var(--t-primary-bg, #168055);
+  cursor: pointer;
 }
 .pw-doc1-opinions-preview {
   display: grid;

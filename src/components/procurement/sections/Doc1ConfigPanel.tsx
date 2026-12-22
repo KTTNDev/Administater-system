@@ -197,9 +197,16 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
   );
   const autoNeedsAttach = d.items.length > 3 || subCount > 0 || totalDescChars > 240;
   const itemsPlacement = cfg.itemsPlacement ?? 'AUTO';
+  const doc1Override = d.docItemDisplayOverrides?.['1'] ?? 'INHERIT';
+  const doc1EffectiveAllItems =
+    doc1Override === 'ALL_ITEMS_NUMBERED' || doc1Override === 'ALL_ITEMS_TABLE'
+      ? true
+      : doc1Override === 'COUNT_ONLY'
+        ? false
+        : d.itemDetailScope === 'ALL_ITEMS';
   const effectiveDoc1Attached =
     Boolean(cfg.enableAttachmentTable) ||
-    (d.itemDetailScope === 'ALL_ITEMS' &&
+    (doc1EffectiveAllItems &&
       (itemsPlacement === 'ATTACHED' || (itemsPlacement === 'AUTO' && autoNeedsAttach)));
   const factsPreview = buildDoc01FactsText({
     divisionName: division,
@@ -209,7 +216,7 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
     factsIntro: cfg.factsIntro,
     factsClosing: cfg.factsClosing,
     hasAttachTable: effectiveDoc1Attached,
-    allItemsScope: d.itemDetailScope === 'ALL_ITEMS' && !effectiveDoc1Attached,
+    allItemsScope: doc1EffectiveAllItems && !effectiveDoc1Attached,
   });
   const closingPresets = [
     `เพื่อใช้ในการปฏิบัติงานราชการภายในสำนักงาน${division}`,
@@ -340,24 +347,50 @@ export function Doc1ConfigPanel({record, update}: Pick<EditorProps, 'record' | '
                 />
               </label>
 
-              <label className="pw-field">
-                <span>ตำแหน่งตาราง / รายการสินค้าในเอกสารข้อ 1</span>
-                <select
-                  aria-label="ตำแหน่งตารางรายการในเอกสารข้อ 1"
-                  value={itemsPlacement}
-                  onChange={e =>
-                    patchDoc1(next => {
-                      next.itemsPlacement = e.target.value as 'AUTO' | 'INLINE' | 'ATTACHED';
-                    })
-                  }
-                >
-                  <option value="AUTO">
-                    อัตโนมัติ ({autoNeedsAttach ? 'งานนี้เนื้อหายาว/มีข้อย่อย → แยกเป็นเอกสารแนบท้าย' : 'งานนี้เนื้อหาสั้น → แสดงในข้อเท็จจริง'})
-                  </option>
-                  <option value="ATTACHED">แยกเป็นหน้าเอกสารแนบท้าย (ต่อจากลายเซ็น/ช่องความเห็น)</option>
-                  <option value="INLINE">แสดงในหัวข้อ "ข้อเท็จจริง" โดยตรง</option>
-                </select>
-              </label>
+              <div className="pw-grid">
+                <label className="pw-field">
+                  <span>รูปแบบการแสดงรายการในเอกสารข้อ 1</span>
+                  <select
+                    aria-label="รูปแบบการแสดงรายการในเอกสารข้อ 1"
+                    value={doc1Override}
+                    onChange={e => {
+                      const nextVal = e.target.value as 'INHERIT' | 'COUNT_ONLY' | 'ALL_ITEMS_NUMBERED' | 'ALL_ITEMS_TABLE';
+                      update(n => {
+                        const cur = {...(n.caseInput.docItemDisplayOverrides ?? {})};
+                        if (nextVal === 'INHERIT') delete cur['1'];
+                        else cur['1'] = nextVal;
+                        n.caseInput.docItemDisplayOverrides = Object.keys(cur).length ? cur : undefined;
+                      });
+                    }}
+                  >
+                    <option value="INHERIT">
+                      ตามค่าหลักทั้งชุด ({d.itemDetailScope === 'COUNT_ONLY' ? 'เฉพาะจำนวนรวม' : d.itemListStyle === 'TABLE' ? 'รายการทั้งหมด · ตาราง' : 'รายการทั้งหมด · เป็นข้อ'})
+                    </option>
+                    <option value="ALL_ITEMS_TABLE">แสดงรายการทั้งหมด · แบบตาราง</option>
+                    <option value="ALL_ITEMS_NUMBERED">แสดงรายการทั้งหมด · แบบข้อ (รายการที่ ๑, ๒, ...)</option>
+                    <option value="COUNT_ONLY">แสดงเฉพาะจำนวนรวม (เช่น จำนวน {d.items.length} รายการ)</option>
+                  </select>
+                </label>
+
+                <label className="pw-field">
+                  <span>ตำแหน่งตาราง / รายการสินค้าในเอกสารข้อ 1</span>
+                  <select
+                    aria-label="ตำแหน่งตารางรายการในเอกสารข้อ 1"
+                    value={itemsPlacement}
+                    onChange={e =>
+                      patchDoc1(next => {
+                        next.itemsPlacement = e.target.value as 'AUTO' | 'INLINE' | 'ATTACHED';
+                      })
+                    }
+                  >
+                    <option value="AUTO">
+                      อัตโนมัติ ({autoNeedsAttach ? 'งานนี้เนื้อหายาว/มีข้อย่อย → แยกเป็นเอกสารแนบท้าย' : 'งานนี้เนื้อหาสั้น → แสดงในข้อเท็จจริง'})
+                    </option>
+                    <option value="ATTACHED">แยกเป็นหน้าเอกสารแนบท้าย (ต่อจากลายเซ็น/ช่องความเห็น)</option>
+                    <option value="INLINE">แสดงในหัวข้อ "ข้อเท็จจริง" โดยตรง</option>
+                  </select>
+                </label>
+              </div>
 
               <div className="pw-doc1-preview">
                 <span className="pw-doc1-preview-label">ตัวอย่างประโยค "ข้อเท็จจริง" ที่จะแสดงในเอกสารข้อ 1</span>

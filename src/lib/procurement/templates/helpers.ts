@@ -219,12 +219,24 @@ export function itemsPricedTable(x: TemplateContext): TableBlock {
   ];
   return t;
 }
+export type PerDocItemDisplayId = '1' | '2' | '3' | '6.1' | '8' | '13';
+export function resolveDocItemDisplay(
+  x: TemplateContext,
+  docId?: PerDocItemDisplayId,
+): {scope: 'COUNT_ONLY' | 'ALL_ITEMS'; style: 'NUMBERED' | 'TABLE'} {
+  const ov = docId ? x.c.docItemDisplayOverrides?.[docId] : undefined;
+  if (ov === 'COUNT_ONLY') return {scope: 'COUNT_ONLY', style: x.c.itemListStyle};
+  if (ov === 'ALL_ITEMS_NUMBERED') return {scope: 'ALL_ITEMS', style: 'NUMBERED'};
+  if (ov === 'ALL_ITEMS_TABLE') return {scope: 'ALL_ITEMS', style: 'TABLE'};
+  return {scope: x.c.itemDetailScope, style: x.c.itemListStyle};
+}
 export function itemsDetailBlocks(
   x: TemplateContext,
-  options: {includeTotal?: boolean; prefixStyle?: 'ITEM_LABEL' | 'DECIMAL_2'} = {},
+  options: {includeTotal?: boolean; prefixStyle?: 'ITEM_LABEL' | 'DECIMAL_2'; docId?: PerDocItemDisplayId} = {},
 ): DocumentBlock[] {
-  if (x.c.itemDetailScope !== 'ALL_ITEMS') return [];
-  if (x.c.itemListStyle === 'TABLE') return [itemsPricedTable(x)];
+  const {scope, style} = resolveDocItemDisplay(x, options.docId);
+  if (scope !== 'ALL_ITEMS') return [];
+  if (style === 'TABLE') return [itemsPricedTable(x)];
   const rows: DocumentBlock[] = x.c.items.flatMap((item, i) => {
     const lineTotal = moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice));
     const prefix =

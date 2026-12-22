@@ -1,8 +1,9 @@
-import {documentModel, paragraph as p, cluster, signatory, dateText, text, routingStrip, type TemplateContext} from '../helpers';
+import {documentModel, paragraph as p, resolveDocItemDisplay, cluster, signatory, dateText, text, routingStrip, type TemplateContext} from '../helpers';
 export function buildDoc08(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
+  const {scope: doc8Scope} = resolveDocItemDisplay(x, '8');
   const itemNames =
-    c.itemDetailScope === 'ALL_ITEMS'
+    doc8Scope === 'ALL_ITEMS'
       ? ` (${c.items.map(item => item.description).join(', ')})`
       : '';
   const doc = documentModel(x, '8', 'ANNOUNCEMENT', `ประกาศ${a.municipalityName}`, [

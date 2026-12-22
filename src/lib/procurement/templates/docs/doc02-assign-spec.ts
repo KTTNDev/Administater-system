@@ -5,6 +5,7 @@ import {
   dateText,
   documentModel,
   itemsDetailBlocks,
+  resolveDocItemDisplay,
   law21,
   memo,
   paragraph as p,
@@ -74,12 +75,19 @@ export function buildDoc02(x: TemplateContext) {
         false,
       ),
     );
-    const showItemsInOrder = Boolean(c.docs.doc2_assignSpec.includeItemsInOrder) && c.itemDetailScope === 'ALL_ITEMS';
+    const {scope: doc2Scope} = resolveDocItemDisplay(x, '2');
+    const explicitOrderOverride = c.docItemDisplayOverrides?.['2'];
+    const showItemsInOrder =
+      explicitOrderOverride === 'ALL_ITEMS_NUMBERED' || explicitOrderOverride === 'ALL_ITEMS_TABLE'
+        ? true
+        : explicitOrderOverride === 'COUNT_ONLY'
+          ? false
+          : Boolean(c.docs.doc2_assignSpec.includeItemsInOrder) && doc2Scope === 'ALL_ITEMS';
     const doc = documentModel(x, '2', 'ORDER', `คำสั่ง${a.municipalityName}`, [
       p(
         `ด้วย ${a.municipalityName} โดย${a.divisionName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ${c.purposeText} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง${showItemsInOrder ? ' ดังนี้' : ''}`,
       ),
-      ...(showItemsInOrder ? itemsDetailBlocks(x, {includeTotal: false}) : []),
+      ...(showItemsInOrder ? itemsDetailBlocks(x, {includeTotal: false, docId: '2'}) : []),
       p(
         `อาศัยอำนาจตามความในพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงแต่งตั้ง${roleTitle}สำหรับการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังต่อไปนี้`,
       ),
@@ -110,10 +118,11 @@ export function buildDoc02(x: TemplateContext) {
       ? `${assignees[0].fullName} ตำแหน่ง ${assignees[0].position} เป็นเจ้าหน้าที่ โดยให้มีหน้าที่ดำเนินการกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`
       : `ผู้มีรายชื่อดังต่อไปนี้ เป็น${roleTitle}สำหรับค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ได้แก่ ${assignees.map((m, i) => `${toThaiDigits(i + 1)}. ${m.fullName} ตำแหน่ง ${m.position} (${m.roleLabel})`).join(' ')}`;
 
+  const {scope: doc2MemoScope} = resolveDocItemDisplay(x, '2');
   return memo(x, '2', `ขออนุมัติมอบหมายหน้าที่การกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, [
     p(x.budgetNarrative, 'เรื่องเดิม'),
-    p(`เนื่องจาก ${a.divisionName} ${a.municipalityName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ เพื่อใช้ในการปฏิบัติงานราชการของ${a.divisionName} ให้เป็นไปอย่างเรียบร้อยและเกิดความสะดวกแก่เจ้าหน้าที่ผู้ปฏิบัติงาน${c.itemDetailScope === 'ALL_ITEMS' ? ' โดยมีรายละเอียดดังนี้' : ''}`, 'ข้อเท็จจริง'),
-    ...itemsDetailBlocks(x, {includeTotal: true}),
+    p(`เนื่องจาก ${a.divisionName} ${a.municipalityName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ เพื่อใช้ในการปฏิบัติงานราชการของ${a.divisionName} ให้เป็นไปอย่างเรียบร้อยและเกิดความสะดวกแก่เจ้าหน้าที่ผู้ปฏิบัติงาน${doc2MemoScope === 'ALL_ITEMS' ? ' โดยมีรายละเอียดดังนี้' : ''}`, 'ข้อเท็จจริง'),
+    ...itemsDetailBlocks(x, {includeTotal: true, docId: '2'}),
     ...law21(),
     p(`เพื่อความเป็นระเบียบเรียบร้อย และให้การ${t.actionVerb}เป็นไปด้วยความเรียบร้อยถูกต้องตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงมอบหมายให้ ${assigneeText}`, 'ข้อพิจารณาและข้อเสนอ'),
     cluster(['จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ และแจ้งเจ้าหน้าที่ที่เกี่ยวข้องดำเนินการต่อไป'], [signatory(c.signatories.divisionDirector)], approvalBoxes(x, 2, '2')),

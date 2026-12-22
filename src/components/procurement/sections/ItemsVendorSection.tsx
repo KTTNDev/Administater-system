@@ -104,9 +104,50 @@ export function ItemsVendorSection({record,master,update,onAddVendor,onQuickSave
        </div>}
      </fieldset>
      <div className="pw-grid" style={{marginTop:10}}>
-       <label className="pw-field"><span>การแสดงรายการในเอกสารทั้งชุด (ข้อ 1, 2, 3, 6.1, 7, 8, 13)</span><select aria-label="ขอบเขตการแสดงรายการในเอกสาร" value={scope} onChange={e=>update(n=>{n.caseInput.itemDetailScope=e.target.value as 'COUNT_ONLY'|'ALL_ITEMS';})}><option value="COUNT_ONLY">แสดงเฉพาะจำนวนรวม (เช่น จำนวน {d.items.length} รายการ · กะทัดรัด)</option><option value="ALL_ITEMS">แสดงรายการทั้งหมดพร้อมจำนวนและราคา (แบบชุดเอกสารละเอียด)</option></select></label>
-       {scope==='ALL_ITEMS'?<label className="pw-field"><span>รูปแบบการจัดวางรายการ</span><select aria-label="รูปแบบการจัดวางรายการ" value={style} onChange={e=>update(n=>{n.caseInput.itemListStyle=e.target.value as 'NUMBERED'|'TABLE';})}><option value="NUMBERED">แสดงเป็นข้อ (รายการที่ ๑, รายการที่ ๒, ...)</option><option value="TABLE">แสดงเป็นตาราง (ลำดับ · รายการ · จำนวน · ราคา)</option></select></label>:<div/>}
+       <label className="pw-field"><span>การแสดงรายการในเอกสารทั้งชุด (ค่าหลัก)</span><select aria-label="ขอบเขตการแสดงรายการในเอกสาร" value={scope} onChange={e=>update(n=>{n.caseInput.itemDetailScope=e.target.value as 'COUNT_ONLY'|'ALL_ITEMS';})}><option value="COUNT_ONLY">แสดงเฉพาะจำนวนรวม (เช่น จำนวน {d.items.length} รายการ · กะทัดรัด)</option><option value="ALL_ITEMS">แสดงรายการทั้งหมดพร้อมจำนวนและราคา (แบบชุดเอกสารละเอียด)</option></select></label>
+       {scope==='ALL_ITEMS'?<label className="pw-field"><span>รูปแบบการจัดวางรายการ (ค่าหลัก)</span><select aria-label="รูปแบบการจัดวางรายการ" value={style} onChange={e=>update(n=>{n.caseInput.itemListStyle=e.target.value as 'NUMBERED'|'TABLE';})}><option value="NUMBERED">แสดงเป็นข้อ (รายการที่ ๑, รายการที่ ๒, ...)</option><option value="TABLE">แสดงเป็นตาราง (ลำดับ · รายการ · จำนวน · ราคา)</option></select></label>:<div/>}
        <label className="pw-field pw-wide"><span>การแสดงรายการในข้อ 2 (รายงานขอ{hire?'จ้าง':rent?'เช่า':'ซื้อ'} 6.1)</span><select aria-label="การแสดงรายการในข้อ 2" value={mode} onChange={e=>update(n=>{n.caseInput.itemDisplayMode=e.target.value as 'AUTO'|'INLINE'|'ATTACHED';})}><option value="AUTO">อัตโนมัติ (พิมพ์ในข้อ 2 เมื่อไม่เกิน 3 รายการ / แนบท้ายเมื่อยาวกว่า)</option><option value="INLINE">พิมพ์รายการในข้อ 2 โดยตรง</option><option value="ATTACHED">แนบตารางท้ายเอกสาร</option></select></label>
      </div>
+     {(()=>{
+       const overrides=d.docItemDisplayOverrides??{};
+       const docChoices:Array<{id:'1'|'2'|'6.1'|'8'|'13';label:string}>=[
+         {id:'1',label:'เอกสาร 1 · บันทึกขออนุมัติจัดซื้อ/จัดจ้าง'},
+         {id:'2',label:'เอกสาร 2 · มอบหมาย / คำสั่งกำหนดคุณลักษณะ'},
+         {id:'6.1',label:`เอกสาร 6.1 · รายงานขอ${hire?'จ้าง':rent?'เช่า':'ซื้อ'}`},
+         {id:'8',label:'เอกสาร 8 · ประกาศผู้ชนะการเสนอราคา'},
+         {id:'13',label:'เอกสาร 13 · ขออนุมัติเบิกจ่ายเงิน'},
+       ];
+       const activeOverrideCount=docChoices.filter(c=>overrides[c.id]&&overrides[c.id]!=='INHERIT').length;
+       return <details open={activeOverrideCount>0} style={{marginTop:10,padding:'10px 12px',borderRadius:8,border:'1px solid var(--t-border, #E2E8F0)',background:'var(--t-surface-subtle, #F8FAFC)'}}>
+         <summary style={{cursor:'pointer',fontWeight:600,fontSize:13,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
+           <span>กำหนดรูปแบบรายการแยกตามเอกสารแต่ละฉบับ {activeOverrideCount>0?`(กำหนดแยกไว้ ${activeOverrideCount} ฉบับ)`:'(ใช้ค่าหลักทั้งชุด)'}</span>
+         </summary>
+         <div className="pw-grid" style={{marginTop:10}}>
+           {docChoices.map(doc=>{
+             const val=overrides[doc.id]??'INHERIT';
+             return <label key={doc.id} className="pw-field">
+               <span>{doc.label}</span>
+               <select aria-label={`รูปแบบรายการ ${doc.label}`} value={val} onChange={e=>{
+                 const nextVal=e.target.value as 'INHERIT'|'COUNT_ONLY'|'ALL_ITEMS_NUMBERED'|'ALL_ITEMS_TABLE';
+                 update(n=>{
+                   const cur={...(n.caseInput.docItemDisplayOverrides??{})};
+                   if(nextVal==='INHERIT')delete cur[doc.id];
+                   else cur[doc.id]=nextVal;
+                   n.caseInput.docItemDisplayOverrides=Object.keys(cur).length?cur:undefined;
+                 });
+               }}>
+                 <option value="INHERIT">ตามค่าหลักทั้งชุด ({scope==='COUNT_ONLY'?'เฉพาะจำนวนรวม':style==='TABLE'?'รายการทั้งหมด · ตาราง':'รายการทั้งหมด · เป็นข้อ'})</option>
+                 <option value="COUNT_ONLY">แสดงเฉพาะจำนวนรวม (เช่น จำนวน {d.items.length} รายการ)</option>
+                 <option value="ALL_ITEMS_NUMBERED">แสดงรายการทั้งหมด · แบบข้อ (รายการที่ ๑, ๒, ...)</option>
+                 <option value="ALL_ITEMS_TABLE">แสดงรายการทั้งหมด · แบบตาราง</option>
+               </select>
+             </label>;
+           })}
+         </div>
+         {activeOverrideCount>0&&<div style={{marginTop:8,display:'flex',justifyContent:'flex-end'}}>
+           <button type="button" onClick={()=>update(n=>{n.caseInput.docItemDisplayOverrides=undefined;})} style={{fontSize:12,padding:'4px 10px'}}>รีเซ็ตทุกฉบับให้ใช้ค่าหลักทั้งชุด</button>
+         </div>}
+       </details>;
+     })()}
    </>;})()}</section>;
 }
