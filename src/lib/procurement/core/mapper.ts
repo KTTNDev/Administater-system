@@ -1,4 +1,5 @@
 import {formatMayorTitle} from '../../mayor-title';
+import {formatPersonPosition} from '../../official-position';
 import {documentSchema, type Draft} from '../../document';
 import {computeProcurementCase} from '../calculations';
 import {formatDocumentNumbers} from '../numbering';
@@ -112,7 +113,7 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     });
     const autoSigner=['internal','external','order','announcement'].includes(type)||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3';
     const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3'?signatures:[];
-    const personPos=(p:typeof c.signatories.mayor)=>[p.position,p.actingLine,p.actingTarget].filter(Boolean).join('\n');
+    const personPos=(p:typeof c.signatories.mayor)=>formatPersonPosition(p);
     const doc1Opinions=docId==='1'&&c.doc1Config?.showApprovalOpinions?[
       {title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:2},
       {title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:2},

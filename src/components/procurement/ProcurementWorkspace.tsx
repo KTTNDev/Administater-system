@@ -193,14 +193,16 @@ export function ProcurementWorkspace({assets,requestedCase,onRequestedCaseHandle
  async function quickSavePersonToMaster(person:{fullName:string;position:string;actingLine?:string;actingTarget?:string}){
   const name=person.fullName.trim(),pos=person.position.trim();
   if(!name)return;
+  const target=person.actingTarget?.trim();
+  const acting=person.actingLine?.trim()||(target?'ปฏิบัติราชการแทน':undefined);
   try{
    const nextData=structuredClone(state.master.data);
    const key=normalizeCatalogKey(name);
    const idx=nextData.people.findIndex(p=>normalizeCatalogKey(p.fullName)===key);
    if(idx>=0){
-    nextData.people[idx]={...nextData.people[idx],fullName:name,position:pos||nextData.people[idx].position||'เจ้าหน้าที่',actingLine:person.actingLine?.trim()||nextData.people[idx].actingLine,actingTarget:person.actingTarget?.trim()||nextData.people[idx].actingTarget};
+    nextData.people[idx]={...nextData.people[idx],fullName:name,position:pos||nextData.people[idx].position||'เจ้าหน้าที่',actingLine:acting||nextData.people[idx].actingLine,actingTarget:target||nextData.people[idx].actingTarget};
    }else{
-    nextData.people.push({id:crypto.randomUUID(),fullName:name,position:pos||'เจ้าหน้าที่',...(person.actingLine?.trim()?{actingLine:person.actingLine.trim()}:{}),...(person.actingTarget?.trim()?{actingTarget:person.actingTarget.trim()}:{})});
+    nextData.people.push({id:crypto.randomUUID(),fullName:name,position:pos||'เจ้าหน้าที่',...(acting?{actingLine:acting}:{}),...(target?{actingTarget:target}:{})});
    }
    const saved=await procurementRepository.saveMasterData({data:nextData,version:state.master.version});
    state.setMaster(saved);

@@ -1,4 +1,5 @@
 import {formatMayorTitle} from '../../mayor-title';
+import {formatPersonPosition} from '../../official-position';
 import {toThaiOfficialText, toThaiDigits, toThaiBahtText, formatThaiDate, formatThaiSignatureDate} from '../formatting';
 import {formatDocumentNumbers} from '../numbering';
 import type {AgencyConfig, ComputedProcurementCase, Person} from '../types';
@@ -11,11 +12,8 @@ export const dateText = (iso?: string) => iso ? formatThaiDate(iso) : '.........
 export const paragraph = (value: string, heading?: string, indent = true): ParagraphBlock => ({kind: 'paragraph', text: text(value), ...(heading ? {heading: text(heading)} : {}), indent});
 export const table = (columns: string[], rows: string[][], bordered = true): TableBlock => ({kind: 'table', columns: columns.map(text), rows: rows.map(row => row.map(value => ({text: text(value)}))), footerRows: [], bordered, repeatHeader: true, continuationCaption: 'ตารางรายการ (ต่อ)'});
 export function signatory(person: Person, label = '', date?: string, showSignatureLine = true): SignatureBlock {
-  const acting = person.actingLine?.trim();
-  // A position and its acting capacity form one official role line. Keep the
-  // target office underneath; do not duplicate a position already in actingLine.
-  const role = acting ? acting.startsWith(person.position) ? acting : `${person.position} ${acting}` : person.position;
-  return {kind: 'signature', name: text(person.fullName), lines: [role, person.actingTarget].filter((v): v is string => Boolean(v)).map(text), label: text(label), ...(date ? {date: formatThaiSignatureDate(date)} : {}), showSignatureLine};
+  const lines = formatPersonPosition(person).split('\n').filter(Boolean).map(text);
+  return {kind: 'signature', name: text(person.fullName), lines, label: text(label), ...(date ? {date: formatThaiSignatureDate(date)} : {}), showSignatureLine};
 }
 export function formatCouncilSessionPhrase(bl: ComputedProcurementCase['budgetLine']): string {
   if (bl.councilSessionKind || bl.councilSessionNo) {

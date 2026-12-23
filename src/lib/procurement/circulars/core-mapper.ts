@@ -1,5 +1,6 @@
 import {serializeCustomTableToken, type CustomTableCell} from '../../custom-table';
 import {formatMayorTitle} from '../../mayor-title';
+import {formatPersonPosition} from '../../official-position';
 import {documentSchema, type Draft} from '../../document';
 import {formatThaiDate, toThaiBahtText, toThaiDigits} from '../formatting';
 import {AgencyConfigSchema} from '../schema';
@@ -32,8 +33,7 @@ const fmtQty = (n: number) =>
 
 const safeDateThai = (iso: string) => (iso ? formatThaiDate(iso) : '........................');
 
-const personPosition = (p: Person) =>
-  [p.position, p.actingLine, p.actingTarget].filter(Boolean).join('\n');
+const personPosition = (p: Person) => formatPersonPosition(p);
 
 const memoNumber = (prefix: string, runningNo: string) =>
   runningNo ? toThaiDigits(`${prefix}/${runningNo}`) : '';

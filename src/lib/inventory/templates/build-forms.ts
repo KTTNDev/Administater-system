@@ -1,4 +1,5 @@
 import {formatMayorTitle} from '../../mayor-title';
+import {formatPersonPosition} from '../../official-position';
 import {formatThaiDate, toThaiBahtText, toThaiDigits} from '../../procurement/formatting';
 import {defaultAgency} from '../../procurement/presets/default-agency';
 import type {AgencyConfig, Person, SignatoryChain} from '../../procurement/types';
@@ -83,13 +84,10 @@ function resolveSignatories(ctx?: InventoryFormContext): SignatoryChain {
 }
 
 function personPositionLines(person: Person): string[] {
-  const lines = [person.position];
-  if (person.actingLine && person.actingTarget) {
-    lines.push(`${person.actingLine} ${person.actingTarget}`);
-  } else if (person.actingLine) {
-    lines.push(person.actingLine);
-  }
-  return lines.map(line => toThaiDigits(line)).filter(Boolean);
+  return formatPersonPosition(person)
+    .split('\n')
+    .map(line => toThaiDigits(line))
+    .filter(Boolean);
 }
 
 function toSig(roleLabel: string, person: Person): InvSignaturePerson {

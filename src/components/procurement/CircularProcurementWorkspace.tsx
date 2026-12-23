@@ -1,5 +1,6 @@
 'use client';
 import {useEffect, useMemo, useRef, useState} from 'react';
+import {formatPersonPosition} from '@/lib/official-position';
 import {
   AlertCircle,
   AlertTriangle,
@@ -1646,7 +1647,7 @@ export function CircularProcurementWorkspace({
                     if (p) {
                       updateCase(d => {
                         d.assignedOfficerName = p.fullName;
-                        d.assignedOfficerPosition = [p.position, p.actingLine, p.actingTarget].filter(Boolean).join(' ');
+                        d.assignedOfficerPosition = formatPersonPosition(p);
                       });
                     }
                   }}
@@ -1701,7 +1702,7 @@ export function CircularProcurementWorkspace({
                         if (p) {
                           updateCase(d => {
                             d.borrowerName = p.fullName;
-                            d.borrowerPosition = [p.position, p.actingLine, p.actingTarget].filter(Boolean).join(' ');
+                            d.borrowerPosition = formatPersonPosition(p);
                           });
                         }
                       }}

@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {createDefaultCustomTable, findCustomTableTokens, serializeCustomTableToken} from '../../custom-table';
 import {fixMayorTitleText, formatMayorTitle} from '../../mayor-title';
+import {formatOfficialPosition, formatPersonPosition} from '../../official-position';
 import {computeProcurementColWidths, documentHtml} from '../../render-document';
 import {DOC1_REGULATION_PRESETS} from '../templates/docs/doc01-approve-principle';
 import {mapProcurementCaseToDrafts, syncProcurementDraft} from '../core/mapper';
@@ -492,6 +493,24 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(pd2.body).toContain('รายการที่ ๑');
     expect(pd13.body).not.toContain('รายการที่ ๑');
     expect(pd13.body).not.toContain('| ลำดับ | รายการ |');
+
+    // Acting position normalization (ปฏิบัติราชการแทน & รักษาราชการแทน) always produces clean 2 lines
+    expect(formatOfficialPosition('รองปลัดเทศบาล\nปฏิบัติราชการแทน\nปลัดเทศบาลตำบลฉลอง')).toBe('รองปลัดเทศบาล ปฏิบัติราชการแทน\nปลัดเทศบาลตำบลฉลอง');
+    expect(formatOfficialPosition('รองปลัดเทศบาล ปฏิบัติราชการแทน ปลัดเทศบาลตำบลฉลอง')).toBe('รองปลัดเทศบาล ปฏิบัติราชการแทน\nปลัดเทศบาลตำบลฉลอง');
+    expect(formatOfficialPosition('รองนายกเทศมนตรี\nรักษาราชการแทน\nนายกเทศมนตรีตำบลฉลอง')).toBe('รองนายกเทศมนตรี รักษาราชการแทน\nนายกเทศมนตรีตำบลฉลอง');
+    expect(formatOfficialPosition('รองนายกเทศมนตรี\nนายกเทศมนตรีตำบลฉลอง')).toBe('รองนายกเทศมนตรี ปฏิบัติราชการแทน\nนายกเทศมนตรีตำบลฉลอง');
+    expect(formatOfficialPosition('ผู้อำนวยการกองสวัสดิการสังคม\nเทศบาลตำบลฉลอง')).toBe('ผู้อำนวยการกองสวัสดิการสังคม\nเทศบาลตำบลฉลอง');
+    expect(formatPersonPosition({position: 'รองปลัดเทศบาล', actingLine: 'ปฏิบัติราชการแทน', actingTarget: 'ปลัดเทศบาลตำบลฉลอง'})).toBe('รองปลัดเทศบาล ปฏิบัติราชการแทน\nปลัดเทศบาลตำบลฉลอง');
+    expect(formatPersonPosition({position: 'รองนายกเทศมนตรี', actingLine: '', actingTarget: 'นายกเทศมนตรีตำบลฉลอง'})).toBe('รองนายกเทศมนตรี ปฏิบัติราชการแทน\nนายกเทศมนตรีตำบลฉลอง');
+    expect(formatPersonPosition({position: 'ผู้อำนวยการกองสวัสดิการสังคม'})).toBe('ผู้อำนวยการกองสวัสดิการสังคม');
+
+    // Order & Announcement render official-order-doc and issued-official classes
+    const ordHtml = documentHtml(perDocDrafts.find(d => d.docId === '6.2')!.draft, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
+    const annHtml = documentHtml(perDocDrafts.find(d => d.docId === '8')!.draft, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
+    expect(ordHtml).toContain('official-order-doc');
+    expect(ordHtml).toContain('issued issued-official');
+    expect(annHtml).toContain('official-order-doc');
+    expect(annHtml).toContain('issued issued-official');
 
     // Doc 6.1 auto-attaches when subItems are present even with 1 main item
     const d61 = drafts.find(d => d.docId === '6.1')!.draft;
