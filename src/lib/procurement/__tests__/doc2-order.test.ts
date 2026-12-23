@@ -113,7 +113,8 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(d7.body).toContain('| ครุภัณฑ์คอมพิวเตอร์ จำนวน ๓ รายการ |');
     expect(d7.body).not.toContain('เครื่องคอมพิวเตอร์ All In One');
     expect(d8.body).toContain('เครื่องสำรองไฟฟ้า');
-    expect(d13.body).toContain('รายการที่ ๑');
+    expect(d13.body).not.toContain('โดยมีรายละเอียดดังนี้');
+    expect(d13.body).not.toContain('รายการที่ ๑');
     expect(d13.body).toContain('๖๐,๔๐๐.๐๐');
 
     const tableCase = structuredClone(base);
@@ -123,7 +124,8 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const t1 = tableDrafts.find(d => d.docId === '1')!.draft;
     const t13 = tableDrafts.find(d => d.docId === '13')!.draft;
     expect(t1.body).toContain('| ลำดับ | รายการ | จำนวน | หน่วย | ราคา/หน่วย | เป็นเงิน (บาท) |');
-    expect(t13.body).toContain('| ลำดับ | รายการ | จำนวน | หน่วย | ราคา/หน่วย | เป็นเงิน (บาท) |');
+    expect(t13.body).not.toContain('| ลำดับ | รายการ |');
+    expect(t13.body).not.toContain('โดยมีรายละเอียดดังนี้');
   });
 
   it('formats COUNCIL_ACCUMULATED and CUSTOM budget sources across doc1, doc2, doc6.1, doc13', () => {
@@ -574,10 +576,14 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(d111NoCover.appendixPages).toHaveLength(0);
   });
 
-  it('supports selectable authority opinion blocks on Doc 6.1 (รายงานขอซื้อ/ขอจ้าง)', () => {
+  it('supports selectable authority opinion blocks on Doc 6.1 (รายงานขอซื้อ/ขอจ้าง) enabled by default', () => {
     const c = fixture();
     const d61Default = mapProcurementCaseToDrafts(c, defaultAgency).find(d => d.docId === '6.1')!.draft;
-    expect(d61Default.opinions).toHaveLength(0);
+    expect(d61Default.opinions).toHaveLength(3);
+
+    c.doc61Opinions = {enabled: false};
+    const d61Disabled = mapProcurementCaseToDrafts(c, defaultAgency).find(d => d.docId === '6.1')!.draft;
+    expect(d61Disabled.opinions).toHaveLength(0);
 
     c.doc61Opinions = {enabled: true, showDirector: true, showClerk: false, showMayor: true};
     const d61Enabled = mapProcurementCaseToDrafts(c, defaultAgency).find(d => d.docId === '6.1')!.draft;
@@ -589,5 +595,23 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     expect(html).toContain('opinion procurement-opinion');
     expect(html).toContain('ความเห็นของหัวหน้าเจ้าหน้าที่');
     expect(html).not.toContain('ความเห็นของปลัดเทศบาล');
+
+    // pageFit preset keeps 16pt font and adjusts only regulation-safe bottom margin, spacing, and sign-space
+    const fit1Draft = {...d61Enabled, pageFit: {preset: 'fit1' as const, lineHeight: 0.93, marginBottomMm: 10, signSpaceLh: 2.0, paragraphGapPt: 2}};
+    const fit1Html = documentHtml(fit1Draft, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
+    expect(fit1Html).toContain('font-size:16pt');
+    expect(fit1Html).toContain('padding:25mm 20mm 10mm 30mm');
+    expect(fit1Html).toContain('height:2lh!important');
+
+    // Sub-item quantity, unit, unitPrice and total render in TOR 4-col, Checklist 5-col, and Priced 6-col tables
+    c.itemDetailScope = 'ALL_ITEMS';
+    c.itemListStyle = 'TABLE';
+    c.items[0].subItems = ['กลองชุด', '  พร้อมฉาบ'];
+    c.items[0].subItemDetails = [{quantity: 2, unit: 'ชุด', unitPrice: 15000, total: 30000}, null];
+    const subDrafts = mapProcurementCaseToDrafts(c, defaultAgency);
+    const d41Sub = subDrafts.find(d => d.docId === '4.1')!.draft;
+    const d61Sub = subDrafts.find(d => d.docId === '6.1')!.draft;
+    expect(d41Sub.body).toContain('|  | - กลองชุด<br>\u00A0\u00A0\u00A0\u00A0- พร้อมฉาบ | ๒ | ชุด |');
+    expect(d61Sub.appendixPages[0]?.body).toContain('| ๒ | ชุด | ๑๕,๐๐๐.๐๐ | ๓๐,๐๐๐.๐๐ |');
   });
 });

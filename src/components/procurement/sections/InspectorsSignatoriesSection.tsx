@@ -253,15 +253,15 @@ export function InspectorsSignatoriesSection({
             ช่องความเห็นผู้มีอำนาจ · รายงานขอซื้อ/ขอจ้าง (เอกสาร 6.1)
           </span>
           <span style={{fontSize:12,fontWeight:500,fontVariantNumeric:'tabular-nums',color:'var(--t-accent)'}}>
-            {d.doc61Opinions?.enabled
-              ? `แสดง ${[d.doc61Opinions.showDirector!==false,d.doc61Opinions.showClerk!==false,d.doc61Opinions.showMayor!==false].filter(Boolean).length}/3 ท่าน`
+            {d.doc61Opinions?.enabled!==false
+              ? `แสดง ${[d.doc61Opinions?.showDirector!==false,d.doc61Opinions?.showClerk!==false,d.doc61Opinions?.showMayor!==false].filter(Boolean).length}/3 ท่าน`
               : 'ปิดอยู่'}
           </span>
         </summary>
         <div style={{marginTop:10,display:'flex',flexDirection:'column',gap:8}}>
           <Check
             label="แสดงช่องความเห็นผู้มีอำนาจลงความเห็นท้ายรายงานขอซื้อ/ขอจ้าง (เอกสาร 6.1)"
-            checked={Boolean(d.doc61Opinions?.enabled)}
+            checked={d.doc61Opinions?.enabled!==false}
             onChange={v=>update(n=>{
               const prev=n.caseInput.doc61Opinions??{};
               n.caseInput.doc61Opinions={
@@ -272,7 +272,7 @@ export function InspectorsSignatoriesSection({
               };
             })}
           />
-          {d.doc61Opinions?.enabled&&(
+          {d.doc61Opinions?.enabled!==false&&(
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:8}}>
               {([
                 {key:'showDirector' as const,heading:'1. ความเห็นของหัวหน้าเจ้าหน้าที่',person:d.signatories.divisionDirector},

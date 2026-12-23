@@ -8,7 +8,31 @@ import {LegalParentFields} from "./legal-parent-fields";
 import {legalAncestors,lawRelationships} from "@/lib/legal";
 import { BodyEditor } from "./body-editor";
 type Props={draft:Draft;onChange:(patch:Partial<Draft>)=>void};
-export function DocumentTools({draft:d,onChange:change}:Props){return <details className="form-section"><summary><strong>ตราข้อความและรูปแบบตัวเลข</strong></summary><div className="field-grid"><label className="wide">ระยะขอบบนหน้าแรก<select value={d.firstPageTop} onChange={e=>change({firstPageTop:e.target.value as Draft["firstPageTop"]})}><option value="15">1.5 ซม. — แนวทางเดิม</option><option value="25">2.5 ซม. — เผื่อตรารับ ตามคู่มือเพิ่มเติม</option></select></label>{d.type==="memorandum"&&<label className="wide"><input type="checkbox" checked={d.memoEmblem} onChange={e=>change({memoEmblem:e.target.checked})}/>ใช้ตราครุฑในบันทึกตามแบบคู่มือเพิ่มเติม</label>}
+export function DocumentTools({draft:d,onChange:change}:Props){
+ const pf=d.pageFit;
+ const preset=pf?.preset??'normal';
+ const setPreset=(nextPreset:'normal'|'compact'|'fit1')=>{
+  if(nextPreset==='normal')change({pageFit:undefined});
+  else if(nextPreset==='compact')change({pageFit:{preset:'compact',lineHeight:0.96,marginBottomMm:15,signSpaceLh:2.8,paragraphGapPt:4}});
+  else change({pageFit:{preset:'fit1',lineHeight:0.93,marginBottomMm:10,signSpaceLh:2.0,paragraphGapPt:2}});
+ };
+ const patchFit=(patch:Partial<NonNullable<Draft['pageFit']>>)=>change({pageFit:{preset,...pf,...patch}});
+ return <details className="form-section"><summary><strong>ตราข้อความ รูปแบบตัวเลข และจัดหน้า</strong></summary><div className="field-grid">
+ <div className="repeat-card wide" style={{display:'grid',gap:8}}>
+  <strong>จัดหน้า / ย่อให้พอดีหน้า (คงฟอนต์ 16 pt และกั้นหน้า-หลัง-บนตามระเบียบ)</strong>
+  <div className="stamp-buttons">
+   <button type="button" className={preset==='normal'?'primary':'secondary'} onClick={()=>setPreset('normal')}>มาตรฐาน</button>
+   <button type="button" className={preset==='compact'?'primary':'secondary'} onClick={()=>setPreset('compact')}>กระชับ</button>
+   <button type="button" className={preset==='fit1'?'primary':'secondary'} onClick={()=>setPreset('fit1')}>ย่อลง 1 หน้า</button>
+  </div>
+  <div className="field-grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:8}}>
+   <label>ขอบล่าง (มม.)<input type="number" min={10} max={25} step={1} value={pf?.marginBottomMm??(preset==='compact'?15:preset==='fit1'?10:20)} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=10&&v<=25)patchFit({marginBottomMm:v});}}/></label>
+   <label>ระยะบรรทัด<input type="number" min={0.88} max={1.25} step={0.02} value={pf?.lineHeight??(preset==='compact'?0.96:preset==='fit1'?0.93:1)} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=0.88&&v<=1.25)patchFit({lineHeight:v});}}/></label>
+   <label>ช่องลายเซ็น (บรรทัด)<input type="number" min={1.5} max={4.5} step={0.2} value={pf?.signSpaceLh??(preset==='compact'?2.8:preset==='fit1'?2.0:4)} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=1.5&&v<=4.5)patchFit({signSpaceLh:v});}}/></label>
+   <label>ระยะหัวข้อ (pt)<input type="number" min={0} max={6} step={1} value={pf?.paragraphGapPt??(preset==='compact'?4:preset==='fit1'?2:6)} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=0&&v<=6)patchFit({paragraphGapPt:v});}}/></label>
+  </div>
+ </div>
+ <label className="wide">ระยะขอบบนหน้าแรก<select value={d.firstPageTop} onChange={e=>change({firstPageTop:e.target.value as Draft["firstPageTop"]})}><option value="15">1.5 ซม. — แนวทางเดิม</option><option value="25">2.5 ซม. — เผื่อตรารับ ตามคู่มือเพิ่มเติม</option></select></label>{d.type==="memorandum"&&<label className="wide"><input type="checkbox" checked={d.memoEmblem} onChange={e=>change({memoEmblem:e.target.checked})}/>ใช้ตราครุฑในบันทึกตามแบบคู่มือเพิ่มเติม</label>}
 {["internal","memorandum"].includes(d.type)&&<p className="wide">หัวบันทึกข้อความใช้จุดไข่ปลาหลัง ส่วนราชการ ที่ วันที่ เรื่อง ตามแนวทางการพิมพ์</p>}<label className="wide">ตราสำเนา<select value={d.copyMark} onChange={e=>change({copyMark:e.target.value as Draft["copyMark"]})}><option value="none">ต้นฉบับ — ไม่แสดงตราสำเนา</option><option>สำเนา</option><option>สำเนาคู่ฉบับ</option></select></label>
 <p className="field-note wide">ชั้นความเร็วสีแดง 32 pt • ชั้นความลับกึ่งกลางบน–ล่างทุกหน้า • ตราสำเนาเหนือส่วนหัว</p>
 <label className="check-label wide"><input type="checkbox" checked={d.productionMark} onChange={e=>change({productionMark:e.target.checked})}/>{d.type==="external"?"เพิ่มตราเสนอผ่านก่อนเสนอนายกฯ และช่องร่าง / พิมพ์ / ตรวจ":"เพิ่มช่องร่าง / พิมพ์ / ตรวจท้ายเอกสาร"}</label>

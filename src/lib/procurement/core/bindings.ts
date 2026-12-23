@@ -51,8 +51,16 @@ export async function bindProcurementCoreDrafts(caseId:string,caseVersion:number
   });
   if(mode==='sync')for(const item of work){const link=byDoc.get(item.docId);if(link&&expectedVersions[link.doc_id]!==undefined&&expectedVersions[link.doc_id]!==link.draft!.version)throw new CoreSyncConflict('ร่างหนังสือเปลี่ยนไปแล้ว กรุณาโหลดรายการล่าสุดและตรวจทานก่อนอัปเดต');}
   const photos:Array<{meta:Draft['appendixImages'][number];buffer:Buffer}>=[];
-  // Initial import only. Sync never reads or modifies any Core image, overlay or attachment.
-  if(work.some(item=>item.docId==='11.3')&&!byDoc.has('11.3')){
+  const linked113=byDoc.get('11.3');
+  const shouldImportPhotos=work.some(item=>item.docId==='11.3')&&(
+    !linked113||
+    (record.caseInput.attachments.photoPaths.length>0&&(
+      (linked113.draft?.appendixImages.length??0)===0||
+      (!linked113.editedInCore&&(linked113.draft?.appendixImages.length??0)!==record.caseInput.attachments.photoPaths.length)||
+      Boolean(options.docIds?.includes('11.3'))
+    ))
+  );
+  if(shouldImportPhotos){
     const c=computeProcurementCase(cleanForExport(record.caseInput));
     const model=buildAllCoreDocumentModels(c,record.agency).find(model=>model.docId==='11.3')!;
     if(c.attachments.photoPaths.length>20)throw new Error('Core Draft รองรับภาพแนบท้ายไม่เกิน 20 ภาพ กรุณาลดจำนวนภาพก่อนสร้างร่าง');
@@ -71,7 +79,10 @@ export async function bindProcurementCoreDrafts(caseId:string,caseVersion:number
     const linked=byDoc.get(item.docId);
     const reservationOwner={caseId,docId:item.docId};
     const allowDuplicateNumber=options.allowDuplicateNumber;
-    return linked?{input:syncProcurementDraft(linked.draft!,item.draft),id:linked.draft_id,version:linked.draft!.version,reservationOwner,allowDuplicateNumber}:{input:item.draft,reservationOwner,allowDuplicateNumber};
+    if(!linked)return {input:item.draft,reservationOwner,allowDuplicateNumber};
+    const synced=syncProcurementDraft(linked.draft!,item.draft);
+    if(item.docId==='11.3'&&photos.length>0)synced.appendixImages=photos.map(photo=>photo.meta);
+    return {input:synced,id:linked.draft_id,version:linked.draft!.version,reservationOwner,allowDuplicateNumber};
   }),saved=>{
     // Check source/link versions after acquiring the write lock as well as before async photo work.
     const latest=sqliteRepository.getCase(caseId);

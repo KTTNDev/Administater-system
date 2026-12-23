@@ -3,13 +3,13 @@
 export type WordRun = { keepGroup?:string; softBreak?:boolean; tracking?:number; text: string; bold: boolean; italic?: boolean; underline: boolean; size: number; color: string };
 export type Box = { x: number; y: number; width: number; height: number };
 export type WordParagraph = Box & { kind: 'paragraph'; runs: WordRun[]; align: string; indent: number; line: number; tabs: number[]; keep: boolean; border: boolean; outline?: boolean; guides?: WordParagraph[] };
-export type WordTable = Box & { kind: 'table'; columnWidths?:number[]; bordered?:boolean; plainHeader?:boolean; rows: { header: boolean; cells: (WordParagraph & {colSpan?:number;rowSpan?:number;verticalAlign?:string})[] }[] };
+export type WordTable = Box & { kind: 'table'; columnWidths?:number[]; bordered?:boolean; plainHeader?:boolean; shadedHeader?:boolean; compactCells?:boolean; rows: { header: boolean; cells: (WordParagraph & {colSpan?:number;rowSpan?:number;verticalAlign?:string})[] }[] };
 export type WordImage = Box & { kind: 'image'; source: string; alt: string; crop?: { left: number; right: number; top: number; bottom: number } };
-export type WordPage = { width: number; height: number; top: number; bottom?: number; left: number; right: number; copy: boolean; appendix?:boolean; blocks: (WordParagraph | WordTable)[]; overlays: (WordParagraph | WordImage)[] };
+export type WordPage = { width: number; height: number; top: number; bottom?: number; left: number; right: number; copy: boolean; appendix?:boolean; hardBreak?:boolean; hasPageFooter?:boolean; blocks: (WordParagraph | WordTable)[]; overlays: (WordParagraph | WordImage)[] };
 
 // This function runs inside the isolated export browser, not in the editor.
 export function extractWordPages(): WordPage[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('#pages .page')).map(page => {
+  return Array.from(document.querySelectorAll<HTMLElement>('#pages .page')).map((page, pageIndex) => {
     const pageBox = page.getBoundingClientRect(), content = page.querySelector<HTMLElement>('.content')!;
     const contentBox = content.getBoundingClientRect();
     const box = (el: Element): Box => { const b = el.getBoundingClientRect(); return { x: b.left - pageBox.left, y: b.top - pageBox.top, width: b.width, height: b.height }; };
@@ -64,7 +64,66 @@ export function extractWordPages(): WordPage[] {
       });
       return { ...b, guides, kind:'paragraph', runs:text, align:css.textAlign, indent:parseFloat(css.textIndent)||0, line, tabs, keep:el.classList.contains('body-subheading') || el.classList.contains('minutes-section-title') || (!!el.closest('.signature,.signoff-group,.opinion') && !!el.nextElementSibling), border:false };
     };
-    const result: WordPage = {width:pageBox.width,height:pageBox.height,top:contentBox.top-pageBox.top,bottom:pageBox.bottom-contentBox.bottom,left:contentBox.left-pageBox.left,right:pageBox.right-contentBox.right,copy:page.classList.contains('counterpart-page'),appendix:!!content.querySelector('.appendix-page-start,.appendix-sheet,.appendix-text'),blocks:[],overlays:[]};
+    const sigGridTable = (container: Element): WordTable | null => {
+      const cards = Array.from(container.querySelectorAll<HTMLElement>('.signature,.spec-signature,.tor-page-signer')).filter(visible);
+      if (!cards.length) return null;
+      const cBox = box(container);
+      const isMultiCol = cards.length > 1 && (
+        container.classList.contains('spec-committee-signatures') ||
+        container.classList.contains('tor-page-footer') ||
+        container.classList.contains('po-signatures') ||
+        container.classList.contains('inspection-committee') ||
+        container.classList.contains('photo-signatures')
+      );
+      const cols = isMultiCol ? 2 : 1;
+      const tableW = Math.max(cBox.width, contentBox.width);
+      const tableX = Math.min(cBox.x, contentBox.left - pageBox.left);
+      const colWidths = cols === 2 ? [tableW / 2, tableW / 2] : [cBox.width];
+      const makeCell = (card: HTMLElement, colSpan: number, cellWidth: number): WordParagraph & {colSpan?:number;verticalAlign?:string} => {
+        const lines = Array.from(card.querySelectorAll<HTMLElement>('p')).filter(visible);
+        const css = getComputedStyle(lines[0] || card);
+        const lh = parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.2;
+        const spaceEl = card.querySelector<HTMLElement>('.sign-space');
+        const spaceLines = spaceEl ? Math.max(1, Math.round(spaceEl.getBoundingClientRect().height / Math.max(14, lh))) : 0;
+        const cellRuns: WordRun[] = [];
+        for (let s = 0; s < spaceLines; s++) {
+          cellRuns.push({text: '\n', bold: false, underline: false, size: parseFloat(css.fontSize) * 0.75, color: '111111'});
+        }
+        lines.forEach((pEl, idx) => {
+          if (idx > 0) cellRuns.push({text: '\n', bold: false, underline: false, size: parseFloat(getComputedStyle(pEl).fontSize) * 0.75, color: '111111'});
+          cellRuns.push(...runs(pEl));
+        });
+        return {
+          x: 0, y: 0, width: cellWidth, height: card.getBoundingClientRect().height,
+          kind: 'paragraph', runs: cellRuns, align: 'center', indent: 0, line: lh,
+          tabs: [], keep: true, border: false, colSpan, verticalAlign: 'top',
+        };
+      };
+      const rows: WordTable['rows'] = [];
+      for (let i = 0; i < cards.length; i += cols) {
+        const chunk = cards.slice(i, i + cols);
+        if (cols === 2 && chunk.length === 1) {
+          rows.push({header: false, cells: [makeCell(chunk[0], 2, tableW)]});
+        } else {
+          rows.push({header: false, cells: chunk.map((card, j) => makeCell(card, 1, colWidths[j]))});
+        }
+      }
+      return {
+        x: cols === 2 ? tableX : cBox.x,
+        y: cBox.y,
+        width: cols === 2 ? tableW : cBox.width,
+        height: cBox.height,
+        kind: 'table',
+        columnWidths: colWidths,
+        bordered: false,
+        compactCells: true,
+        rows,
+      };
+    };
+    const firstEl = content.firstElementChild;
+    const isHardBreak = pageIndex === 0 || page.classList.contains('counterpart-first-page') || !!firstEl?.matches('.appendix-page-start,.appendix-sheet,.minutes-doc-start');
+    const hasPageFooter = !!page.querySelector(':scope > .tor-page-footer');
+    const result: WordPage = {width:pageBox.width,height:pageBox.height,top:contentBox.top-pageBox.top,bottom:pageBox.bottom-contentBox.bottom,left:contentBox.left-pageBox.left,right:pageBox.right-contentBox.right,copy:page.classList.contains('counterpart-page'),appendix:!!content.querySelector('.appendix-page-start,.appendix-sheet,.appendix-text'),hardBreak:isHardBreak,hasPageFooter,blocks:[],overlays:[]};
     const walk = (el: Element, floating = false) => {
       if(!visible(el)) return;
       if(el.classList.contains('garuda')) {
@@ -80,19 +139,26 @@ export function extractWordPages(): WordPage[] {
         result.overlays.push({...b,kind:'image',source:el.src,alt:el.alt}); return;
       }
       if(el instanceof HTMLTableElement) {
-        const rows=Array.from(el.rows),fullRow=rows.find(row=>Array.from(row.cells).every(cell=>cell.colSpan===1));
+        const rows=Array.from(el.rows),fullRow=rows.filter(row=>Array.from(row.cells).every(cell=>cell.colSpan===1)).sort((a,b)=>b.cells.length-a.cells.length)[0];
         const cell=rows[0]?.cells[0],css=cell?getComputedStyle(cell):null;
-        result.blocks.push({...box(el),kind:'table',columnWidths:fullRow?Array.from(fullRow.cells).map(cell=>box(cell).width):undefined,bordered:!!css&&css.borderTopStyle!=='none'&&parseFloat(css.borderTopWidth)>0,plainHeader:!!el.closest('.procurement-document')||el.classList.contains('plan-table')||el.classList.contains('asset-register-table')||el.classList.contains('spending-plan-table'),rows:rows.map(row=>({header:!!row.closest('thead'),cells:Array.from(row.cells).map(cell=>({...para(cell),colSpan:cell.colSpan,rowSpan:cell.rowSpan,verticalAlign:getComputedStyle(cell).verticalAlign}))}))}); return;
+        const th=el.querySelector('thead th'),thBg=th?getComputedStyle(th).backgroundColor:'';
+        const shadedHeader=Boolean(thBg&&thBg!=='rgba(0, 0, 0, 0)'&&thBg!=='transparent'&&thBg!=='rgb(255, 255, 255)');
+        const compactCells=el.classList.contains('procurement-auto-fit')||!!el.closest('.procurement-document')||el.classList.contains('plan-table')||el.classList.contains('asset-register-table')||el.classList.contains('spending-plan-table');
+        result.blocks.push({...box(el),kind:'table',columnWidths:fullRow?Array.from(fullRow.cells).map(cell=>box(cell).width):undefined,bordered:!!css&&css.borderTopStyle!=='none'&&parseFloat(css.borderTopWidth)>0,plainHeader:compactCells&&!shadedHeader,shadedHeader,compactCells,rows:rows.map(row=>({header:!!row.closest('thead'),cells:Array.from(row.cells).map(cell=>({...para(cell),colSpan:cell.colSpan,rowSpan:cell.rowSpan,verticalAlign:getComputedStyle(cell).verticalAlign}))}))}); return;
+      }
+      if(el.matches('.spec-committee-signatures,.procurement-signatures,.tor-page-footer,.tor-last-page-signatures')) {
+        const tbl = sigGridTable(el);
+        if (tbl) { result.blocks.push(tbl); return; }
       }
       if(el.classList.contains('minutes-speech')) { const label=el.querySelector('.minutes-speaker-person');if(label)result.overlays.push(para(label));const p=para(el);const padding=parseFloat(getComputedStyle(el).paddingLeft)||0;p.x+=padding;p.width-=padding;result.blocks.push(p);return;}
       if(el.classList.contains('memo-row')) { result.blocks.push(para(el)); return; }
-      const special = floating || el.matches('.letter-head,.appendix-sheet,.certificate-photo-area,.procurement-metadata,.procurement-signatures,.spec-committee-signatures');
-      if(el.matches('p,h1,h2,figcaption,.letter-number,.letter-agency,.opinion-line,.certificate-photo') || el.matches('.floating-item,.copy-mark-text,.urgency,.security,.page-number,.continuation-cue,.security-control,.external-footer-motto') && !el.querySelector('img') || el.parentElement?.classList.contains('memo-head') && el.tagName==='STRONG') {
+      const special = floating || el.matches('.letter-head,.appendix-sheet,.certificate-photo-area,.procurement-metadata');
+      if(el.matches('p,h1,h2,figcaption,.letter-number,.letter-agency,.opinion-line,.certificate-photo,.plan-badge') || el.matches('.floating-item,.copy-mark-text,.urgency,.security,.page-number,.continuation-cue,.security-control,.external-footer-motto') && !el.querySelector('img') || el.parentElement?.classList.contains('memo-head') && el.tagName==='STRONG') {
         const p=para(el);
         // The header's ข anchor splits DOM spans, but its title remains one editable Word run.
         if(el.parentElement?.classList.contains('memo-head')&&el.tagName==='STRONG'&&p.runs.length)p.runs=[{...p.runs[0],text:p.runs.map(run=>run.text).join('')}];
-        if(el.classList.contains('certificate-photo')) p.outline=true;
-        (special ? result.overlays : result.blocks).push(p); return;
+        if(el.classList.contains('certificate-photo')||el.classList.contains('plan-badge')) p.outline=true;
+        (special||el.classList.contains('plan-badge') ? result.overlays : result.blocks).push(p); return;
       }
       Array.from(el.children).forEach(child=>walk(child,special));
     };

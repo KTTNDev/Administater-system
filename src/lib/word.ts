@@ -1,4 +1,3 @@
-import {wordJoin} from './thai-dictionary';
 import {MissingOverlayPageError} from "./export-validation";
 import 'server-only';
 import fs from 'node:fs';
@@ -37,17 +36,51 @@ function splitHighlightText(text: string, highlightBlanks: boolean): Array<{text
   return parts.length ? parts : [{text, highlight: false}];
 }
 
+const thaiWordSegmenter = new Intl.Segmenter('th', { granularity: 'word' });
+function insertThaiWordBreaks(text: string): string {
+  // Insert Unicode Zero-Width Space (\u200B) at Thai word boundaries inside long
+  // contiguous Thai runs so Microsoft Word wraps and Thai-distributes cleanly even
+  // when the Office Thai Proofing Pack is not installed.
+  return text.replace(/[\u0E00-\u0E7F]{12,}/g, chunk =>
+    Array.from(thaiWordSegmenter.segment(chunk), s => s.segment).join('\u200B')
+  );
+}
+
+function mergeRuns(runs: WordRun[]): WordRun[] {
+  const merged: WordRun[] = [];
+  for (const run of runs) {
+    const prev = merged.at(-1);
+    if (
+      prev &&
+      !prev.softBreak &&
+      !run.softBreak &&
+      prev.bold === run.bold &&
+      Boolean(prev.italic) === Boolean(run.italic) &&
+      prev.underline === run.underline &&
+      prev.size === run.size &&
+      prev.color === run.color &&
+      (prev.tracking || 0) === (run.tracking || 0)
+    ) {
+      prev.text += run.text;
+    } else {
+      merged.push({...run});
+    }
+  }
+  return merged;
+}
+
 function textRuns(runs: WordRun[], highlightBlanks = false) {
-  // Word owns paragraph wrapping. Invisible word joiners preserve explicit compound-word groups.
-  return runs.flatMap((run,index) => run.softBreak?[new TextRun({break:1})] : (run.keepGroup ? wordJoin(run.text)+(runs[index+1]?.keepGroup===run.keepGroup?'\u2060':'') : run.text).split(/(\t)/).filter(Boolean).flatMap(chunk => chunk==='\t' ? [new TextRun({
+  // Emit merged, clean Thai UTF-8 runs WITHOUT <w:noProof/> so Microsoft Word's
+  // built-in Thai word-breaker and Thai Distributed engine wrap and distribute smoothly.
+  return mergeRuns(runs).flatMap(run => run.softBreak?[new TextRun({break:1})] : run.text.split(/(\t)/).filter(Boolean).flatMap(chunk => chunk==='\t' ? [new TextRun({
     children:[new Tab()],
     font,size:Math.round(run.size*2),sizeComplexScript:Math.round(run.size*2),bold:run.bold,boldComplexScript:run.bold,italics:run.italic||undefined,italicsComplexScript:run.italic||undefined,
-    characterSpacing:Math.round((run.tracking||0)*20),color:run.color,underline:run.underline?{}:undefined,noProof:true,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'},
+    ...(Math.abs(run.tracking||0)>=0.15?{characterSpacing:Math.round((run.tracking||0)*20)}:{}),color:run.color,underline:run.underline?{}:undefined,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'},
   })] : splitHighlightText(chunk, highlightBlanks).map(seg => new TextRun({
-    text: seg.text,
+    text: insertThaiWordBreaks(seg.text),
     ...(seg.highlight ? {highlight: 'yellow' as const} : {}),
     font,size:Math.round(run.size*2),sizeComplexScript:Math.round(run.size*2),bold:run.bold,boldComplexScript:run.bold,italics:run.italic||undefined,italicsComplexScript:run.italic||undefined,
-    characterSpacing:Math.round((run.tracking||0)*20),color:run.color,underline:run.underline?{}:undefined,noProof:true,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'},
+    ...(Math.abs(run.tracking||0)>=0.15?{characterSpacing:Math.round((run.tracking||0)*20)}:{}),color:run.color,underline:run.underline?{}:undefined,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'},
   }))));
 }
 function guideOffsetY(p: WordParagraph, guide: WordParagraph, rowYs: number[]) {
@@ -61,21 +94,22 @@ function guideOffsetY(p: WordParagraph, guide: WordParagraph, rowYs: number[]) {
   // +1 px (~0.75 pt) extra clearance so Thai low vowels (ุ/ู) sit cleanly above the dots.
   return firstRowBase + 1 - (rowYs.length - 1 - idx) * p.line;
 }
-function paragraph(p: WordParagraph, before = 0, left = 0, width = p.width, highlightBlanks = false) {
+function paragraph(p: WordParagraph, before = 0, left = 0, width = p.width, highlightBlanks = false, inCell = false) {
   const rowYs: number[] = [];
   for (const g of p.guides || []) {
     if (!rowYs.some(y => Math.abs(y - g.y) < 4)) rowYs.push(g.y);
   }
   rowYs.sort((a, b) => a - b);
+  const useExactLine = Boolean(p.border || (p.guides && p.guides.length > 0));
   const options: IParagraphOptions = {
     children:[...textRuns(p.runs, highlightBlanks),...(p.guides||[]).map(guide=>new ShapeRun({
-      type:'rectangle',transformation:{width:guide.width+2,height:guide.height},fill:'none',line:'none',
-      children:paragraphs({...guide,x:0,guides:undefined},0,0,guide.width,false),
+      type:'rectangle',transformation:{width:guide.width+4,height:guide.height},fill:'none',line:'none',
+      children:paragraphs({...guide,x:0,guides:undefined},0,0,guide.width,false,true),
       textOptions:{verticalAlignment:'top',margins:{top:0,bottom:0,left:0,right:0},resizeShapeToFitText:true},
       floating:{horizontalPosition:{relative:HorizontalPositionRelativeFrom.PAGE,offset:emu(guide.x)},verticalPosition:{relative:VerticalPositionRelativeFrom.LINE,offset:emu(guideOffsetY(p, guide, rowYs))},allowOverlap:true,behindDocument:true,layoutInCell:false,wrap:{type:TextWrappingType.NONE}}
     }))],alignment:p.align==='center'?AlignmentType.CENTER:p.align==='right'?AlignmentType.RIGHT:p.align==='justify'?AlignmentType.THAI_DISTRIBUTE:AlignmentType.LEFT,
-    spacing:{before:twip(before),after:0,line:twip(p.border?p.height:p.line),lineRule:LineRuleType.EXACT},
-    indent:{left:twip(Math.max(0,p.x-left)),right:twip(Math.max(0,width-(p.x-left)-p.width-(p.align==='center'?0:4))),firstLine:twip(p.indent)},
+    spacing:{before:twip(before),after:0,line:twip(p.border?p.height:p.line),lineRule:useExactLine?LineRuleType.EXACT:LineRuleType.AT_LEAST},
+    indent:inCell?{left:0,right:0,firstLine:twip(p.indent)}:{left:twip(Math.max(0,p.x-left)),right:p.align==='justify'&&p.width>=width-8?0:twip(Math.max(0,width-(p.x-left)-p.width-(p.align==='center'?0:4))),firstLine:twip(p.indent)},
     tabStops:p.tabs.map(position=>({type:'left' as const,position:twip(position)})),
     keepNext:p.keep,keepLines:p.keep||p.border,widowControl:false,
     border:p.border?{bottom:{style:BorderStyle.DOTTED,color:'555555',size:4}}:undefined,
@@ -83,16 +117,16 @@ function paragraph(p: WordParagraph, before = 0, left = 0, width = p.width, high
   };
   return new Paragraph(options);
 }
-function paragraphs(p: WordParagraph, before = 0, left = 0, width = p.width, highlightBlanks = false) {
+function paragraphs(p: WordParagraph, before = 0, left = 0, width = p.width, highlightBlanks = false, inCell = false) {
   // Explicit newlines (addresses, acting positions, text boxes) start real
   // paragraphs, never Shift+Enter breaks inside a distributed paragraph.
   const groups: WordRun[][] = [[]];
-  for(const run of p.runs) {if(run.softBreak){groups.at(-1)!.push(run);continue;}run.text.split(/\r\n|[\r\n\u2028\u2029]/).forEach((text,index)=>{
+  for(const run of p.runs) {if(run.softBreak){if(p.align==='justify'){groups.push([]);}else{groups.at(-1)!.push(run);}continue;}run.text.split(/\r\n|[\r\n\u2028\u2029]/).forEach((text,index)=>{
     if(index) groups.push([]);
     if(text) groups.at(-1)!.push({...run,text});
   });
   }
-  return groups.map((runs,index)=>paragraph({...p,runs,guides:index===groups.length-1?p.guides:undefined,keep:index<groups.length-1||p.keep},index===0?before:0,left,width,highlightBlanks));
+  return groups.map((runs,index)=>paragraph({...p,runs,guides:index===groups.length-1?p.guides:undefined,keep:index<groups.length-1||p.keep},index===0?before:0,left,width,highlightBlanks,inCell));
 }
 function image(img: WordImage) {
   return new ImageRun({type:img.source.startsWith('data:image/jpeg')?'jpg':'png',data:decode(img.source),transformation:{width:img.width,height:img.height},crop:img.crop,
@@ -100,7 +134,7 @@ function image(img: WordImage) {
 }
 function section(page: WordPage,restartNumbering=false,highlightBlanks=false): ISectionOptions {
   const children: (Paragraph | Table)[] = [];
-  const overlays=page.overlays.map(item=>item.kind==='image'?image(item):new ShapeRun({type:'rectangle',transformation:{width:item.width+2,height:Math.max(item.height,item.line)},fill:'none',line:item.outline?'555555':'none',children:paragraphs({...item,x:0},0,0,item.width,highlightBlanks),textOptions:{verticalAlignment:item.outline?'center':'top',margins:{top:0,bottom:0,left:0,right:0},resizeShapeToFitText:true},floating:{horizontalPosition:{relative:HorizontalPositionRelativeFrom.PAGE,offset:emu(item.x)},verticalPosition:{relative:VerticalPositionRelativeFrom.PAGE,offset:emu(item.y)},allowOverlap:true,behindDocument:false,layoutInCell:false,wrap:{type:TextWrappingType.NONE}}}));
+  const overlays=page.overlays.map(item=>item.kind==='image'?image(item):new ShapeRun({type:'rectangle',transformation:{width:item.width+14,height:Math.max(item.height,item.line)},fill:'none',line:item.outline?'555555':'none',children:paragraphs({...item,x:0},0,0,item.width+14,highlightBlanks,true),textOptions:{verticalAlignment:item.outline?'center':'top',margins:{top:0,bottom:0,left:0,right:0},resizeShapeToFitText:true},floating:{horizontalPosition:{relative:HorizontalPositionRelativeFrom.PAGE,offset:emu(item.x)},verticalPosition:{relative:VerticalPositionRelativeFrom.PAGE,offset:emu(item.y)},allowOverlap:true,behindDocument:false,layoutInCell:false,wrap:{type:TextWrappingType.NONE}}}));
   children.push(new Paragraph({children:overlays,spacing:{before:0,after:0,line:1,lineRule:LineRuleType.EXACT}}));
   let bottom=page.top;
   for(const block of page.blocks) {
@@ -118,17 +152,19 @@ function section(page: WordPage,restartNumbering=false,highlightBlanks=false): I
     }
     else {
       if(gap>0) children.push(new Paragraph({spacing:{before:0,after:0,line:twip(gap),lineRule:LineRuleType.EXACT}}));
-      const border={style:block.bordered===false?BorderStyle.NONE:BorderStyle.SINGLE,size:4,color:block.plainHeader?'000000':'555555'};
-      children.push(new Table({width:{size:twip(block.width),type:WidthType.DXA},indent:{size:twip(block.x-page.left),type:WidthType.DXA},layout:TableLayoutType.FIXED,borders:block.bordered===false?{top:border,bottom:border,left:border,right:border,insideHorizontal:border,insideVertical:border}:undefined,
+      const border={style:block.bordered===false?BorderStyle.NONE:BorderStyle.SINGLE,size:4,color:block.compactCells?'000000':'555555'};
+      const cellMargins=block.bordered===false&&!block.rows.some(r=>r.header)?{top:20,bottom:20,left:40,right:40}:block.compactCells?{top:40,bottom:40,left:60,right:60}:{top:80,bottom:80,left:100,right:100};
+      const shadeHeader=(row:{header:boolean})=>row.header&&(block.shadedHeader||!block.plainHeader)?{fill:'F2F2F2'}:undefined;
+      children.push(new Table({width:{size:twip(block.width),type:WidthType.DXA},indent:{size:twip(Math.max(0,block.x-page.left)),type:WidthType.DXA},layout:TableLayoutType.FIXED,borders:block.bordered===false?{top:border,bottom:border,left:border,right:border,insideHorizontal:border,insideVertical:border}:undefined,
         columnWidths:block.columnWidths?.map(twip)??block.rows[0]?.cells.map(cell=>twip(cell.width)),
-        rows:block.rows.map(row=>new TableRow({...(row.header?{tableHeader:true}:{}),cantSplit:true,children:row.cells.map(cell=>new TableCell({columnSpan:cell.colSpan,rowSpan:cell.rowSpan,verticalAlign:cell.verticalAlign==='middle'?'center':undefined,width:{size:twip(cell.width),type:WidthType.DXA},margins:block.bordered===false&&!block.rows.some(r=>r.header)?{top:0,bottom:0,left:0,right:100}:block.plainHeader?{top:40,bottom:40,left:60,right:60}:{top:80,bottom:80,left:120,right:120},borders:{top:border,bottom:border,left:border,right:border},shading:row.header&&!block.plainHeader?{fill:'F2F2F2'}:undefined,children:paragraphs({...cell,x:0,width:cell.width,indent:0,keep:false},0,0,cell.width,highlightBlanks)}))}))}));
+        rows:block.rows.map(row=>new TableRow({...(row.header?{tableHeader:true}:{}),cantSplit:true,children:row.cells.map(cell=>new TableCell({columnSpan:cell.colSpan,rowSpan:cell.rowSpan,verticalAlign:cell.verticalAlign==='middle'?'center':undefined,width:{size:twip(cell.width),type:WidthType.DXA},margins:cellMargins,borders:{top:border,bottom:border,left:border,right:border},shading:shadeHeader(row),children:paragraphs({...cell,x:0,width:cell.width,indent:0,keep:false},0,0,cell.width,highlightBlanks,true)}))}))}));
       children.push(new Paragraph({spacing:{before:0,after:0,line:1,lineRule:LineRuleType.EXACT}}));
     }
     bottom=block.y+block.height;
   }
   const isLandscape = page.width > page.height;
   const bottomMarginPx = isLandscape ? Math.min(14*96/25.4, Math.max(6*96/25.4, page.bottom ?? 14*96/25.4)) : 20*96/25.4;
-  return {properties:{type:SectionType.NEXT_PAGE,page:{...(restartNumbering?{pageNumbers:{start:1}}:{}),size:{width:twip(page.width),height:twip(page.height),...(isLandscape?{orientation:PageOrientation.LANDSCAPE}:{})},margin:{top:twip(page.top),bottom:twip(bottomMarginPx),left:twip(page.left),right:twip(page.right),header:0,footer:0}}},children};
+  return {properties:{type:SectionType.NEXT_PAGE,page:{...(restartNumbering?{pageNumbers:{start:1}}:{}),size:isLandscape?{width:twip(page.height),height:twip(page.width),orientation:PageOrientation.LANDSCAPE}:{width:twip(page.width),height:twip(page.height)},margin:{top:twip(page.top),bottom:twip(bottomMarginPx),left:twip(page.left),right:twip(page.right),header:0,footer:0}}},children};
 }
 
 async function attachedPages(page: Page, draft: Draft): Promise<WordPage[]> {
@@ -178,9 +214,8 @@ export async function renderWordWithBrowser(browser: Browser, rawDraft: Draft, o
   const page=await browser.newPage();
   try {
     await page.route('**/*',route=>route.abort());
-    // Dedicated forms use the same physical paragraph breaks as preview/PDF.
-    // General correspondence retains Word's existing logical-paragraph editing behavior.
-    await page.setContent(documentHtml(draft,assets,appendixSources(draft),{wordParagraphs:!draft.layout.startsWith('procurement-'),minutesPart:options.minutesPart}),{waitUntil:'load'});
+    // Use real logical Word paragraphs for all documents so exported .docx files reflow cleanly when edited in Word.
+    await page.setContent(documentHtml(draft,assets,appendixSources(draft),{wordParagraphs:true,minutesPart:options.minutesPart}),{waitUntil:'load'});
     await page.waitForFunction(()=> (window as unknown as {__paginationDone:boolean}).__paginationDone,undefined,{timeout:15000});
     const missing=await page.evaluate(()=> (window as unknown as {__missingOverlayPages:number[]}).__missingOverlayPages);
     if(missing.length)throw new MissingOverlayPageError(missing);
@@ -191,8 +226,8 @@ export async function renderWordWithBrowser(browser: Browser, rawDraft: Draft, o
     const attachments=await attachedPages(page,draft);
     const ordered=[...pages.filter(p=>!p.copy),...attachments,...pages.filter(p=>p.copy),...(pages.some(p=>p.copy)?attachments:[])];
     const hl = options.highlightBlanks === true;
-    const document=new Document({compatibility:{version:15,applyBreakingRules:true},creator:'Sarabun',title:draft.subject,description:'ข้อความและตารางแก้ไขได้ใน Word; ไฟล์ PDF ที่แนบแสดงเป็นภาพแต่ละหน้า',
-      styles:{default:{document:{run:{font,size:32,sizeComplexScript:32,noProof:true,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'}},paragraph:{spacing:{after:0}}}}},
+    const document=new Document({compatibility:{version:15},creator:'Sarabun',title:draft.subject,description:'ข้อความและตารางแก้ไขได้ใน Word; ไฟล์ PDF ที่แนบแสดงเป็นภาพแต่ละหน้า',
+      styles:{default:{document:{run:{font,size:32,sizeComplexScript:32,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'}},paragraph:{spacing:{after:0}}}}},
       fonts:[{name:'TH SarabunIT๙',data:decode(assets.regular),bold:decode(assets.bold),italic:assets.italic?decode(assets.italic):undefined,boldItalic:assets.boldItalic?decode(assets.boldItalic):undefined}],sections:ordered.map((page,index)=>section(page,page.copy&&(index===0||!ordered[index-1].copy),hl))});
     const bytes=await Packer.toBuffer(document);
     return ['internal','memorandum'].includes(draft.type)?continuationFooter(bytes,{subject:numerals(draft.subject||'[เรื่อง]',draft.numeralStyle),number:numerals(draft.number||'[เลขหนังสือ]',draft.numeralStyle),date:numerals(thaiDate(draft.date),draft.numeralStyle),memo:true},[],false,ordered.flatMap((page,index)=>page.appendix?[index]:[])):bytes;
@@ -225,8 +260,8 @@ export async function renderWordHtml(html:string,title:string):Promise<Buffer>{
   await page.waitForFunction(()=>(window as unknown as {__paginationDone:boolean}).__paginationDone,undefined,{timeout:15000});
   if(await page.evaluate(()=>(window as unknown as {__overflow:boolean}).__overflow))throw new Error('มีรายการสูงเกินหน้ากระดาษ กรุณาตรวจตัวอย่างก่อนส่งออก Word');
   const pages=await page.evaluate(extractWordPages);
-  return await Packer.toBuffer(new Document({compatibility:{version:15,applyBreakingRules:true},creator:'Sarabun',title,
-   styles:{default:{document:{run:{font,size:32,sizeComplexScript:32,noProof:true,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'}},paragraph:{spacing:{after:0}}}}},
+  return await Packer.toBuffer(new Document({compatibility:{version:15},creator:'Sarabun',title,
+   styles:{default:{document:{run:{font,size:32,sizeComplexScript:32,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'}},paragraph:{spacing:{after:0}}}}},
    fonts:[{name:'TH SarabunIT๙',data:decode(assets.regular),bold:decode(assets.bold),italic:assets.italic?decode(assets.italic):undefined,boldItalic:assets.boldItalic?decode(assets.boldItalic):undefined}],sections:pages.map(page=>section(page))}));
  }finally{await browser.close();}
 }

@@ -169,26 +169,59 @@ export const formatSubItemLine = (raw: string) => {
   }
   return hasSubPrefix(clean) ? clean : `- ${clean}`;
 };
-export function groupSubItemsForTable(subItems?: string[]): string[] {
-  const grouped: string[] = [];
-  for (const raw of subItems ?? []) {
+export interface GroupedSubItemRow {
+  text: string;
+  quantity?: number;
+  unit?: string;
+  unitPrice?: number;
+  total?: number;
+}
+export function groupSubItemsWithMeta(
+  subItems?: string[],
+  subItemDetails?: Array<{quantity?: number; unit?: string; unitPrice?: number; total?: number} | null>,
+): GroupedSubItemRow[] {
+  const grouped: GroupedSubItemRow[] = [];
+  for (let idx = 0; idx < (subItems?.length ?? 0); idx++) {
+    const raw = subItems![idx];
     const isNested = /^\s{2,}|\t/.test(raw);
     const formatted = formatSubItemLine(raw);
     if (!formatted) continue;
+    const meta = subItemDetails?.[idx] ?? null;
+    const qty = meta?.quantity && meta.quantity > 0 ? meta.quantity : undefined;
+    const unit = meta?.unit?.trim() || undefined;
+    const unitPrice = meta?.unitPrice !== undefined && meta.unitPrice > 0 ? meta.unitPrice : undefined;
+    const total = meta?.total !== undefined && meta.total > 0
+      ? meta.total
+      : qty && unitPrice
+        ? qty * unitPrice
+        : undefined;
     if (isNested && grouped.length > 0) {
-      grouped[grouped.length - 1] += `\n${formatted}`;
+      const extras: string[] = [];
+      if (qty) extras.push(`จำนวน ${toThaiDigits(qty)}${unit ? ` ${unit}` : ''}`);
+      else if (unit) extras.push(unit);
+      if (total) extras.push(`เป็นเงิน ${moneyText(total)} บาท`);
+      else if (unitPrice) extras.push(`ราคา ${moneyText(unitPrice)} บาท`);
+      grouped[grouped.length - 1].text += `\n${formatted}${extras.length ? ` (${extras.join(' ')})` : ''}`;
     } else {
-      grouped.push(formatted);
+      grouped.push({text: formatted, quantity: qty, unit, unitPrice, total});
     }
   }
   return grouped;
+}
+export function groupSubItemsForTable(subItems?: string[]): string[] {
+  return groupSubItemsWithMeta(subItems).map(r => r.text);
 }
 export const itemsTable = (x: TemplateContext) => ({
   ...table(
     ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย'],
     x.c.items.flatMap((item, i) => [
       [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit],
-      ...groupSubItemsForTable(item.subItems).map(sub => ['', sub, '', '']),
+      ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map(sub => [
+        '',
+        sub.text,
+        sub.quantity ? toThaiDigits(sub.quantity) : '',
+        sub.unit ?? '',
+      ]),
     ]),
   ),
   columnWidths: [8, 62, 15, 15],
@@ -202,7 +235,13 @@ export const itemsInspectionChecklistTable = (x: TemplateContext) => {
       ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย', 'ผลการตรวจรับ'],
       x.c.items.flatMap((item, i) => [
         [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit, statusMark(`item-${i}`)],
-        ...groupSubItemsForTable(item.subItems).map((sub, j) => ['', sub, '', '', statusMark(`item-${i}-sub-${j}`)]),
+        ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map((sub, j) => [
+          '',
+          sub.text,
+          sub.quantity ? toThaiDigits(sub.quantity) : '',
+          sub.unit ?? '',
+          statusMark(`item-${i}-sub-${j}`),
+        ]),
       ]),
     ),
     columnWidths: [7, 57, 11, 11, 14],
@@ -221,7 +260,14 @@ export function itemsPricedTable(x: TemplateContext): TableBlock {
         item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice),
         moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice)),
       ],
-      ...groupSubItemsForTable(item.subItems).map(sub => ['', sub, '', '', '', '']),
+      ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map(sub => [
+        '',
+        sub.text,
+        sub.quantity ? toThaiDigits(sub.quantity) : '',
+        sub.unit ?? '',
+        sub.unitPrice ? moneyText(sub.unitPrice) : '',
+        sub.total ? moneyText(sub.total) : '',
+      ]),
     ]),
   );
   t.columnWidths = [8, 40, 10, 10, 15, 17];
@@ -257,7 +303,21 @@ export function itemsDetailBlocks(
       options.prefixStyle === 'DECIMAL_2'
         ? `๒.${toThaiDigits(i + 1)}`
         : `**รายการที่ ${toThaiDigits(i + 1)}**`;
-    const subLines = (item.subItems ?? []).map(formatSubItemLine).filter(Boolean);
+    const subLines = (item.subItems ?? []).map((raw, idx) => {
+      const formatted = formatSubItemLine(raw);
+      if (!formatted) return '';
+      const meta = item.subItemDetails?.[idx] ?? null;
+      const qty = meta?.quantity && meta.quantity > 0 ? meta.quantity : undefined;
+      const unit = meta?.unit?.trim() || undefined;
+      const unitPrice = meta?.unitPrice !== undefined && meta.unitPrice > 0 ? meta.unitPrice : undefined;
+      const total = meta?.total !== undefined && meta.total > 0 ? meta.total : qty && unitPrice ? qty * unitPrice : undefined;
+      const parts: string[] = [];
+      if (qty) parts.push(`จำนวน ${toThaiDigits(qty)}${unit ? ` ${unit}` : ''}`);
+      else if (unit) parts.push(unit);
+      if (total) parts.push(`เป็นเงิน ${moneyText(total)} บาท`);
+      else if (unitPrice) parts.push(`ราคา ${moneyText(unitPrice)} บาท`);
+      return parts.length ? `${formatted} ${parts.join(' ')}` : formatted;
+    }).filter(Boolean);
     return [
       paragraph(
         `${prefix} ${item.description} จำนวน ${toThaiDigits(item.quantity)} ${item.unit} เป็นเงิน ${lineTotal} บาท`,

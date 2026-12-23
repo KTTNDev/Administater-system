@@ -41,7 +41,8 @@ export const Doc1ConfigSchema = z.object({
   attachmentTableBody: z.string().max(50000).optional(),
   attachmentNote: z.string().max(1000).optional(),
 }).strict();
-export const LineItemSchema = z.object({ id: text, description: text, quantity: z.number().finite().positive().max(1000000), unit: text, unitPrice: money, pricingMode: z.enum(['UNIT', 'LUMP_SUM']).optional(), lumpSumTotal: money.optional(), subItems: z.array(z.string().max(1000)).max(100).optional() }).strict();
+export const SubItemDetailSchema = z.object({ quantity: z.number().finite().nonnegative().max(1000000).optional(), unit: z.string().trim().max(80).optional(), unitPrice: money.optional(), total: money.optional() }).strict();
+export const LineItemSchema = z.object({ id: text, description: text, quantity: z.number().finite().positive().max(1000000), unit: text, unitPrice: money, pricingMode: z.enum(['UNIT', 'LUMP_SUM']).optional(), lumpSumTotal: money.optional(), subItems: z.array(z.string().max(1000)).max(100).optional(), subItemDetails: z.array(SubItemDetailSchema.nullable()).max(100).optional() }).strict();
 export const InspectorMemberSchema = z.object({ personId: text.optional(), fullName: text, position: text, role: z.enum(['INSPECTOR', 'CHAIRPERSON', 'MEMBER']) }).strict();
 export const RegistryEntrySchema = z.object({ runningNo: z.string().regex(/^\d+$/).optional(), date: ISODateSchema.optional() }).strict();
 const requiredEntry = z.object({ runningNo: z.string().regex(/^\d+$/), date: ISODateSchema }).strict();

@@ -52,6 +52,13 @@ export const documentSchema = z.object({
     signatureDates:z.array(z.string().max(200)).max(6).default([]),
   }).optional(),
   firstPageTop:z.enum(['15','25']).default('15'),
+  pageFit:z.object({
+    preset:z.enum(['normal','compact','fit1']).default('normal'),
+    lineHeight:z.number().min(0.88).max(1.25).optional(),
+    marginBottomMm:z.number().min(10).max(25).optional(),
+    signSpaceLh:z.number().min(1.5).max(4.5).optional(),
+    paragraphGapPt:z.number().min(0).max(6).optional(),
+  }).optional(),
   memoEmblem:z.boolean().default(false),
   orderReceivedBy:z.string().max(200).default(''),
   certificatePhotoArea:z.boolean().default(false),
