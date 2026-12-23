@@ -536,4 +536,58 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const orderWithTable = mapProcurementCaseToDrafts(orderCase, defaultAgency).find(d => d.docId === '2')!.draft;
     expect(orderWithTable.body).toContain('| ลำดับ |');
   });
+
+  it('generates Doc 11.1 with all 3 committee signers and inspection checklist cover from TOR table with in-system checkmarks and every-page committee signatures', () => {
+    const c = fixture();
+    c.inspectorMode = 'COMMITTEE_3';
+    c.inspectors = [
+      {fullName: 'นางสาวอมรรัตน์ บูรณะเจริญวิทย์', position: 'หัวหน้าฝ่ายสังคมสงเคราะห์', role: 'CHAIRPERSON'},
+      {fullName: 'นางอรวรรณ สุขเลี้ยง', position: 'หัวหน้าฝ่ายพัฒนาชุมชน', role: 'MEMBER'},
+      {fullName: 'นายปฐมพงษ์ ไกรสันติ', position: 'นักพัฒนาชุมชนปฏิบัติการ', role: 'MEMBER'},
+    ];
+    c.items[0].subItems = ['กลองชุด 2 ชุด', '  พร้อมฉาบและขาตั้ง'];
+    c.inspectionResult.itemChecks = {'item-0': true, 'item-0-sub-0': false};
+
+    const allDrafts = mapProcurementCaseToDrafts(c, defaultAgency);
+    const d111 = allDrafts.find(d => d.docId === '11.1')!.draft;
+    const d112 = allDrafts.find(d => d.docId === '11.2')!.draft;
+    expect(d112.appendixPages).toHaveLength(0);
+    expect(d111.signer).toContain('อมรรัตน์');
+    expect(d111.proposers).toHaveLength(2);
+    expect(d111.proposers[0].name).toContain('อรวรรณ');
+    expect(d111.proposers[1].name).toContain('ปฐมพงษ์');
+    expect(d111.appendixPages).toHaveLength(1);
+    expect(d111.appendixPages[0].title).toContain('ใบปะหน้าตรวจรับพัสดุ');
+    expect(d111.appendixPages[0].body).toContain('| ลำดับ | รายละเอียด | จำนวน | หน่วย | ผลการตรวจรับ |');
+    expect(d111.appendixPages[0].body).toContain('☑ ครบถ้วน');
+    expect(d111.appendixPages[0].body).toContain('☐ ไม่ครบ');
+
+    const html = documentHtml(d111, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
+    expect(html).toContain('procurement-insp-checklist');
+    expect(html).toContain('procurement-inspection-checklist');
+    expect(html).toContain('spec-committee-signatures');
+    expect(html).toContain('tor-page-footer');
+    expect(html).toContain('ประธานกรรมการ');
+
+    c.inspectionResult.includeChecklistCover = false;
+    const d111NoCover = mapProcurementCaseToDrafts(c, defaultAgency).find(d => d.docId === '11.1')!.draft;
+    expect(d111NoCover.appendixPages).toHaveLength(0);
+  });
+
+  it('supports selectable authority opinion blocks on Doc 6.1 (รายงานขอซื้อ/ขอจ้าง)', () => {
+    const c = fixture();
+    const d61Default = mapProcurementCaseToDrafts(c, defaultAgency).find(d => d.docId === '6.1')!.draft;
+    expect(d61Default.opinions).toHaveLength(0);
+
+    c.doc61Opinions = {enabled: true, showDirector: true, showClerk: false, showMayor: true};
+    const d61Enabled = mapProcurementCaseToDrafts(c, defaultAgency).find(d => d.docId === '6.1')!.draft;
+    expect(d61Enabled.opinions).toHaveLength(2);
+    expect(d61Enabled.opinions[0].title).toBe('ความเห็นของหัวหน้าเจ้าหน้าที่');
+    expect(d61Enabled.opinions[1].title).toContain('นายกเทศมนตรี');
+
+    const html = documentHtml(d61Enabled, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
+    expect(html).toContain('opinion procurement-opinion');
+    expect(html).toContain('ความเห็นของหัวหน้าเจ้าหน้าที่');
+    expect(html).not.toContain('ความเห็นของปลัดเทศบาล');
+  });
 });

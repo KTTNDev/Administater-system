@@ -37,7 +37,7 @@ export const DraftCaseSchema = ProcurementCaseInputSchema.extend({
     doc9_contractNotice:draftEntry,doc10_purchaseOrder:draftEntry.extend({fiscalYearBE:z.number().optional()}),
     laasPurchaseReportNo:z.string().optional(),laasContractNo:z.string().optional(),laasDate:blankOrDate.optional(),egpProjectNo:z.string().optional(),inspectionControlNo:z.string().optional(),
   }),
-  inspectionResult:z.object({isCorrect:z.boolean(),isComplete:z.boolean(),hasPenalty:z.boolean(),deliveryDate:blankOrDate.optional()}),
+  inspectionResult:z.object({isCorrect:z.boolean(),isComplete:z.boolean(),hasPenalty:z.boolean(),deliveryDate:blankOrDate.optional(),includeChecklistCover:z.boolean().optional(),itemChecks:z.record(z.string(),z.boolean()).optional()}),
 });
 export type DraftCase = z.infer<typeof DraftCaseSchema>;
 export const MasterSchema = z.object({agency:AgencyConfigSchema,people:z.array(PersonSchema),vendors:z.array(VendorSchema),budgetLines:z.array(BudgetLineSchema),signatories:z.object({procurementOfficer:z.string(),divisionDirector:z.string(),municipalClerk:z.string(),mayor:z.string()})});

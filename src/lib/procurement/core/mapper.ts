@@ -112,12 +112,17 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
       };
     });
     const autoSigner=['internal','external','order','announcement'].includes(type)||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3';
-    const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3'?signatures:[];
+    const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.1'||docId==='11.2'||docId==='11.3'?signatures:[];
     const personPos=(p:typeof c.signatories.mayor)=>formatPersonPosition(p);
     const doc1Opinions=docId==='1'&&c.doc1Config?.showApprovalOpinions?[
       {title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:2},
       {title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:2},
       {title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:2},
+    ]:[];
+    const doc61Opinions=docId==='6.1'&&c.doc61Opinions?.enabled?[
+      ...(c.doc61Opinions.showDirector!==false?[{title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:2}]:[]),
+      ...(c.doc61Opinions.showClerk!==false?[{title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:2}]:[]),
+      ...(c.doc61Opinions.showMayor!==false?[{title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:2}]:[]),
     ]:[];
     const doc12Opinions=docId==='12'?clusters.flatMap(cluster=>cluster.approvals).map(box=>({
       title:box.heading,
@@ -126,7 +131,7 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
       position:position(box.signature),
       showDate:false,
       lines:1,
-    })):doc1Opinions;
+    })):docId==='6.1'?doc61Opinions:doc1Opinions;
     const doc1AppendixPages=docId==='1'&&c.doc1Config?.enableAttachmentTable?[{
       id:'00000000-0000-4000-8000-000000000001',
       title:toThaiDigits(c.doc1Config.attachmentTitle?.trim()||'รายละเอียดแนบท้ายค่าใช้จ่าย'),

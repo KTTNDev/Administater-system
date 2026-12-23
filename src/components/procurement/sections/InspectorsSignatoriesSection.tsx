@@ -1,5 +1,6 @@
-import {Plus, ShieldAlert, Trash2, Users} from 'lucide-react';
-import {ACTING_LINE_OPTIONS, DEFAULT_ACTING_LINE} from '@/lib/official-position';
+import {Plus, ShieldAlert, Trash2, UserCheck, Users} from 'lucide-react';
+import {formatMayorTitle} from '@/lib/mayor-title';
+import {ACTING_LINE_OPTIONS, DEFAULT_ACTING_LINE, formatPersonPosition} from '@/lib/official-position';
 import {SIGNATORIES} from '@/lib/procurement/workspace/model';
 import {QuickSaveCatalogButton} from '@/components/shared/FormCatalogControls';
 import {Check,Field,formAmounts,type EditorProps} from '../fields';
@@ -245,6 +246,65 @@ export function InspectorsSignatoriesSection({
       {locked&&<p className="pw-warning">วงเงินเกิน 100,000 บาท ใช้ประธาน 1 คน และกรรมการ 2 คน</p>}
       {d.inspectors.map((p,i)=>{const matchedIns=master.people.find(v=>v.id===p.personId&&v.fullName.trim()===p.fullName.trim())??master.people.find(v=>v.fullName.trim()===p.fullName.trim());return <fieldset key={i}><legend>{d.inspectorMode==='SINGLE'?'ผู้ตรวจรับ':i===0?'ประธานกรรมการ':`กรรมการ ${i}`}</legend><div className="pw-grid"><label className="pw-field pw-wide">เลือกบุคลากร<select aria-label={`เลือกผู้ตรวจรับ ${i+1}`} value={matchedIns?.id??''} onChange={e=>{const person=master.people.find(v=>v.id===e.target.value);if(person)update(n=>{n.caseInput.inspectors[i]={personId:person.id,fullName:person.fullName,position:person.position,role:p.role};});}}><option value="">กรอกเอง / เลือกบุคลากร</option>{master.people.map((v,idx)=><option value={v.id} key={`${v.id}-${idx}`}>{v.fullName}</option>)}</select></label><Field path={`inspectors.${i}.fullName`} label={`ชื่อผู้ตรวจรับ ${i+1}`} value={p.fullName} example="นาย…" onChange={v=>update(n=>{const cur=n.caseInput.inspectors[i];cur.fullName=v;const linked=master.people.find(m=>m.id===cur.personId);if(linked&&linked.fullName.trim()!==v.trim())cur.personId=undefined;})}/><Field path={`inspectors.${i}.position`} label={`ตำแหน่งผู้ตรวจรับ ${i+1}`} value={p.position} example="นักพัฒนาชุมชน…" onChange={v=>update(n=>{n.caseInput.inspectors[i].position=v;})}/></div><div style={{marginTop:'0.45rem',display:'flex',justifyContent:'flex-end'}}><QuickSaveCatalogButton kind="person" label={p.fullName} meta={{position:p.position}} buttonText="เก็บชื่อลงฐานข้อมูล" onBeforeSave={()=>onQuickSavePerson?.({fullName:p.fullName,position:p.position})}/></div></fieldset>;})}
       <details open><summary>ลำดับผู้ลงนาม 4 จุด · ใช้ร่วมกันทุกเอกสาร</summary>{(Object.keys(SIGNATORIES) as Array<keyof typeof SIGNATORIES>).map(key=>{const s=d.signatories[key];const matchedSig=master.people.find(p=>p.id===s.id&&p.fullName.trim()===s.fullName.trim())??master.people.find(p=>p.fullName.trim()===s.fullName.trim());const effectiveActing=s.actingLine?.trim()||(s.actingTarget?.trim()?DEFAULT_ACTING_LINE:'');const hasCustomActing=Boolean(effectiveActing&&!(ACTING_LINE_OPTIONS as readonly string[]).includes(effectiveActing));return <fieldset key={key}><legend>{SIGNATORIES[key]}</legend><div className="pw-row" style={{alignItems:'flex-end',gap:8}}><label className="pw-field pw-grow">เลือกผู้ลงนาม<select aria-label={'เลือก'+SIGNATORIES[key]} value={matchedSig?.id??''} onChange={e=>{const person=master.people.find(p=>p.id===e.target.value);if(person)update(n=>{const cloned=structuredClone(person);if(cloned.actingTarget?.trim()&&!cloned.actingLine?.trim())cloned.actingLine=DEFAULT_ACTING_LINE;n.caseInput.signatories[key]=cloned;});}}><option value="">กรอกเอง / เลือกบุคลากร</option>{master.people.map((p,idx)=><option key={`${p.id}-${idx}`} value={p.id}>{p.fullName}</option>)}</select></label><QuickSaveCatalogButton kind="person" label={s.fullName} meta={{position:s.position,actingLine:effectiveActing||undefined,actingTarget:s.actingTarget}} buttonText="เก็บชื่อลงฐานข้อมูล" onBeforeSave={()=>onQuickSavePerson?.({...s,actingLine:effectiveActing||undefined})}/></div><div className="pw-grid"><Field path={`signatories.${key}.fullName`} label="ชื่อผู้ลงนาม" value={s.fullName??''} onChange={v=>update(n=>{n.caseInput.signatories[key].fullName=v;const linked=master.people.find(m=>m.id===n.caseInput.signatories[key].id);if(linked&&linked.fullName.trim()!==v.trim())n.caseInput.signatories[key].id=crypto.randomUUID();})}/><Field path={`signatories.${key}.position`} label="ตำแหน่ง" value={s.position??''} onChange={v=>update(n=>{n.caseInput.signatories[key].position=v;})}/><label className="pw-field">คำสั่งปฏิบัติ / รักษาราชการแทน<select aria-label="คำสั่งปฏิบัติ / รักษาราชการแทน" value={effectiveActing} onChange={e=>{const v=e.target.value;update(n=>{n.caseInput.signatories[key].actingLine=v;});}}><option value="">ตำแหน่งตัวเอง (ไม่ปฏิบัติแทน)</option>{ACTING_LINE_OPTIONS.map(opt=><option key={opt} value={opt}>{opt}</option>)}{hasCustomActing&&<option value={effectiveActing}>{effectiveActing}</option>}</select></label><Field path={`signatories.${key}.actingTarget`} label="ตำแหน่งที่ปฏิบัติแทน" value={s.actingTarget??''} onChange={v=>update(n=>{n.caseInput.signatories[key].actingTarget=v;if(v.trim()&&!n.caseInput.signatories[key].actingLine?.trim()){n.caseInput.signatories[key].actingLine=DEFAULT_ACTING_LINE;}else if(!v.trim()&&(ACTING_LINE_OPTIONS as readonly string[]).includes(n.caseInput.signatories[key].actingLine?.trim()??'')){n.caseInput.signatories[key].actingLine='';}})}/></div></fieldset>;})}</details>
+      <details open style={{marginTop:10,border:'1px solid var(--t-border)',borderRadius:10,padding:'10px 12px',background:'var(--t-surface)'}}>
+        <summary style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,cursor:'pointer',fontWeight:600,fontSize:13.5,color:'var(--t-text)'}}>
+          <span style={{display:'inline-flex',alignItems:'center',gap:7}}>
+            <UserCheck size={15} strokeWidth={1.75}/>
+            ช่องความเห็นผู้มีอำนาจ · รายงานขอซื้อ/ขอจ้าง (เอกสาร 6.1)
+          </span>
+          <span style={{fontSize:12,fontWeight:500,fontVariantNumeric:'tabular-nums',color:'var(--t-accent)'}}>
+            {d.doc61Opinions?.enabled
+              ? `แสดง ${[d.doc61Opinions.showDirector!==false,d.doc61Opinions.showClerk!==false,d.doc61Opinions.showMayor!==false].filter(Boolean).length}/3 ท่าน`
+              : 'ปิดอยู่'}
+          </span>
+        </summary>
+        <div style={{marginTop:10,display:'flex',flexDirection:'column',gap:8}}>
+          <Check
+            label="แสดงช่องความเห็นผู้มีอำนาจลงความเห็นท้ายรายงานขอซื้อ/ขอจ้าง (เอกสาร 6.1)"
+            checked={Boolean(d.doc61Opinions?.enabled)}
+            onChange={v=>update(n=>{
+              const prev=n.caseInput.doc61Opinions??{};
+              n.caseInput.doc61Opinions={
+                enabled:v,
+                showDirector:prev.showDirector??true,
+                showClerk:prev.showClerk??true,
+                showMayor:prev.showMayor??true,
+              };
+            })}
+          />
+          {d.doc61Opinions?.enabled&&(
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:8}}>
+              {([
+                {key:'showDirector' as const,heading:'1. ความเห็นของหัวหน้าเจ้าหน้าที่',person:d.signatories.divisionDirector},
+                {key:'showClerk' as const,heading:'2. ความเห็นของปลัดเทศบาล',person:d.signatories.municipalClerk},
+                {key:'showMayor' as const,heading:`3. ความเห็นของ${formatMayorTitle(record.agency.municipalityName)}`,person:d.signatories.mayor},
+              ]).map(slot=>{
+                const checked=d.doc61Opinions?.[slot.key]!==false;
+                return (
+                  <label key={slot.key} style={{display:'flex',alignItems:'flex-start',gap:8,padding:'8px 10px',borderRadius:8,border:`1px solid ${checked?'var(--t-accent)':'var(--t-border)'}`,background:checked?'var(--t-bg)':'transparent',cursor:'pointer'}}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={e=>update(n=>{
+                        n.caseInput.doc61Opinions={
+                          ...(n.caseInput.doc61Opinions??{enabled:true}),
+                          [slot.key]:e.target.checked,
+                        };
+                      })}
+                      style={{width:15,height:15,marginTop:2,flexShrink:0,accentColor:'var(--t-accent)'}}
+                    />
+                    <span style={{display:'flex',flexDirection:'column',gap:2,minWidth:0}}>
+                      <strong style={{fontSize:12.5,color:'var(--t-text)'}}>{slot.heading}</strong>
+                      <span style={{fontSize:12.5,color:'var(--t-text)'}}>{slot.person.fullName||'(ยังไม่ระบุชื่อ)'}</span>
+                      <small style={{fontSize:11.5,color:'var(--t-text-muted)',whiteSpace:'pre-line'}}>{formatPersonPosition(slot.person)}</small>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </details>
     </section>
   );
 }

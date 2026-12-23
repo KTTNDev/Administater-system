@@ -193,6 +193,22 @@ export const itemsTable = (x: TemplateContext) => ({
   ),
   columnWidths: [8, 62, 15, 15],
 });
+export const itemsInspectionChecklistTable = (x: TemplateContext) => {
+  const defaultChecked = x.c.inspectionResult.isCorrect && x.c.inspectionResult.isComplete;
+  const checks = x.c.inspectionResult.itemChecks ?? {};
+  const statusMark = (key: string) => ((checks[key] ?? defaultChecked) ? '☑ ครบถ้วน' : '☐ ไม่ครบ');
+  return {
+    ...table(
+      ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย', 'ผลการตรวจรับ'],
+      x.c.items.flatMap((item, i) => [
+        [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit, statusMark(`item-${i}`)],
+        ...groupSubItemsForTable(item.subItems).map((sub, j) => ['', sub, '', '', statusMark(`item-${i}-sub-${j}`)]),
+      ]),
+    ),
+    columnWidths: [7, 57, 11, 11, 14],
+    bordered: true,
+  };
+};
 export function itemsPricedTable(x: TemplateContext): TableBlock {
   const t = table(
     ['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคา/หน่วย', 'เป็นเงิน (บาท)'],
