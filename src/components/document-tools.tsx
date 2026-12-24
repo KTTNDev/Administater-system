@@ -57,7 +57,7 @@ export function ReviewChain({draft:d,onChange:change}:Props){
  };
  const addOpinion=()=>{
   const preset=opinionPresets.find(x=>x.title===newOpinionTitle);
-  change({opinions:[...d.opinions,{title:preset?.title||"ความเห็น",comment:"",name:"",position:preset?officePosition(preset.position,d.organization):"",showDate:true,lines:3}]});
+  change({opinions:[...d.opinions,{title:preset?.title||"ความเห็น",comment:"",name:"",position:preset?officePosition(preset.position,d.organization):"",showDate:true,lines:1}]});
  };
  return <details className="form-section review-chain" open={d.opinions.length>0||d.proposers.length>0}><summary><strong>ผู้เสนอเพิ่มเติมและความเห็นตามลำดับ</strong><span>{d.opinions.length+d.proposers.length} รายการ</span></summary><div className="field-grid">
   <p className="field-note wide">เพิ่มผู้เสนอได้อีก 5 คน และเพิ่มความเห็นได้สูงสุด 5 ส่วน เลือกเฉพาะตำแหน่งที่มีในโครงสร้างหน่วยงาน และแก้ตำแหน่งเองได้เมื่อรักษาการแทน</p>

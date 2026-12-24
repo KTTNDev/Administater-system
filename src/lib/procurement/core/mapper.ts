@@ -115,14 +115,14 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.1'||docId==='11.2'||docId==='11.3'?signatures:[];
     const personPos=(p:typeof c.signatories.mayor)=>formatPersonPosition(p);
     const doc1Opinions=docId==='1'&&c.doc1Config?.showApprovalOpinions?[
-      {title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:2},
-      {title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:2},
-      {title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:2},
+      {title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:1},
+      {title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:1},
+      {title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:1},
     ]:[];
     const doc61Opinions=docId==='6.1'&&c.doc61Opinions?.enabled!==false?[
-      ...(c.doc61Opinions?.showDirector!==false?[{title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:2}]:[]),
-      ...(c.doc61Opinions?.showClerk!==false?[{title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:2}]:[]),
-      ...(c.doc61Opinions?.showMayor!==false?[{title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:2}]:[]),
+      ...(c.doc61Opinions?.showDirector!==false?[{title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:1}]:[]),
+      ...(c.doc61Opinions?.showClerk!==false?[{title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:1}]:[]),
+      ...(c.doc61Opinions?.showMayor!==false?[{title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:1}]:[]),
     ]:[];
     const doc12Opinions=docId==='12'?clusters.flatMap(cluster=>cluster.approvals).map(box=>({
       title:box.heading,

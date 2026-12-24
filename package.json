@@ -1,6 +1,6 @@
 {
   "name": "sarabun-workspace",
-  "version": "1.10.33",
+  "version": "1.10.34",
   "private": true,
   "main": "electron/main.cjs",
   "scripts": {
