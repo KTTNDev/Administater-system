@@ -64,7 +64,7 @@ export const procurementLayoutStyles=`
 .procurement-inspection .body-text:has(.procurement-checkbox){margin-bottom:5mm}
 .procurement-inspection .inspection-signatures{display:block;margin-top:6mm}
 .procurement-inspection .inspection-signatures .signature{margin-left:56mm;width:104mm;text-align:center}
-.procurement-inspection .inspection-signatures .signature .signature-role-line{white-space:nowrap}
+.procurement-inspection .inspection-signatures .signature .signature-role-line{white-space:nowrap;text-align:left!important}
 .procurement-inspection .inspection-signatures .sign-space{height:3lh}
 .procurement-inspection:has(.inspection-committee) .procurement-heading{margin-bottom:6mm}
 .procurement-inspection:has(.inspection-committee) .procurement-check-label{margin:4mm 0 3mm 25mm}

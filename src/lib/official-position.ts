@@ -1,7 +1,7 @@
 export const ACTING_LINE_OPTIONS = ['ปฏิบัติราชการแทน', 'รักษาราชการแทน'] as const;
 export const DEFAULT_ACTING_LINE = 'ปฏิบัติราชการแทน';
 
-const ACTING_TARGET_TITLE_RE = /^(?:นายก|ปลัด|ผู้อำนวยการ|หัวหน้า|ผู้ว่าราชการ|นายอำเภอ|อธิบดี|เลขาธิการ|ประธาน)/;
+const ACTING_TARGET_TITLE_RE = /^(?:นายก|ปลัด|ผู้อำนวยการ|หัวหน้า|ผู้ว่าราชการ|นายอำเภอ|อธิบดี|เลขาธิการ)/;
 
 /**
  * Formats Thai official acting/deputy positions consistently across the entire system:
