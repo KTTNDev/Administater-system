@@ -613,5 +613,22 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const d61Sub = subDrafts.find(d => d.docId === '6.1')!.draft;
     expect(d41Sub.body).toContain('|  | - กลองชุด<br>\u00A0\u00A0\u00A0\u00A0- พร้อมฉาบ | ๒ | ชุด |');
     expect(d61Sub.appendixPages[0]?.body).toContain('| ๒ | ชุด | ๑๕,๐๐๐.๐๐ | ๓๐,๐๐๐.๐๐ |');
+
+    // Doc 11.2 includes vendor, project + division, clauses 1-3, disbursement amount, and e-GP/LAAS footnote after signatures
+    c.docs.egpProjectNo = '69119312350';
+    c.docs.laasContractNo = '691114315012';
+    c.docs.inspectionControlNo = '6911A1445535';
+    const d112Full = mapProcurementCaseToDrafts(c, defaultAgency).find(d => d.docId === '11.2')!.draft;
+    expect(d112Full.body).toContain(`กับ ${c.vendor.shopName}`);
+    expect(d112Full.body).toContain('สำหรับโครงการ');
+    expect(d112Full.body).toContain('โดยวิธีเฉพาะเจาะจง');
+    expect(d112Full.body).toContain('๑. ผลการตรวจรับ');
+    expect(d112Full.body).toContain('๒. ค่าปรับ');
+    expect(d112Full.body).toContain('๓. การเบิกจ่ายเงิน');
+    expect(d112Full.body).toContain('เบิกจ่ายเงิน เป็นจำนวนเงินทั้งสิ้น');
+    expect(d112Full.body).toContain('หมายเหตุ : เลขที่โครงการ ๖๙๑๑๙๓๑๒๓๕๐');
+    const d112Html = documentHtml(d112Full, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
+    expect(d112Html).toContain('inspection-footnote');
+    expect(d112Html.indexOf('inspection-footnote')).toBeGreaterThan(d112Html.indexOf('inspection-signatures'));
   });
 });

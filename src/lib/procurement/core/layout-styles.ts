@@ -60,15 +60,21 @@ export const procurementLayoutStyles=`
 .procurement-inspection .body-text{text-indent:25mm;margin-bottom:6pt}
 .procurement-inspection .body-text:has(.procurement-checkbox){text-indent:0;margin-left:25mm}
 .procurement-inspection .body-text.procurement-subcheck{margin-left:38mm}
-.procurement-inspection .procurement-check-label{text-indent:0;margin:8mm 0 6mm 25mm}
-.procurement-inspection .body-text:has(.procurement-checkbox){margin-bottom:5mm}
+.procurement-inspection .procurement-check-label{text-indent:0;margin:6mm 0 4mm 25mm}
+.procurement-inspection .procurement-disburse-line{text-indent:0;margin:0 0 4mm 29mm}
+.procurement-inspection .body-text:has(.procurement-checkbox){margin-bottom:4mm}
 .procurement-inspection .inspection-signatures{display:block;margin-top:6mm}
 .procurement-inspection .inspection-signatures .signature{margin-left:56mm;width:104mm;text-align:center}
 .procurement-inspection .inspection-signatures .signature .signature-role-line{white-space:nowrap;text-align:left!important}
 .procurement-inspection .inspection-signatures .sign-space{height:3lh}
-.procurement-inspection:has(.inspection-committee) .procurement-heading{margin-bottom:6mm}
-.procurement-inspection:has(.inspection-committee) .procurement-check-label{margin:4mm 0 3mm 25mm}
-.procurement-inspection:has(.inspection-committee) .body-text:has(.procurement-checkbox){margin-bottom:3mm}
+.procurement-inspection .inspection-footnote{margin-top:8mm;margin-left:16mm;break-inside:avoid}
+.procurement-inspection .inspection-footnote p{margin:0 0 2pt;text-indent:0;line-height:1.15}
+.procurement-inspection .inspection-footnote .inspection-footnote-cont{padding-left:20mm}
+.procurement-inspection:has(.inspection-committee) .procurement-heading{margin-bottom:5mm}
+.procurement-inspection:has(.inspection-committee) .procurement-check-label{margin:3mm 0 2mm 25mm}
+.procurement-inspection:has(.inspection-committee) .procurement-disburse-line{margin:0 0 2mm 29mm}
+.procurement-inspection:has(.inspection-committee) .body-text:has(.procurement-checkbox){margin-bottom:2mm}
+.procurement-inspection:has(.inspection-committee) .inspection-footnote{margin-top:5mm}
 .procurement-inspection .inspection-committee{margin-top:3mm}
 .procurement-inspection .inspection-committee .sign-space{height:1.8lh}
 .procurement-checkbox{display:inline-block;white-space:nowrap}
