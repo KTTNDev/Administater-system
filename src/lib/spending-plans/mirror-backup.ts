@@ -140,7 +140,7 @@ export async function mirrorSpendingPlansToDisk(
           }
         }
         if (options.includePdf) {
-          const pdfName = `${baseName}.pdf`;
+          const pdfName = `PDF/${baseName}.pdf`;
           const pdfPath = path.join(planDir, pdfName);
           if (unchanged && prev.pdfFile === pdfName && fs.existsSync(pdfPath)) {
             filesSkipped += 1;
@@ -148,6 +148,16 @@ export async function mirrorSpendingPlansToDisk(
             try {
               const buf = await renderer.renderPdf(b.draft);
               atomicWrite(pdfPath, buf);
+              if (prev?.pdfFile && prev.pdfFile !== pdfName) {
+                const oldPdf = path.join(planDir, prev.pdfFile);
+                if (fs.existsSync(oldPdf)) {
+                  try {
+                    fs.unlinkSync(oldPdf);
+                  } catch {
+                    // ignore
+                  }
+                }
+              }
               meta.items[key] = {...meta.items[key], version: b.draft.version, updatedAt: b.draft.updatedAt, pdfFile: pdfName};
               filesWritten += 1;
             } catch (e) {

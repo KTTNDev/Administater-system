@@ -185,7 +185,7 @@ export async function mirrorProcurementCasesToDisk(
         date: draft.date,
         ext: 'docx',
       });
-      const pdfFile = wordFile.replace(/\.docx$/i, '.pdf');
+      const pdfFile = `PDF/${wordFile.replace(/\.docx$/i, '.pdf')}`;
       const key = `core:${link.doc_id}`;
       const prev = meta.items[key] ?? {};
       const sameVersion = prev.version === draft.version && prev.updatedAt === draft.updatedAt;
@@ -347,7 +347,7 @@ export async function mirrorProcurementCasesToDisk(
         });
         const baseName = wordName.replace(/\.docx$/i, '');
         const wordFile = `${baseName}.docx`;
-        const pdfFile = `${baseName}.pdf`;
+        const pdfFile = `PDF/${baseName}.pdf`;
         const wordPath = path.join(caseDir, wordFile);
         const pdfPath = path.join(caseDir, pdfFile);
         const key = `circ:${b.doc_id}:${draft.id}`;

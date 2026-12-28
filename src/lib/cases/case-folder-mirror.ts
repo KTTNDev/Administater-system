@@ -212,7 +212,7 @@ export async function mirrorCaseFoldersToDisk(
             workType: 'แฟ้มงาน',
             fiscalYearBE,
           });
-          const pdfFile = wordFile.replace(/\.docx$/i, '.pdf');
+          const pdfFile = `PDF/${wordFile.replace(/\.docx$/i, '.pdf')}`;
           const sameVersion =
             prev.version === draft.version && prev.updatedAt === draft.updatedAt;
 

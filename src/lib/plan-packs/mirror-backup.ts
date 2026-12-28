@@ -157,7 +157,7 @@ export async function mirrorPlanPacksToDisk(
         }
 
         if (options.includePdf) {
-          const pdfName = `${baseName}.pdf`;
+          const pdfName = `PDF/${baseName}.pdf`;
           const pdfPath = path.join(packDir, pdfName);
           if (unchanged && prev.pdfFile === pdfName && fs.existsSync(pdfPath)) {
             filesSkipped += 1;
@@ -165,6 +165,16 @@ export async function mirrorPlanPacksToDisk(
             try {
               const buf = await renderer.renderPdf(b.draft);
               atomicWrite(pdfPath, buf);
+              if (prev?.pdfFile && prev.pdfFile !== pdfName) {
+                const oldPdf = path.join(packDir, prev.pdfFile);
+                if (fs.existsSync(oldPdf)) {
+                  try {
+                    fs.unlinkSync(oldPdf);
+                  } catch {
+                    // ignore
+                  }
+                }
+              }
               meta.items[key] = {
                 ...meta.items[key],
                 version: b.draft.version,

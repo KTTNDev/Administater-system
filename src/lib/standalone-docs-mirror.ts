@@ -124,7 +124,7 @@ export async function mirrorStandaloneDocumentsToDisk(
       for (const draft of docs) {
         const shortId = draft.id.slice(0, 6);
         const wordFile = buildDraftExportFilename(draft, 'docx', {extraTag: shortId});
-        const pdfFile = buildDraftExportFilename(draft, 'pdf', {extraTag: shortId});
+        const pdfFile = `PDF/${buildDraftExportFilename(draft, 'pdf', {extraTag: shortId})}`;
         const baseName = wordFile.replace(/\.docx$/i, '');
         const wordPath = path.join(catDir, wordFile);
         const pdfPath = path.join(catDir, pdfFile);
