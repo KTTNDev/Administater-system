@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createSharedMirrorRenderer} from '../shared-mirror-renderer';
 import {listSpendingPlanCoreBindings, listSpendingPlans} from './storage';
+import {buildUnifiedFilename} from '../export-filename';
+import {MIRROR_CATEGORIES, mirrorCategoryDir} from '../mirror-paths';
 
 export interface SpendingPlanMirrorOptions {
   targetRoot: string;
@@ -74,7 +76,7 @@ export async function mirrorSpendingPlansToDisk(
   options: SpendingPlanMirrorOptions,
 ): Promise<SpendingPlanMirrorResult> {
   const started = Date.now();
-  const baseDir = path.join(options.targetRoot, 'แผนการใช้จ่ายเงินรวม');
+  const baseDir = options.targetRoot;
   fs.mkdirSync(baseDir, {recursive: true});
 
   const allPlans = listSpendingPlans();
@@ -90,8 +92,13 @@ export async function mirrorSpendingPlansToDisk(
   try {
     for (const stored of targetPlans) {
       const p = stored.planInput;
-      const planTitle = `ปีงบ_${p.fiscalYearBE}_ไตรมาส_${p.quarter}_${p.divisionName}`;
-      const planDir = path.join(baseDir, safeSegment(planTitle, 80));
+      const planCatDir = mirrorCategoryDir(
+        options.targetRoot,
+        MIRROR_CATEGORIES.SPENDING_PLANS,
+        p.fiscalYearBE,
+      );
+      const planTitle = `ไตรมาส_${p.quarter}_${p.divisionName}`;
+      const planDir = path.join(planCatDir, safeSegment(planTitle, 64));
       fs.mkdirSync(planDir, {recursive: true});
 
       const metaPath = path.join(planDir, '.sarabun-mirror.json');
@@ -101,8 +108,17 @@ export async function mirrorSpendingPlansToDisk(
       let unitIdx = 1;
       for (const b of bindings) {
         if (!b.draft) continue;
-        const prefix = b.doc_key === 'memo' ? '00_บันทึกข้อความส่งแผนการใช้จ่ายเงินรวม' : `${String(unitIdx++).padStart(2, '0')}_${b.draft.subject}`;
-        const baseName = safeSegment(prefix, 82);
+        const seqCode = b.doc_key === 'memo' ? '00' : String(unitIdx++).padStart(2, '0');
+        const baseName = buildUnifiedFilename({
+          seqCode,
+          docType: b.doc_key === 'memo' ? 'บันทึก' : 'แผนใช้เงิน',
+          workType: 'แผนใช้เงิน',
+          shortTitle: b.doc_key === 'memo' ? p.divisionName : b.draft.subject,
+          extraTag: `Q${p.quarter}`,
+          fiscalYearBE: p.fiscalYearBE,
+          date: b.draft.date,
+          titleMaxLen: 28,
+        });
         const key = `${b.doc_key}:${b.draft.id}`;
         const prev = meta.items[key];
         const unchanged = prev && prev.version === b.draft.version && prev.updatedAt === b.draft.updatedAt;

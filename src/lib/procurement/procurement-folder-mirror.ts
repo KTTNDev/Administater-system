@@ -5,6 +5,8 @@ import path from 'node:path';
 import {readAttachment} from '../attachments';
 import {createSharedMirrorRenderer, runWithConcurrency} from '../shared-mirror-renderer';
 import {listCoreDraftBindings} from './core/bindings';
+import {buildDraftExportFilename, buildProcurementExportFilename, sanitizeFilePart} from '../export-filename';
+import {MIRROR_CATEGORIES, mirrorCategoryDir, PROCUREMENT_TYPE_DIRS, resolveFiscalYearBE} from '../mirror-paths';
 import {listCircularCases, listCircularCoreBindings} from './circulars/storage';
 import {CIRCULAR_DEFINITIONS} from './circulars/regulations';
 import {sqliteRepository} from './storage/sqlite';
@@ -106,7 +108,7 @@ export async function mirrorProcurementCasesToDisk(
     throw new Error('กรุณาระบุพาธโฟลเดอร์ย่อยแบบเต็ม (ไม่ใช้รากไดรฟ์โดยตรง)');
   }
 
-  const baseDir = path.join(targetRoot, 'งานจัดซื้อจัดจ้าง');
+  const baseDir = targetRoot;
   fs.mkdirSync(baseDir, {recursive: true});
 
   const allCases = sqliteRepository
@@ -132,17 +134,17 @@ export async function mirrorProcurementCasesToDisk(
     const ci = rec.caseInput;
     const fy = deriveCaseFiscalYear(rec);
     const monthKey = deriveCaseMonthKey(rec);
-    const monthLabel = monthKey ? formatThaiMonthYear(monthKey) : 'ไม่ระบุเดือน';
+    const ymPrefix = monthKey && /^\d{4}-\d{2}$/.test(monthKey)
+      ? `${String(Number(monthKey.slice(0, 4)) + 543).slice(-2)}-${monthKey.slice(5, 7)}_`
+      : '';
     const title = ci.projectTitleShort?.trim() || ci.purposeText?.trim() || 'งานจัดซื้อจัดจ้าง';
     const vendor = ci.vendor.shopName?.trim();
-    const caseFolderName = safeSegment(vendor ? `${title} (${vendor})` : title, 80);
+    const shortFolderTitle = sanitizeFilePart(vendor ? `${title} (${vendor})` : title, 56);
+    const caseFolderName = safeSegment(`${ymPrefix}${shortFolderTitle}`, 68);
+    const typeDir = PROCUREMENT_TYPE_DIRS[ci.procurementType] ?? PROCUREMENT_TYPE_DIRS.BUY;
 
-    const caseDir = path.join(
-      baseDir,
-      `ปีงบประมาณ ${fy}`,
-      safeSegment(monthLabel, 40),
-      caseFolderName,
-    );
+    const procCatDir = mirrorCategoryDir(targetRoot, MIRROR_CATEGORIES.PROCUREMENT, fy);
+    const caseDir = path.join(procCatDir, typeDir, caseFolderName);
     fs.mkdirSync(caseDir, {recursive: true});
     casesProcessed += 1;
     folderPaths.push(caseDir);
@@ -174,10 +176,16 @@ export async function mirrorProcurementCasesToDisk(
     for (const link of links) {
       if (!link.draft) continue;
       const draft = link.draft;
-      const docPrefix = safeSegment(link.doc_id, 12);
-      const baseName = `${docPrefix}_${safeSegment(draft.subject || `เอกสาร_${link.doc_id}`, 64)}`;
-      const wordFile = `${baseName}.docx`;
-      const pdfFile = `${baseName}.pdf`;
+      const wordFile = buildProcurementExportFilename({
+        docId: link.doc_id,
+        procurementType: ci.procurementType,
+        doc2Format: ci.docs.doc2_assignSpec?.docFormat,
+        shortTitle: title,
+        fiscalYearBE: ci.budgetLine.fiscalYearBE,
+        date: draft.date,
+        ext: 'docx',
+      });
+      const pdfFile = wordFile.replace(/\.docx$/i, '.pdf');
       const key = `core:${link.doc_id}`;
       const prev = meta.items[key] ?? {};
       const sameVersion = prev.version === draft.version && prev.updatedAt === draft.updatedAt;
@@ -305,14 +313,20 @@ export async function mirrorProcurementCasesToDisk(
     c => !options.caseId || c.caseInput.id === options.caseId,
   );
   if (circularCases.length > 0) {
-    const circRoot = path.join(baseDir, 'หนังสือเวียน ว804-ว119');
-    fs.mkdirSync(circRoot, {recursive: true});
-
     for (const c of circularCases) {
       const ci = c.caseInput;
       const def = CIRCULAR_DEFINITIONS[ci.circularType];
+      const circFy = resolveFiscalYearBE({
+        date: ci.dates?.beforeApprovalDate || ci.dates?.purchaseReportDate || ci.dates?.disbursementDate,
+        textHint: ci.title,
+      });
+      const circRoot = path.join(
+        mirrorCategoryDir(targetRoot, MIRROR_CATEGORIES.PROCUREMENT, circFy),
+        PROCUREMENT_TYPE_DIRS.CIRCULAR,
+      );
+      fs.mkdirSync(circRoot, {recursive: true});
       const title = ci.title.trim() || ci.id;
-      const folderName = safeSegment(`${def.shortCode}_${title}`, 88);
+      const folderName = safeSegment(`${def.shortCode}_${sanitizeFilePart(title, 48)}`, 68);
       const caseDir = path.join(circRoot, folderName);
       fs.mkdirSync(caseDir, {recursive: true});
       folderPaths.push(caseDir);
@@ -325,7 +339,13 @@ export async function mirrorProcurementCasesToDisk(
       for (const b of bindings) {
         const draft = b.draft;
         if (!draft) continue;
-        const baseName = safeSegment(`${b.doc_id}_${draft.subject || b.doc_id}`, 80);
+        const wordName = buildDraftExportFilename(draft, 'docx', {
+          seqCode: b.doc_id,
+          workType: def.shortCode.replace(/\s+/g, ''),
+          fiscalYearBE: circFy,
+          titleMaxLen: 26,
+        });
+        const baseName = wordName.replace(/\.docx$/i, '');
         const wordFile = `${baseName}.docx`;
         const pdfFile = `${baseName}.pdf`;
         const wordPath = path.join(caseDir, wordFile);

@@ -3,7 +3,7 @@
 export type WordRun = { keepGroup?:string; softBreak?:boolean; tracking?:number; text: string; bold: boolean; italic?: boolean; underline: boolean; size: number; color: string };
 export type Box = { x: number; y: number; width: number; height: number };
 export type WordParagraph = Box & { kind: 'paragraph'; runs: WordRun[]; align: string; indent: number; line: number; tabs: number[]; keep: boolean; border: boolean; outline?: boolean; guides?: WordParagraph[] };
-export type WordTable = Box & { kind: 'table'; columnWidths?:number[]; bordered?:boolean; plainHeader?:boolean; shadedHeader?:boolean; compactCells?:boolean; rows: { header: boolean; cells: (WordParagraph & {colSpan?:number;rowSpan?:number;verticalAlign?:string})[] }[] };
+export type WordTable = Box & { kind: 'table'; columnWidths?:number[]; bordered?:boolean; plainHeader?:boolean; shadedHeader?:boolean; compactCells?:boolean; minutesSpeech?:boolean; rows: { header: boolean; cells: (WordParagraph & {colSpan?:number;rowSpan?:number;verticalAlign?:string})[] }[] };
 export type WordImage = Box & { kind: 'image'; source: string; alt: string; crop?: { left: number; right: number; top: number; bottom: number } };
 export type WordPage = { width: number; height: number; top: number; bottom?: number; left: number; right: number; copy: boolean; appendix?:boolean; hardBreak?:boolean; hasPageFooter?:boolean; blocks: (WordParagraph | WordTable)[]; overlays: (WordParagraph | WordImage)[] };
 
@@ -150,7 +150,47 @@ export function extractWordPages(): WordPage[] {
         const tbl = sigGridTable(el);
         if (tbl) { result.blocks.push(tbl); return; }
       }
-      if(el.classList.contains('minutes-speech')) { const label=el.querySelector('.minutes-speaker-person');if(label)result.overlays.push(para(label));const p=para(el);const padding=parseFloat(getComputedStyle(el).paddingLeft)||0;p.x+=padding;p.width-=padding;result.blocks.push(p);return;}
+      if(el.classList.contains('minutes-speech')) {
+        const b = box(el);
+        const css = getComputedStyle(el);
+        const padding = parseFloat(css.paddingLeft) || 151.18; // 40mm default
+        const leftW = Math.min(Math.max(padding, 80), b.width * 0.45);
+        const rightW = Math.max(40, b.width - leftW);
+        const label = el.querySelector<HTMLElement>('.minutes-speaker-person');
+        const lh = parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.2;
+        const leftCell: WordParagraph & {verticalAlign?:string} = label
+          ? {...para(label), x: 0, y: 0, width: leftW, align: 'left', indent: 0, keep: false, verticalAlign: 'top'}
+          : {x: 0, y: 0, width: leftW, height: lh, kind: 'paragraph', runs: [{text: '', bold: false, underline: false, size: 16, color: '111111'}], align: 'left', indent: 0, line: lh, tabs: [], keep: false, border: false, verticalAlign: 'top'};
+        const rightPara = para(el);
+        const rightCell: WordParagraph & {verticalAlign?:string} = {
+          ...rightPara,
+          x: 0,
+          y: 0,
+          width: rightW,
+          indent: 0,
+          keep: false,
+          verticalAlign: 'top',
+        };
+        const row = {header: false, cells: [leftCell, rightCell]};
+        const prev = result.blocks[result.blocks.length - 1];
+        if (prev && prev.kind === 'table' && prev.minutesSpeech && Math.abs(prev.x - b.x) < 4) {
+          prev.rows.push(row);
+          prev.height = Math.max(prev.height, (b.y + b.height) - prev.y);
+        } else {
+          result.blocks.push({
+            x: b.x,
+            y: b.y,
+            width: b.width,
+            height: b.height,
+            kind: 'table',
+            columnWidths: [leftW, rightW],
+            bordered: false,
+            minutesSpeech: true,
+            rows: [row],
+          });
+        }
+        return;
+      }
       if(el.classList.contains('memo-row')) { result.blocks.push(para(el)); return; }
       const special = floating || el.matches('.letter-head,.appendix-sheet,.certificate-photo-area,.procurement-metadata');
       if(el.matches('p,h1,h2,figcaption,.letter-number,.letter-agency,.opinion-line,.certificate-photo,.plan-badge') || el.matches('.floating-item,.copy-mark-text,.urgency,.security,.page-number,.continuation-cue,.security-control,.external-footer-motto') && !el.querySelector('img') || el.parentElement?.classList.contains('memo-head') && el.tagName==='STRONG') {

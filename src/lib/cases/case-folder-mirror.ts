@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {readAttachment} from '../attachments';
 import {db, readDraft} from '../db';
+import {buildDraftExportFilename} from '../export-filename';
+import {MIRROR_CATEGORIES, mirrorCategoryDir} from '../mirror-paths';
 import {createSharedMirrorRenderer, runWithConcurrency} from '../shared-mirror-renderer';
 import {resolveCircularDraftsForCase, sqliteCaseRepository} from './server-context';
 import type {CaseFolder, CaseItem} from './types';
@@ -151,7 +153,7 @@ export async function mirrorCaseFoldersToDisk(
     throw new Error('กรุณาระบุพาธโฟลเดอร์ย่อยแบบเต็ม (ไม่ใช้รากไดรฟ์โดยตรง)');
   }
 
-  const baseDir = path.join(targetRoot, 'แฟ้มงานสารบรรณ');
+  const baseDir = targetRoot;
   fs.mkdirSync(baseDir, {recursive: true});
 
   const state = sqliteCaseRepository.load().data;
@@ -170,7 +172,8 @@ export async function mirrorCaseFoldersToDisk(
   try {
   for (const folder of targets) {
     const {fiscalYearBE, segments} = buildHierarchySegments(folder, folderMap);
-    const folderDir = path.join(baseDir, `ปีงบประมาณ ${fiscalYearBE}`, ...segments);
+    const catDir = mirrorCategoryDir(targetRoot, MIRROR_CATEGORIES.CASE_FOLDERS, fiscalYearBE);
+    const folderDir = path.join(catDir, ...segments);
     fs.mkdirSync(folderDir, {recursive: true});
     foldersProcessed += 1;
     folderPaths.push(folderDir);
@@ -204,9 +207,12 @@ export async function mirrorCaseFoldersToDisk(
             continue;
           }
 
-          const baseName = `${numPrefix}_${safeSegment(draft.subject || 'เอกสารราชการ', 64)}`;
-          const wordFile = `${baseName}.docx`;
-          const pdfFile = `${baseName}.pdf`;
+          const wordFile = buildDraftExportFilename(draft, 'docx', {
+            seqCode: numPrefix,
+            workType: 'แฟ้มงาน',
+            fiscalYearBE,
+          });
+          const pdfFile = wordFile.replace(/\.docx$/i, '.pdf');
           const sameVersion =
             prev.version === draft.version && prev.updatedAt === draft.updatedAt;
 

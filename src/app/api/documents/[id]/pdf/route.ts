@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { readDraft } from "@/lib/db";
+import { buildDraftExportFilename } from "@/lib/export-filename";
 import { renderPdf } from "@/lib/pdf";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -14,10 +15,11 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
   let draft;try{draft=readDraft(id);}catch{return NextResponse.json({error:"ไม่พบร่างหนังสือ"},{status:404});}
   const rawPart=new URL(request.url).searchParams.get('minutesPart');
   const minutesPart=rawPart==='attendance'||rawPart==='agenda'||rawPart==='minutes'?rawPart:'all';
-  const partSuffix=minutesPart==='attendance'?'-ใบเซ็นชื่อ':minutesPart==='agenda'?'-ระเบียบวาระ':minutesPart==='minutes'?'-รายงานการประชุม':'';
+  const partTag=minutesPart==='attendance'?'ใบเซ็นชื่อ':minutesPart==='agenda'?'ระเบียบวาระ':minutesPart==='minutes'?'รายงานประชุม':undefined;
+  const exportName=buildDraftExportFilename(draft,'pdf',{extraTag:partTag});
   try {
     const data=await renderPdf(draft,{minutesPart});
     let storageWarning='';if(minutesPart==='all'){try{saveLocalDocumentOutput(draft,'pdf',data);}catch{storageWarning='local-copy-incomplete';}try{archiveDocumentBytes(draft,'pdf',data);}catch{storageWarning=storageWarning||'handover-copy-incomplete';}}
-    return new NextResponse(new Uint8Array(data),{headers:{"X-Sarabun-Storage-Warning":storageWarning,"Content-Type":"application/pdf","Content-Disposition":`attachment; filename="draft-${id}.pdf"; filename*=UTF-8''${encodeURIComponent(draft.subject+partSuffix+".pdf")}`,"Cache-Control":"private, no-store"}});
+    return new NextResponse(new Uint8Array(data),{headers:{"X-Sarabun-Storage-Warning":storageWarning,"Content-Type":"application/pdf","Content-Disposition":`attachment; filename="draft-${id}.pdf"; filename*=UTF-8''${encodeURIComponent(exportName)}`,"Cache-Control":"private, no-store"}});
   }catch(error){if(error instanceof MissingOverlayPageError)return NextResponse.json({error:error.message},{status:422});return NextResponse.json({error:"สร้าง PDF ไม่สำเร็จ ตรวจการติดตั้ง Chromium และความยาวส่วนหัวของหนังสือ"},{status:500});}
 }

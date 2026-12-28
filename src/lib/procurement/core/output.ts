@@ -2,6 +2,7 @@ import 'server-only';
 import {PDFDocument} from 'pdf-lib';
 import JSZip from 'jszip';
 import {newDraft,type SavedDraft} from '../../document';
+import {buildProcurementExportFilename} from '../../export-filename';
 import {readAttachment} from '../../attachments';
 import {withPdfRenderer} from '../../pdf';
 import {renderWord} from '../../word';
@@ -98,9 +99,14 @@ export async function corePdfBinder(input:CoreOutputInput,rawOptions:PdfBinderOp
 export async function coreWordOutput(input:CoreOutputInput,mode:'SINGLE_DOC'|'ZIP_ALL',docId?:GeneratedDocId){
  const source=coreOutputCase(input);
  const computed=validatedSource(source,input);
+ const ci=source.record.caseInput;
+ const shortTitle=ci.projectTitleShort?.trim()||ci.budgetLine.projectItemName?.trim()||ci.budgetLine.categoryType?.trim()||'จัดซื้อจัดจ้าง';
+ const fiscalYearBE=ci.budgetLine.fiscalYearBE;
+ const doc2Format=ci.docs.doc2_assignSpec?.docFormat;
  if(mode==='SINGLE_DOC'){
-  const draft=source.draft(docId!);const bytes=await renderWord(draft);const filename=safeName(draft.subject)+'.docx';
-  return {bytes,filename,mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',record:source.record,wordFiles:[{docId:docId!,filename:`${docId!.replace('.','-')}_${filename}`,bytes}],checklistText:undefined};
+  const draft=source.draft(docId!);const bytes=await renderWord(draft);
+  const filename=buildProcurementExportFilename({docId:docId!,procurementType:ci.procurementType,doc2Format,shortTitle,fiscalYearBE,date:draft.date,ext:'docx'});
+  return {bytes,filename,mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',record:source.record,wordFiles:[{docId:docId!,filename,bytes}],checklistText:undefined};
  }
  const rows=buildBinderManifest(computed),externalBySlot=groupExternalFiles(source.record.externalFiles??[]);
  const zip=new JSZip(),manifest:Array<Record<string,unknown>>=[],usedNames=new Set<string>();
@@ -121,7 +127,7 @@ export async function coreWordOutput(input:CoreOutputInput,mode:'SINGLE_DOC'|'ZI
  for(const row of rows){
   if(row.source==='GENERATED'){
    const draft=source.draft(row.docId);
-   const name=uniqueName(`${row.docId.replace('.','-')}_${safeName(draft.subject)}.docx`);
+   const name=uniqueName(buildProcurementExportFilename({docId:row.docId,procurementType:ci.procurementType,doc2Format,shortTitle,fiscalYearBE,date:draft.date,ext:'docx'}));
    const wordBytes=await renderWord(draft);
    zip.file(name,wordBytes);
    wordFiles.push({docId:row.docId,filename:name,bytes:wordBytes});
@@ -138,5 +144,6 @@ export async function coreWordOutput(input:CoreOutputInput,mode:'SINGLE_DOC'|'ZI
  zip.file('รายการเอกสาร.json',JSON.stringify(manifest,null,2));
  const checklistText=checklistLines.join('\r\n');
  zip.file('รายการเรียงแฟ้ม.txt','\uFEFF'+checklistText);
- return {bytes:await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE',compressionOptions:{level:6}}),filename:'เอกสารจัดซื้อจัดจ้างจากร่างที่บันทึก.zip',mime:'application/zip',record:source.record,wordFiles,checklistText};
+ const zipFilename=buildProcurementExportFilename({bundleKind:'WORD_ZIP',procurementType:ci.procurementType,shortTitle,fiscalYearBE,ext:'zip'});
+ return {bytes:await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE',compressionOptions:{level:6}}),filename:zipFilename,mime:'application/zip',record:source.record,wordFiles,checklistText};
 }

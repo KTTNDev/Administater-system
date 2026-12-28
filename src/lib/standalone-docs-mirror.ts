@@ -2,6 +2,8 @@ import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
 import {listDrafts} from './db';
+import {buildDraftExportFilename} from './export-filename';
+import {MIRROR_CATEGORIES, mirrorCategoryDir, resolveFiscalYearBE} from './mirror-paths';
 import {createSharedMirrorRenderer, runWithConcurrency} from './shared-mirror-renderer';
 import {template} from './templates';
 
@@ -78,7 +80,7 @@ export async function mirrorStandaloneDocumentsToDisk(
   options: StandaloneDocsMirrorOptions,
 ): Promise<StandaloneDocsMirrorResult> {
   const started = Date.now();
-  const baseDir = path.join(options.targetRoot, 'เอกสารเดี่ยว');
+  const baseDir = options.targetRoot;
   fs.mkdirSync(baseDir, {recursive: true});
 
   const standalone = listDrafts().filter(
@@ -95,21 +97,24 @@ export async function mirrorStandaloneDocumentsToDisk(
   let filesSkipped = 0;
   const errors: Array<{subject: string; item: string; message: string}> = [];
 
-  // Group by template category folder
-  const byCategory = new Map<string, typeof standalone>();
+  // Group by fiscal year + template category folder
+  const byGroup = new Map<string, {fy: number; catName: string; docs: typeof standalone}>();
   for (const d of standalone) {
+    const fy = resolveFiscalYearBE({date: d.date, textHint: d.subject});
     const catName =
       d.layout === 'asset-register-landscape'
-        ? 'ทะเบียนครุภัณฑ์ (A4 แนวนอน)'
+        ? 'ทะเบียนครุภัณฑ์'
         : template(d.type).name || 'หนังสือทั่วไป';
-    const arr = byCategory.get(catName) ?? [];
-    arr.push(d);
-    byCategory.set(catName, arr);
+    const groupKey = `${fy}::${catName}`;
+    const entry = byGroup.get(groupKey) ?? {fy, catName, docs: []};
+    entry.docs.push(d);
+    byGroup.set(groupKey, entry);
   }
 
   try {
-    for (const [catName, docs] of byCategory.entries()) {
-      const catDir = path.join(baseDir, safeSegment(catName, 60));
+    for (const {fy, catName, docs} of byGroup.values()) {
+      const standaloneRoot = mirrorCategoryDir(options.targetRoot, MIRROR_CATEGORIES.STANDALONE, fy);
+      const catDir = path.join(standaloneRoot, safeSegment(catName, 48));
       fs.mkdirSync(catDir, {recursive: true});
       const metaPath = path.join(catDir, '.sarabun-mirror.json');
       const meta = readMeta(metaPath);
@@ -118,9 +123,9 @@ export async function mirrorStandaloneDocumentsToDisk(
 
       for (const draft of docs) {
         const shortId = draft.id.slice(0, 6);
-        const baseName = safeSegment(`${draft.subject || 'เอกสาร'}_${shortId}`, 78);
-        const wordFile = `${baseName}.docx`;
-        const pdfFile = `${baseName}.pdf`;
+        const wordFile = buildDraftExportFilename(draft, 'docx', {extraTag: shortId});
+        const pdfFile = buildDraftExportFilename(draft, 'pdf', {extraTag: shortId});
+        const baseName = wordFile.replace(/\.docx$/i, '');
         const wordPath = path.join(catDir, wordFile);
         const pdfPath = path.join(catDir, pdfFile);
         const key = `doc:${draft.id}`;

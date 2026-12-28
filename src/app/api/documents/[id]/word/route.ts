@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireUser } from '@/lib/auth';
 import { readDraft } from '@/lib/db';
+import { buildDraftExportFilename } from '@/lib/export-filename';
 import { renderWord } from '@/lib/word';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -15,11 +16,12 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
   let draft;try {draft=readDraft(id);} catch {return NextResponse.json({error:'ไม่พบร่างหนังสือ'},{status:404});}
   const rawPart=new URL(request.url).searchParams.get('minutesPart');
   const minutesPart=rawPart==='attendance'||rawPart==='agenda'||rawPart==='minutes'?rawPart:'all';
-  const partSuffix=minutesPart==='attendance'?'-ใบเซ็นชื่อ':minutesPart==='agenda'?'-ระเบียบวาระ':minutesPart==='minutes'?'-รายงานการประชุม':'';
+  const partTag=minutesPart==='attendance'?'ใบเซ็นชื่อ':minutesPart==='agenda'?'ระเบียบวาระ':minutesPart==='minutes'?'รายงานประชุม':undefined;
+  const exportName=buildDraftExportFilename(draft,'docx',{extraTag:partTag});
   try {
     const data=await renderWord(draft,{minutesPart});
     let storageWarning='';if(minutesPart==='all'){try{saveLocalDocumentOutput(draft,'docx',data);}catch{storageWarning='local-copy-incomplete';}try{archiveDocumentBytes(draft,'docx',data);}catch{storageWarning=storageWarning||'handover-copy-incomplete';}}
-    return new NextResponse(new Uint8Array(data),{headers:{"X-Sarabun-Storage-Warning":storageWarning,'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':`attachment; filename="draft-${id}.docx"; filename*=UTF-8''${encodeURIComponent(draft.subject+partSuffix+'.docx')}`,'Cache-Control':'private, no-store'}});
+    return new NextResponse(new Uint8Array(data),{headers:{"X-Sarabun-Storage-Warning":storageWarning,'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':`attachment; filename="draft-${id}.docx"; filename*=UTF-8''${encodeURIComponent(exportName)}`,'Cache-Control':'private, no-store'}});
   } catch(error) {
     if(error instanceof MissingOverlayPageError)return NextResponse.json({error:error.message},{status:422});
     console.error('Word export failed',error);

@@ -8,7 +8,7 @@ import {
 } from '@/lib/procurement/exporters/api';
 import {CaseFolderSchema} from '@/lib/cases/schema';
 import {assembleCasePdfBinder} from '@/lib/cases/exporters/case-pdf-binder';
-import {sanitizeCaseFileName} from '@/lib/cases/exporters/portable-archive';
+import {buildUnifiedFilename} from '@/lib/export-filename';
 import {
   ensureCasesMigrated,
   loadCoreDraftsForFolder,
@@ -59,14 +59,19 @@ export async function POST(request: Request) {
       resolveCircularDrafts: resolveCircularDraftsForCase,
     });
 
-    const stageSuffix =
+    const stageTitle =
       input.mode === 'BY_STAGE' && input.stageId
-        ? `_${sanitizeCaseFileName(
-            input.folder.stages.find(s => s.id === input.stageId)?.title ?? 'stage',
-            'stage',
-          )}`
-        : '';
-    const filename = `${sanitizeCaseFileName(input.folder.title, 'case-binder')}${stageSuffix}_แฟ้มพร้อมพิมพ์.pdf`;
+        ? input.folder.stages.find(s => s.id === input.stageId)?.title
+        : undefined;
+    const filename = buildUnifiedFilename({
+      docType: 'แฟ้มรวม',
+      workType: 'แฟ้มงาน',
+      shortTitle: input.folder.title || 'สารบรรณ',
+      extraTag: stageTitle,
+      fiscalYearBE: input.folder.fiscalYearBE,
+      ext: 'pdf',
+      titleMaxLen: 30,
+    });
 
     return new Response(new Uint8Array(result.pdfBytes), {
       status: 200,

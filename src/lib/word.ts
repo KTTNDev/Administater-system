@@ -153,11 +153,11 @@ function section(page: WordPage,restartNumbering=false,highlightBlanks=false): I
     else {
       if(gap>0) children.push(new Paragraph({spacing:{before:0,after:0,line:twip(gap),lineRule:LineRuleType.EXACT}}));
       const border={style:block.bordered===false?BorderStyle.NONE:BorderStyle.SINGLE,size:4,color:block.compactCells?'000000':'555555'};
-      const cellMargins=block.bordered===false&&!block.rows.some(r=>r.header)?{top:20,bottom:20,left:40,right:40}:block.compactCells?{top:40,bottom:40,left:60,right:60}:{top:80,bottom:80,left:100,right:100};
+      const cellMargins=block.minutesSpeech?{top:20,bottom:60,left:0,right:60}:block.bordered===false&&!block.rows.some(r=>r.header)?{top:20,bottom:20,left:40,right:40}:block.compactCells?{top:40,bottom:40,left:60,right:60}:{top:80,bottom:80,left:100,right:100};
       const shadeHeader=(row:{header:boolean})=>row.header&&(block.shadedHeader||!block.plainHeader)?{fill:'F2F2F2'}:undefined;
       children.push(new Table({width:{size:twip(block.width),type:WidthType.DXA},indent:{size:twip(Math.max(0,block.x-page.left)),type:WidthType.DXA},layout:TableLayoutType.FIXED,borders:block.bordered===false?{top:border,bottom:border,left:border,right:border,insideHorizontal:border,insideVertical:border}:undefined,
         columnWidths:block.columnWidths?.map(twip)??block.rows[0]?.cells.map(cell=>twip(cell.width)),
-        rows:block.rows.map(row=>new TableRow({...(row.header?{tableHeader:true}:{}),cantSplit:true,children:row.cells.map(cell=>new TableCell({columnSpan:cell.colSpan,rowSpan:cell.rowSpan,verticalAlign:cell.verticalAlign==='middle'?'center':undefined,width:{size:twip(cell.width),type:WidthType.DXA},margins:cellMargins,borders:{top:border,bottom:border,left:border,right:border},shading:shadeHeader(row),children:paragraphs({...cell,x:0,width:cell.width,indent:0,keep:false},0,0,cell.width,highlightBlanks,true)}))}))}));
+        rows:block.rows.map(row=>new TableRow({...(row.header?{tableHeader:true}:{}),cantSplit:!block.minutesSpeech,children:row.cells.map((cell,cellIdx)=>new TableCell({columnSpan:cell.colSpan,rowSpan:cell.rowSpan,verticalAlign:cell.verticalAlign==='middle'?'center':undefined,width:{size:twip(cell.width),type:WidthType.DXA},margins:block.minutesSpeech&&cellIdx===1?{top:20,bottom:60,left:40,right:0}:cellMargins,borders:{top:border,bottom:border,left:border,right:border},shading:shadeHeader(row),children:paragraphs({...cell,x:0,width:cell.width,indent:0,keep:false},0,0,cell.width,highlightBlanks,true)}))}))}));
       children.push(new Paragraph({spacing:{before:0,after:0,line:1,lineRule:LineRuleType.EXACT}}));
     }
     bottom=block.y+block.height;

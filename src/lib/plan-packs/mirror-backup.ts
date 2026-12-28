@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createSharedMirrorRenderer} from '../shared-mirror-renderer';
 import {planActionLabel} from '../plan-defaults';
+import {buildUnifiedFilename, inferFiscalYearBEFromDate, sanitizeFilePart} from '../export-filename';
+import {MIRROR_CATEGORIES, mirrorCategoryDir, resolveFiscalYearBE} from '../mirror-paths';
 import {listPlanPackCoreBindings, listPlanPacks} from './storage';
 
 export interface PlanPackMirrorOptions {
@@ -76,7 +78,7 @@ export async function mirrorPlanPacksToDisk(
   options: PlanPackMirrorOptions,
 ): Promise<PlanPackMirrorResult> {
   const started = Date.now();
-  const baseDir = path.join(options.targetRoot, 'งานแผนพัฒนาท้องถิ่น');
+  const baseDir = options.targetRoot;
   fs.mkdirSync(baseDir, {recursive: true});
 
   const allPacks = listPlanPacks();
@@ -95,11 +97,15 @@ export async function mirrorPlanPacksToDisk(
       const p = stored.packInput;
       const modeLabel = planActionLabel(p.actionMode);
       const badge = p.formKind === 'p03' ? 'ผ.03' : 'ผ.02';
+      const packFy = resolveFiscalYearBE({
+        textHint: `${p.roundNo || ''} ${p.title || ''} ${p.planPeriod || ''}`,
+      });
+      const planCatDir = mirrorCategoryDir(options.targetRoot, MIRROR_CATEGORIES.PLAN_PACKS, packFy);
       const folderName = safeSegment(
-        `${badge}_${modeLabel}_${p.roundNo || p.planPeriod}_${p.title}`,
-        90,
+        `${badge}_${modeLabel}_${sanitizeFilePart(p.roundNo || p.title || p.planPeriod, 48)}`,
+        72,
       );
-      const packDir = path.join(baseDir, folderName);
+      const packDir = path.join(planCatDir, folderName);
       fs.mkdirSync(packDir, {recursive: true});
       folderPaths.push(packDir);
 
@@ -109,8 +115,16 @@ export async function mirrorPlanPacksToDisk(
       const bindings = listPlanPackCoreBindings(p.id);
       for (const b of bindings) {
         if (!b.draft) continue;
-        const prefix = b.doc_role === 'memo' ? '01_บันทึกข้อความขออนุมัติจัดทำร่างแผน' : `02_แบบ_${badge}_${modeLabel}`;
-        const baseName = safeSegment(`${prefix}_${p.roundNo || ''}`, 80);
+        const wordNameBase = buildUnifiedFilename({
+          seqCode: b.doc_role === 'memo' ? '01' : '02',
+          docType: b.doc_role === 'memo' ? 'บันทึก' : badge,
+          workType: 'แผนพัฒนา',
+          shortTitle: `${modeLabel} ${p.roundNo || p.title}`.trim(),
+          fiscalYearBE: inferFiscalYearBEFromDate(b.draft.date),
+          date: b.draft.date,
+          titleMaxLen: 28,
+        });
+        const baseName = wordNameBase;
         const key = `${b.doc_role}:${b.draft.id}`;
         const prev = meta.items[key];
         const unchanged =

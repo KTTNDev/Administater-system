@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {buildAnnualAssetAuditXlsx} from './asset-audit-xlsx';
 import {getActiveInventoryRepository} from './server-context';
+import {MIRROR_CATEGORIES, mirrorCategoryDir} from '../mirror-paths';
 
 export interface InventoryMirrorResult {
   targetRoot: string;
@@ -41,16 +42,15 @@ function atomicWrite(targetPath: string, data: Buffer | string): void {
 
 export async function mirrorInventoryReportToDisk(targetRoot: string): Promise<InventoryMirrorResult> {
   const started = Date.now();
-  const baseDir = path.join(targetRoot, 'คลังพัสดุและครุภัณฑ์');
-  fs.mkdirSync(baseDir, {recursive: true});
+  const now = new Date();
+  const fiscalYearBE = (now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear()) + 543;
+  const baseDir = mirrorCategoryDir(targetRoot, MIRROR_CATEGORIES.INVENTORY, fiscalYearBE);
 
   const repo = getActiveInventoryRepository();
   const record = await repo.load({bypassCache: true});
   const assets = record.data.assets ?? [];
 
-  const now = new Date();
-  const fiscalYearBE = (now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear()) + 543;
-  const fileName = `รายงานตรวจสอบครุภัณฑ์ประจำปี_${fiscalYearBE}.xlsx`;
+  const fileName = `รายงานตรวจสอบครุภัณฑ์_คลังพัสดุ_งบ${String(fiscalYearBE).slice(-2)}.xlsx`;
   const filePath = path.join(baseDir, fileName);
   const metaPath = path.join(baseDir, '.sarabun-mirror.json');
 
