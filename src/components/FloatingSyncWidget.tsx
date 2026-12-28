@@ -1,7 +1,8 @@
 'use client';
 
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {usePathname} from 'next/navigation';
+import {useDraggableFloatingPos} from '@/lib/use-draggable-floating';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -37,6 +38,12 @@ export function FloatingSyncWidget() {
   const [targetFolder, setTargetFolder] = useState(DEFAULT_DOCS_FOLDER);
   const [localError, setLocalError] = useState('');
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const syncDrag = useDraggableFloatingPos(wrapRef, {
+    storageKey: 'sarabun-float-pos:sync-widget',
+    fallbackWidth: 160,
+    fallbackHeight: 40,
+  });
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -63,7 +70,12 @@ export function FloatingSyncWidget() {
     };
   }, [open]);
 
-  if (pathname?.startsWith('/login') || pathname?.startsWith('/print') || pathname?.startsWith('/m')) {
+  if (
+    pathname?.startsWith('/login') ||
+    pathname?.startsWith('/print') ||
+    pathname?.startsWith('/m') ||
+    pathname?.startsWith('/widget')
+  ) {
     return null;
   }
 
@@ -82,6 +94,7 @@ export function FloatingSyncWidget() {
 
   return (
     <div
+      ref={wrapRef}
       className="no-print"
       style={{
         position: 'fixed',
@@ -92,6 +105,7 @@ export function FloatingSyncWidget() {
         flexDirection: 'column',
         alignItems: 'flex-end',
         gap: 8,
+        ...syncDrag.style,
       }}
     >
       {open && (
@@ -111,7 +125,24 @@ export function FloatingSyncWidget() {
             gap: 10,
           }}
         >
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
+          <div
+            onPointerDown={e => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              syncDrag.dragHandlers.onPointerDown(e);
+            }}
+            onPointerMove={syncDrag.dragHandlers.onPointerMove}
+            onPointerUp={syncDrag.dragHandlers.onPointerUp}
+            onPointerCancel={syncDrag.dragHandlers.onPointerCancel}
+            title="ลากเพื่อย้ายตำแหน่งหน้าต่างซิงก์"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              cursor: syncDrag.dragging ? 'grabbing' : 'grab',
+              userSelect: 'none',
+            }}
+          >
             <div style={{display: 'flex', alignItems: 'center', gap: 7}}>
               <FolderSync size={16} strokeWidth={1.75} color="var(--t-accent-strong, #05386B)" />
               <span style={{fontSize: 13.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
@@ -348,12 +379,13 @@ export function FloatingSyncWidget() {
 
       <button
         type="button"
+        {...syncDrag.dragHandlers}
         onClick={() => {
           setMinimized(false);
           setOpen(prev => !prev);
         }}
         aria-expanded={open}
-        title="ซิงก์แฟ้มงานและจัดซื้อจัดจ้างลงโฟลเดอร์กลาง"
+        title="ซิงก์แฟ้มงานและจัดซื้อจัดจ้างลงโฟลเดอร์กลาง (ลากเพื่อย้ายตำแหน่งได้)"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -366,7 +398,8 @@ export function FloatingSyncWidget() {
           fontSize: 12.5,
           fontWeight: 700,
           boxShadow: '0 8px 22px rgba(5, 56, 107, 0.25)',
-          cursor: 'pointer',
+          cursor: syncDrag.dragging ? 'grabbing' : 'grab',
+          userSelect: 'none',
         }}
       >
         {sync.syncing ? (

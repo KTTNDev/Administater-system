@@ -36,6 +36,7 @@ import {CORE_DRAFT_SAVED} from '@/lib/core-draft-events';
 import {useGlobalSyncStatus} from '@/lib/sync-status-store';
 import {useSaveShortcut} from '@/lib/save-shortcut';
 import {appConfirm} from '@/components/ui/AppDialogProvider';
+import {ResizableSplitPane} from '@/components/ui/ResizableSplitPane';
 import {statusLabels, type SavedDraft} from '@/lib/document';
 import {template, type DocumentType} from '@/lib/templates';
 import {validateCaseFolder} from '@/lib/cases/validator';
@@ -1204,7 +1205,17 @@ export function CaseFolderWorkspace({
       )}
 
       {/* Split 2-Pane Workspace with Independent Scrollbars: Left = Roadmap, Right = Large A4 Preview */}
-      <div className="cf-workspace-split">
+      <ResizableSplitPane
+        storageKey="sarabun-split:case-folder"
+        defaultShare={24}
+        minShare={16}
+        maxShare={55}
+        minLeftPx={220}
+        minRightPx={360}
+        fillHeight
+        className="cf-workspace-split"
+        ariaLabel="ปรับขนาดพื้นที่ลายแทงแฟ้มและพรีวิวเอกสาร"
+        left={
         <div className="cf-roadmap-pane">
           <RoadmapSidebar
             folder={folder}
@@ -1227,7 +1238,8 @@ export function CaseFolderWorkspace({
             busy={isBusy}
           />
         </div>
-
+        }
+        right={
         <section className="cf-panel cf-preview-pane" aria-label="รายละเอียดรายการและพรีวิว A4">
           {!selectedItem ? (
             <div className="cf-empty" style={{margin: 'auto'}}>
@@ -1784,7 +1796,8 @@ export function CaseFolderWorkspace({
             );
           })()}
         </section>
-      </div>
+        }
+      />
 
       {cloneModalStageId && (
         <CloneExistingDocModal

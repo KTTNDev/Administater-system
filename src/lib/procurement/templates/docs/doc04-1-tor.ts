@@ -22,6 +22,13 @@ export function buildDoc041(x: TemplateContext) {
     ...specBlocks,
     p(`๔.๒.๑ ${t.counterpartyLabel}จะต้องส่งมอบ${t.deliveryObject}ให้กับ${t.buyerLabel}ภายใน ${c.deliveryDays} วัน นับถัดจากวันที่ลงนามในสัญญา/${t.orderDocTitle} ${x.deliveryLocation}`, `๔.๒ เงื่อนไขของงาน${t.shortVerb}`),
     p(`๔.๒.๒ ${t.buyerLabel}จะจ่ายเงินให้กับ${t.counterpartyLabel} เมื่อได้รับมอบ${t.deliveryObject}ถูกต้อง ครบถ้วน และ${x.inspectorTitle}ได้ตรวจรับไว้ถูกต้อง ครบถ้วนตามคุณลักษณะที่${a.municipalityName}กำหนดไว้`),
+    ...(c.torExtraConditions ?? [])
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map((line, idx) => {
+        const hasOwnNumber = /^(?:[๔4]\.[๒2]\.[๐-๙\d]+)\s*/.test(line);
+        return p(hasOwnNumber ? line : `๔.๒.${toThaiDigits(3 + idx)} ${line}`);
+      }),
     p(`กำหนดส่งมอบ${t.deliveryObject}ภายใน ${c.deliveryDays} วัน นับถัดจากวันลงนามใน${t.orderDocTitle}`, '๕. กำหนดเวลาส่งมอบพัสดุ'),
     p('ใช้เกณฑ์พิจารณาถึงประโยชน์ของหน่วยงานของรัฐและวัตถุประสงค์ของการใช้งานเป็นสำคัญโดยการคำนึงถึงเกณฑ์ราคา', '๖. หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ'),
     p(`เบิกจ่ายตาม${x.budgetBasis} คงเหลือ ${moneyText(c.budgetRemainingBefore)} บาท`, '๗. วงเงินงบประมาณ/วงเงินที่ได้รับจัดสรร'),

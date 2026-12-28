@@ -164,6 +164,11 @@ export function cleanForExport(input:DraftCase):unknown {
       }
     }
   }
+  if(Array.isArray(cleaned.torExtraConditions)){
+    const valid=(cleaned.torExtraConditions as unknown[]).filter((s): s is string => typeof s==='string' && s.trim().length>0).map(s=>s.trim());
+    if(valid.length)cleaned.torExtraConditions=valid;
+    else delete cleaned.torExtraConditions;
+  }
   return cleaned;
 }
 export function evaluateDraft(input:DraftCase){

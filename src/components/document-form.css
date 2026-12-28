@@ -5,7 +5,9 @@
 .editor-main .eyebrow{font-size:12px;letter-spacing:0}
 .editor-main .badge{font-size:12px}
 .editor-main .editor-layout{grid-template-columns:minmax(420px,46%) minmax(0,1fr)}
-.editor-main .form-pane{background:#f4f7f6;padding:22px 24px;scroll-padding-top:86px}
+.editor-main .form-pane{background:#f4f7f6;padding:22px 24px;scroll-padding-top:86px;container-type:inline-size;container-name:form-pane}
+@container form-pane (max-width: 520px){.editor-main .field-grid{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px}.editor-main .form-intro{flex-wrap:wrap;gap:8px}}
+@container form-pane (max-width: 400px){.editor-main .form-pane{padding:14px 12px}.editor-main .form-section>summary{padding:12px 14px}}
 .editor-main .form-intro{align-items:center;margin-bottom:14px}
 .editor-main .form-intro h2{font-size:20px}
 .editor-main .form-intro p{font-size:12px;color:#61756e;margin:4px 0 0}

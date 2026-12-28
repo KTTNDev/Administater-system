@@ -630,5 +630,15 @@ describe('Procurement Doc 2 (MEMO vs ORDER) and Spec Assignees', () => {
     const d112Html = documentHtml(d112Full, {regular: '', bold: '', garuda: '', routingStamp: '', copyMark: ''});
     expect(d112Html).toContain('inspection-footnote');
     expect(d112Html.indexOf('inspection-footnote')).toBeGreaterThan(d112Html.indexOf('inspection-signatures'));
+
+    // Doc 4.1 renders custom torExtraConditions as 4.2.3, 4.2.4, ...
+    c.torExtraConditions = [
+      'พัสดุที่ส่งมอบต้องเป็นของใหม่ไม่เคยใช้งานมาก่อน',
+      '4.2.4 ผู้ขายต้องรับประกันอะไหล่และค่าแรงตลอดอายุรับประกัน',
+    ];
+    const d41Extra = mapProcurementCaseToDrafts(c, defaultAgency).find(d => d.docId === '4.1')!.draft;
+    expect(d41Extra.body).toContain('๔.๒.๓ พัสดุที่ส่งมอบต้องเป็นของใหม่ไม่เคยใช้งานมาก่อน');
+    expect(d41Extra.body).toContain('๔.๒.๔ ผู้ขายต้องรับประกันอะไหล่และค่าแรงตลอดอายุรับประกัน');
+    expect(d41Extra.body).not.toContain('๔.๒.๔ ๔.๒.๔');
   });
 });

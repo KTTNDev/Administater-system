@@ -976,13 +976,10 @@
   color: var(--t-muted, #475569);
 }
 
-/* Split 2-pane container with strict independent scrollbars */
+/* Split 2-pane container with strict independent scrollbars (columns controlled by ResizableSplitPane) */
 .cf-workspace-split {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 10px;
   overflow: hidden;
 }
 
@@ -1152,14 +1149,13 @@
   background: var(--t-desk-bg, #E2E8F0);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .cf-workspace-shell {
     height: auto;
     max-height: none;
     overflow: visible;
   }
   .cf-workspace-split {
-    grid-template-columns: 1fr;
     overflow: visible;
   }
   .cf-roadmap-pane,

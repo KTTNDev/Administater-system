@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {formatPersonPosition} from '@/lib/official-position';
+import {ResizableSplitPane} from '../ui/ResizableSplitPane';
 import {
   AlertCircle,
   AlertTriangle,
@@ -1074,10 +1075,18 @@ export function CircularProcurementWorkspace({
         </div>
       )}
 
-      {/* Main 2-column grid matching ProcurementWorkspace */}
-      <div className="pw-grid" style={{display: 'grid', gridTemplateColumns: 'minmax(420px, 1.08fr) minmax(380px, 0.92fr)', gap: 14, alignItems: 'start'}}>
-        {/* LEFT PANE: STRUCTURED FORM */}
-        <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+      {/* Main 2-column resizable split matching ProcurementWorkspace */}
+      <ResizableSplitPane
+        storageKey="sarabun-split:circular"
+        defaultShare={54}
+        minShare={24}
+        maxShare={76}
+        minLeftPx={320}
+        minRightPx={320}
+        stickyRight
+        ariaLabel="ปรับขนาดพื้นที่ฟอร์มและตัวอย่างเอกสารจัดซื้อจัดจ้างตามหนังสือเวียน"
+        left={
+        <div className="pw-circular-form" style={{display: 'flex', flexDirection: 'column', gap: 12}}>
           {/* Section tabs */}
           <div className="pw-tabs" role="tablist" style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
             {FORM_TABS.map(([id, label]) => (
@@ -2389,8 +2398,8 @@ export function CircularProcurementWorkspace({
             </section>
           )}
         </div>
-
-        {/* RIGHT PANE: LIVE COMPLIANCE ALERTS + CORE A4 PREVIEW */}
+        }
+        right={
         <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
           {/* Compliance & Smart Alert Panel */}
           <section className="pw-card" aria-label="ผลการตรวจสอบระเบียบและระยะเวลา">
@@ -2662,7 +2671,8 @@ export function CircularProcurementWorkspace({
             </div>
           </section>
         </div>
-      </div>
+        }
+      />
 
       <TableBuilderModal
         open={tableModalOpen}

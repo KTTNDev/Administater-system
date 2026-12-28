@@ -13,9 +13,10 @@ import {GripVertical, RotateCcw} from "lucide-react";
 export type EditorPaneMode = "form" | "split" | "preview";
 
 const DEFAULT_SHARE = 40;
-const MIN_SHARE = 28;
-const MAX_SHARE = 60;
-const clamp = (value: number) => Math.min(MAX_SHARE, Math.max(MIN_SHARE, value));
+const MIN_SHARE = 22;
+const MAX_SHARE = 78;
+const MIN_LEFT_PX = 280;
+const MIN_RIGHT_PX = 300;
 
 export function EditorLayout({
   children,
@@ -30,6 +31,22 @@ export function EditorLayout({
   const [dragging, setDragging] = useState(false);
   const panes = Children.toArray(children);
 
+  function clamp(value: number) {
+    let lo = MIN_SHARE;
+    let hi = MAX_SHARE;
+    const width = root.current?.getBoundingClientRect().width ?? 0;
+    if (width > 0) {
+      const pxLo = (MIN_LEFT_PX / width) * 100;
+      const pxHi = ((width - MIN_RIGHT_PX) / width) * 100;
+      if (pxLo < pxHi) {
+        lo = Math.max(lo, pxLo);
+        hi = Math.min(hi, pxHi);
+      }
+    }
+    if (lo > hi) return DEFAULT_SHARE;
+    return Math.min(hi, Math.max(lo, value));
+  }
+
   useEffect(() => {
     try {
       const stored = localStorage.getItem("sarabun-editor-share");
@@ -38,6 +55,20 @@ export function EditorLayout({
         setShare(current.current);
       }
     } catch {}
+  }, []);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const next = clamp(current.current);
+      if (Math.abs(next - current.current) > 0.25) {
+        current.current = next;
+        setShare(next);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   function change(value: number, persist = false) {

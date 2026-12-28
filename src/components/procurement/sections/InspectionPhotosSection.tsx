@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react';
-import {Building2,CheckSquare,ClipboardCheck,MapPin,Square} from 'lucide-react';
+import {Building2,CheckSquare,ClipboardCheck,FileText,MapPin,Plus,Square,Trash2} from 'lucide-react';
 import {QuickSaveCatalogButton,useFormCatalog} from '@/components/shared/FormCatalogControls';
 import {groupSubItemsForTable} from '@/lib/procurement/templates/helpers';
 import type {ComputedProcurementCase} from '@/lib/procurement/types';
@@ -58,6 +58,54 @@ export function InspectionPhotosSection({record,update,computed,onUploadBusy}:Ed
    </button>}
    <QuickSaveCatalogButton kind="place" label={d.deliveryLocation?.trim()??''} buttonText="เก็บสถานที่ลงฐานข้อมูล"/>
   </div>
+ </div>
+ <div style={{gridColumn:'1 / -1',display:'flex',flexDirection:'column',gap:8,padding:'10px 12px',borderRadius:9,border:'1px solid var(--t-border, #D8E0E8)',background:'var(--t-surface, #F8FAFC)'}}>
+  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+   <span style={{display:'inline-flex',alignItems:'center',gap:6,fontWeight:600,fontSize:13,color:'var(--t-ink, #1E293B)'}}>
+    <FileText size={14} strokeWidth={1.75}/>
+    เงื่อนไขของงาน{d.procurementType==='HIRE'?'จ้าง':d.procurementType==='RENT'?'เช่า':'ซื้อ'}เพิ่มเติม (TOR ข้อ 4.2.3 เป็นต้นไป)
+   </span>
+   <button
+    type="button"
+    onClick={()=>update(n=>{n.caseInput.torExtraConditions=[...(n.caseInput.torExtraConditions??[]),''];})}
+    style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:12,padding:'4px 10px'}}
+   >
+    <Plus size={13} strokeWidth={1.75}/> เพิ่มข้อ 4.2.{3+(d.torExtraConditions?.length??0)}
+   </button>
+  </div>
+  {(d.torExtraConditions??[]).length>0&&(
+   <div style={{display:'flex',flexDirection:'column',gap:6}}>
+    {(d.torExtraConditions??[]).map((clause,idx)=>(
+     <div key={idx} style={{display:'flex',alignItems:'flex-start',gap:6}}>
+      <span style={{fontSize:12,fontWeight:700,color:'var(--t-muted, #475569)',paddingTop:7,minWidth:34,fontVariantNumeric:'tabular-nums'}}>4.2.{3+idx}</span>
+      <textarea
+       rows={2}
+       value={clause}
+       placeholder="ระบุเงื่อนไขเพิ่มเติม เช่น พัสดุที่ส่งมอบต้องเป็นของใหม่ไม่เคยใช้งานมาก่อน หรือเงื่อนไขการติดตั้ง/อบรม..."
+       style={{flex:1,minWidth:0}}
+       onChange={e=>update(n=>{
+        const list=[...(n.caseInput.torExtraConditions??[])];
+        list[idx]=e.target.value;
+        n.caseInput.torExtraConditions=list;
+       })}
+      />
+      <button
+       type="button"
+       aria-label={`ลบเงื่อนไขข้อ 4.2.${3+idx}`}
+       title="ลบข้อนี้"
+       onClick={()=>update(n=>{
+        const list=[...(n.caseInput.torExtraConditions??[])];
+        list.splice(idx,1);
+        n.caseInput.torExtraConditions=list.length?list:undefined;
+       })}
+       style={{display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'6px 8px',minHeight:32}}
+      >
+       <Trash2 size={13} strokeWidth={1.75}/>
+      </button>
+     </div>
+    ))}
+   </div>
+  )}
  </div>
  <Check label={d.procurementType==='HIRE'?'งานจ้างถูกต้องตามขอบเขต':d.procurementType==='RENT'?'ทรัพย์สินที่เช่าถูกต้องตามขอบเขต':'พัสดุถูกต้อง'} checked={d.inspectionResult.isCorrect} onChange={v=>update(n=>{n.caseInput.inspectionResult.isCorrect=v;})}/><Check label={d.procurementType==='HIRE'?'ส่งมอบงานครบถ้วน':d.procurementType==='RENT'?'ส่งมอบทรัพย์สินครบถ้วน':'ส่งมอบครบถ้วน'} checked={d.inspectionResult.isComplete} onChange={v=>update(n=>{n.caseInput.inspectionResult.isComplete=v;})}/><Check label="มีค่าปรับ" checked={d.inspectionResult.hasPenalty} onChange={v=>update(n=>{n.caseInput.inspectionResult.hasPenalty=v;})}/></div>
  {computed&&<p className={computed.lateDays?'pw-warning':'pw-muted'}>ล่าช้า {computed.lateDays} วัน · วันละ {money(computed.dailyPenalty)} บาท · ค่าปรับรวม {money(computed.totalPenalty)} บาท</p>}

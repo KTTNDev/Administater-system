@@ -1,5 +1,7 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {ChevronDown,ChevronUp,Columns2,GripHorizontal,Layers,PictureInPicture2,X} from 'lucide-react';
+import {useDraggableFloatingPos} from '@/lib/use-draggable-floating';
 import {buildBinderManifest} from '@/lib/procurement/manifest';
 import {getProcurementTerms} from '@/lib/procurement/calculations';
 import type {DraftCase,ExternalDocSlot,ExternalFile} from '@/lib/procurement/workspace/model';
@@ -148,6 +150,34 @@ export function BinderNavigator({
   busy?:boolean;
 }){
   const [filter,setFilter]=useState<FilterMode>('ALL');
+  const [inlineOpen,setInlineOpen]=useState(false);
+  const [floatingOpen,setFloatingOpen]=useState(false);
+  const [wideFloat,setWideFloat]=useState(false);
+  const fabRef=useRef<HTMLButtonElement>(null);
+  const floatRef=useRef<HTMLElement>(null);
+  const fabDrag=useDraggableFloatingPos(fabRef,{
+    storageKey:'sarabun-float-pos:binder-fab',
+    fallbackWidth:210,
+    fallbackHeight:36,
+  });
+  const panelDrag=useDraggableFloatingPos(floatRef,{
+    storageKey:'sarabun-float-pos:binder-panel',
+    fallbackWidth:440,
+    fallbackHeight:540,
+  });
+
+  useEffect(()=>{
+    const onOpenPopup=()=>{setFloatingOpen(true);setInlineOpen(false);};
+    window.addEventListener('sarabun:open-binder-popup',onOpenPopup);
+    return()=>window.removeEventListener('sarabun:open-binder-popup',onOpenPopup);
+  },[]);
+
+  useEffect(()=>{
+    if(!floatingOpen)return;
+    const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setFloatingOpen(false);};
+    window.addEventListener('keydown',onKey);
+    return()=>window.removeEventListener('keydown',onKey);
+  },[floatingOpen]);
   const terms=getProcurementTerms(input.procurementType),total=formAmounts(input.items,input.vendor.isVatRegistered).grandTotal;
   const manifest=useMemo(
     ()=>buildBinderManifest(computed??{
@@ -212,24 +242,8 @@ export function BinderNavigator({
     ['STAGE_4',stageMeta.STAGE_4.label],
   ];
 
-  return (
-    <details id="pw-binder-board" className="pw-card pw-binder" open>
-      <summary className="pw-binder-summary">
-        <div className="pw-binder-summary-main">
-          <strong>การเรียงแฟ้ม · {manifest.length} ตำแหน่ง (+ อื่นๆ)</strong>
-          <span className="pw-binder-summary-stat">
-            ระบบสร้าง <b>{generatedCount}</b> ฉบับ · แนบภายนอก <b>{externalCount}</b> ช่อง
-            {' · '}
-            {pendingCount===0
-              ? <span className="pw-ctrl-summary-ok">เลขคุมครบ {requiredReady}/{requiredTotal} ✓</span>
-              : <span className="pw-ctrl-summary-wait">เลขคุม {requiredReady}/{requiredTotal} (รอจอง/ลงวันที่ {pendingCount})</span>}
-            {totalExternalFiles>0&&<> · แนบไฟล์แล้ว <b>{totalExternalFiles} ไฟล์ ({totalExternalPages} หน้า)</b></>}
-            {selected==='OTHER'?<> · กำลังดู: <b>หลักฐานเพิ่มเติม (อื่นๆ)</b></>:selectedRow&&<> · กำลังดู: <b>เอกสาร {selectedRow.docId}</b></>}
-          </span>
-        </div>
-        <span className="pw-binder-summary-tip">คลิกแถบเลขคุมบนการ์ดเพื่อข้ามไปกรอกเลขที่/วันที่ในขั้น 4 ได้ทันที</span>
-      </summary>
-
+  const binderBody=(
+    <>
       <div className="pw-binder-toolbar" role="group" aria-label="ตัวกรองเอกสารในแฟ้ม">
         {filters.map(([key,label])=>(
           <button
@@ -424,6 +438,133 @@ export function BinderNavigator({
           </article>
         )}
       </nav>
-    </details>
+    </>
+  );
+
+  return (
+    <>
+      <section id="pw-binder-board" className="pw-card pw-binder">
+        <div className="pw-binder-bar">
+          <div className="pw-binder-summary-main">
+            <strong>การเรียงแฟ้ม · {manifest.length} ตำแหน่ง (+ อื่นๆ)</strong>
+            <span className="pw-binder-summary-stat">
+              ระบบสร้าง <b>{generatedCount}</b> · แนบภายนอก <b>{externalCount}</b>
+              {' · '}
+              {pendingCount===0
+                ? <span className="pw-ctrl-summary-ok">เลขคุมครบ {requiredReady}/{requiredTotal}</span>
+                : <span className="pw-ctrl-summary-wait">เลขคุม {requiredReady}/{requiredTotal} (รอ {pendingCount})</span>}
+              {totalExternalFiles>0&&<> · แนบแล้ว <b>{totalExternalFiles} ไฟล์ ({totalExternalPages} หน้า)</b></>}
+              {selected==='OTHER'?<> · กำลังดู: <b>อื่นๆ</b></>:selectedRow&&<> · กำลังดู: <b>เอกสาร {selectedRow.docId}</b></>}
+            </span>
+          </div>
+          <div className="pw-binder-bar-actions">
+            <button
+              type="button"
+              className={`pw-binder-mode-btn${floatingOpen?' is-active':''}`}
+              onClick={()=>{
+                const next=!floatingOpen;
+                setFloatingOpen(next);
+                if(next)setInlineOpen(false);
+              }}
+              title="เปิดหน้าต่างลอยสำหรับดูควบคู่ขณะกรอกฟอร์ม (ลากย้ายมุมและซ่อนได้)"
+            >
+              <PictureInPicture2 size={13} strokeWidth={1.75}/>
+              <span>{floatingOpen?'ซ่อนหน้าต่างลอย':'เปิดแบบลอย'}</span>
+            </button>
+            <button
+              type="button"
+              className="pw-binder-mode-btn"
+              aria-expanded={inlineOpen}
+              onClick={()=>{
+                const next=!inlineOpen;
+                setInlineOpen(next);
+                if(next)setFloatingOpen(false);
+              }}
+            >
+              {inlineOpen?<ChevronUp size={13} strokeWidth={1.75}/>:<ChevronDown size={13} strokeWidth={1.75}/>}
+              <span>{inlineOpen?'พับเก็บ':'กางในหน้า'}</span>
+            </button>
+          </div>
+        </div>
+        {inlineOpen&&<div className="pw-binder-inline-body">{binderBody}</div>}
+      </section>
+
+      {/* Always-reachable draggable pill to show/hide the floating Binder popup while scrolling the form */}
+      <button
+        ref={fabRef}
+        type="button"
+        className={`pw-binder-fab${floatingOpen?' is-open':''}`}
+        aria-pressed={floatingOpen}
+        title={floatingOpen?'ซ่อนหน้าต่างลอยการเรียงแฟ้ม (ลากเพื่อย้ายตำแหน่งได้)':'เปิดหน้าต่างลอยการเรียงแฟ้ม (ลากเพื่อย้ายตำแหน่งได้)'}
+        style={{...fabDrag.style,cursor:fabDrag.dragging?'grabbing':'grab',userSelect:'none'}}
+        {...fabDrag.dragHandlers}
+        onClick={()=>{
+          const next=!floatingOpen;
+          setFloatingOpen(next);
+          if(next)setInlineOpen(false);
+        }}
+      >
+        <Layers size={14} strokeWidth={1.75}/>
+        <span>การเรียงแฟ้ม ({manifest.length})</span>
+        <span className={`pw-binder-fab-badge${pendingCount===0?' is-ok':' is-wait'}`}>
+          {requiredReady}/{requiredTotal}
+        </span>
+      </button>
+
+      {/* Non-blocking draggable floating Binder popup */}
+      {floatingOpen&&(
+        <aside
+          ref={floatRef}
+          className={`pw-binder-float${wideFloat?' is-wide':''}`}
+          role="dialog"
+          aria-modal="false"
+          aria-label="หน้าต่างลอยการเรียงแฟ้ม"
+          style={panelDrag.style}
+        >
+          <header
+            className="pw-binder-float-head"
+            title="ลากแถบหัวเพื่อย้ายตำแหน่งหน้าต่าง (ระบบจำตำแหน่งให้อัตโนมัติ)"
+            onPointerDown={e=>{
+              if((e.target as HTMLElement).closest('button'))return;
+              panelDrag.dragHandlers.onPointerDown(e);
+            }}
+            onPointerMove={panelDrag.dragHandlers.onPointerMove}
+            onPointerUp={panelDrag.dragHandlers.onPointerUp}
+            onPointerCancel={panelDrag.dragHandlers.onPointerCancel}
+          >
+            <div className="pw-binder-float-title">
+              <GripHorizontal size={14} strokeWidth={1.75} style={{opacity:0.6,flex:'none'}}/>
+              <strong>การเรียงแฟ้ม · {manifest.length} (+1)</strong>
+              <span className={`pw-binder-fab-badge${pendingCount===0?' is-ok':' is-wait'}`}>
+                เลขคุม {requiredReady}/{requiredTotal}
+              </span>
+            </div>
+            <div className="pw-binder-float-controls">
+              <button
+                type="button"
+                className="pw-binder-float-btn"
+                title={wideFloat?'ย่อเป็นแบบกะทัดรัด':'ขยายเป็น 2 คอลัมน์'}
+                onClick={()=>setWideFloat(v=>!v)}
+              >
+                <Columns2 size={13} strokeWidth={1.75}/>
+                <span>{wideFloat?'ย่อ':'ขยาย'}</span>
+              </button>
+              <button
+                type="button"
+                className="pw-binder-float-btn"
+                title="ซ่อนหน้าต่างลอย (Esc)"
+                aria-label="ซ่อนหน้าต่างลอยการเรียงแฟ้ม"
+                onClick={()=>setFloatingOpen(false)}
+              >
+                <X size={14} strokeWidth={1.75}/>
+              </button>
+            </div>
+          </header>
+          <div className="pw-binder-float-body">
+            {binderBody}
+          </div>
+        </aside>
+      )}
+    </>
   );
 }
