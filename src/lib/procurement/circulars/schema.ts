@@ -77,6 +77,7 @@ export const CircularCaseInputSchema = z.object({
   eventScheduleText: z.string().trim().max(500).default(''),
   tableHeadingLabel: z.string().trim().max(200).default(''),
   torObjectives: z.array(z.string().max(500)).max(10).default([]),
+  torExtraConditions: z.array(z.string().max(1000)).max(30).optional(),
   assignedOfficerName: z.string().trim().max(200).default(''),
   assignedOfficerPosition: z.string().trim().max(200).default(''),
   // ผู้ทำสัญญายืมเงิน (กรณีผู้จัดซื้อ/เจ้าของโครงการยืมเงินเองไม่ได้ ต้องให้ผู้อื่นยืมแทน)

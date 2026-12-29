@@ -485,6 +485,19 @@ export function mapCircularCaseToCoreDrafts(
         '๓.๓ ผู้ประสงค์จะเสนอราคาต้องไม่เป็นผู้มีผลประโยชน์ร่วมกันกับผู้ประสงค์จะเสนอราคารายอื่นหรือไม่เป็นผู้กระทำการอันเป็นการขัดขวางการแข่งขันราคาอย่างเป็นธรรม',
         '## ๔. รายละเอียดคุณลักษณะเฉพาะและเงื่อนไขของงาน',
         w804Item4ColTable,
+        ...(input.torExtraConditions && input.torExtraConditions.filter(s => s.trim()).length > 0
+          ? [
+              `## ๔.๒ เงื่อนไขของงาน${input.actionKind === 'HIRE' ? 'จ้าง' : input.actionKind === 'RENT' ? 'เช่า' : 'ซื้อ'}`,
+              ...input.torExtraConditions
+                .map(s => s.trim())
+                .filter(Boolean)
+                .map((line, idx) =>
+                  /^(?:[๔4]\.[๒2]\.[๐-๙\d]+)\s*/.test(line)
+                    ? toThaiDigits(line)
+                    : toThaiDigits(`4.2.${idx + 1} ${line}`),
+                ),
+            ]
+          : []),
         '## ๕. หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอ',
         'ใช้เกณฑ์พิจารณาถึงประโยชน์ของหน่วยงานของรัฐและวัตถุประสงค์ของการใช้งานเป็นสำคัญโดยการคำนึงถึงเกณฑ์ราคา',
       ].join('\n\n');
