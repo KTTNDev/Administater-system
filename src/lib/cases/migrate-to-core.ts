@@ -143,7 +143,7 @@ function legacyPayloadToCoreDraft(
     closing = clip(String(payload.closing || 'จึงเรียนมาเพื่อโปรดพิจารณา'), 200);
   } else if (docType === 'EXTERNAL_LETTER') {
     type = 'external';
-    const prefix = String(codes.externalLetterPrefix || 'ภก 52806');
+    const prefix = String(codes.externalLetterPrefix || 'ภก 52906');
     number = runningNo ? toThaiOfficialText(`${prefix}/${runningNo}`) : '';
     recipient = String(payload.recipient || '');
     reference = Array.isArray(payload.references) ? payload.references.map(String).join('\n') : '';
@@ -185,7 +185,7 @@ function legacyPayloadToCoreDraft(
       body = Array.isArray(payload.bodyParagraphs) ? payload.bodyParagraphs.map(String).join('\n') : '';
     } else {
       type = 'external';
-      const prefix = String(codes.externalLetterPrefix || 'ภก 52806');
+      const prefix = String(codes.externalLetterPrefix || 'ภก 52906');
       number = runningNo ? toThaiOfficialText(`${prefix}/${runningNo}`) : '';
       recipient = String(payload.recipient || '');
       reference = Array.isArray(payload.references) ? payload.references.map(String).join('\n') : '';

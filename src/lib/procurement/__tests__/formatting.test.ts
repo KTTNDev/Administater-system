@@ -25,6 +25,6 @@ it('rejects invalid dates, unknown fields, duplicate item IDs and invalid numeri
     const duplicate = fixture();
     duplicate.items[1].id = duplicate.items[0].id;
     expect(ProcurementCaseInputSchema.safeParse(duplicate).success).toBe(false);
-    expect(MasterDataSchema.parse({ agency: defaultAgency, signatories: fixture().signatories, vendors: [], budgetLines: [] }).agency.codes.externalLetterPrefix).toBe('ภก 52806');
+    expect(MasterDataSchema.parse({ agency: defaultAgency, signatories: fixture().signatories, vendors: [], budgetLines: [] }).agency.codes.externalLetterPrefix).toBe('ภก 52906');
     expect(() => toThaiBahtText(-1)).toThrow();
 });

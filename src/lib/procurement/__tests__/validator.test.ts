@@ -105,7 +105,7 @@ it('keeps five numbering tracks and years independent and never prints announcem
     expect(suggestNextNumber(entries, 'INTERNAL_MEMO', 2570)).toBe('1');
     expect(() => suggestNextNumber([], 'PURCHASE_ORDER', 2570, 0)).toThrow();
     const numbers = formatDocumentNumbers(fixture().docs, defaultAgency);
-    expect(numbers.doc9_contractNotice).toBe('ภก 52806/4511');
+    expect(numbers.doc9_contractNotice).toBe('ภก 52906/4511');
     expect(numbers.doc6_2_inspectorOrder).toBe('2295/2569');
     expect(numbers.doc10_purchaseOrder).toBe('สว 13/2570');
     expect(numbers.doc8_winnerAnnouncement).toBe('');
