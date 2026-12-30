@@ -85,13 +85,29 @@ export const procurementLayoutStyles=`
 .procurement-photo-grid figure{min-height:0;min-width:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm}
 .procurement-photo-frame{flex:0 1 auto;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}
 .procurement-photo-frame .appendix-img-wrap{max-width:100%;max-height:100%}
-.procurement-photo-frame img{display:block;width:100%;height:auto;max-height:74mm;object-fit:contain}
-.procurement-photo-sheet:not(.photo-columns) .procurement-photo-grid:has(figure:only-child) .procurement-photo-frame img{max-height:155mm}
-.procurement-photo-sheet:has(.inspection-committee) .procurement-photo-frame img{max-height:61mm}
-.procurement-photo-sheet:not(.photo-columns):has(.inspection-committee) .procurement-photo-grid:has(figure:only-child) .procurement-photo-frame img{max-height:130mm}
+.procurement-photo-frame img{display:block;width:100%;height:auto;max-height:72mm;object-fit:contain}
+.procurement-photo-sheet:not(.photo-columns) .procurement-photo-grid:has(figure:only-child) .procurement-photo-frame img,.procurement-photo-sheet.photo-layout-1 .procurement-photo-frame img{max-height:148mm}
+.procurement-photo-sheet.photo-layout-2-cols .procurement-photo-frame img{max-height:132mm}
+.procurement-photo-sheet.photo-layout-3-stack .procurement-photo-grid{grid-template-columns:minmax(0,1fr);gap:2.5mm}
+.procurement-photo-sheet.photo-layout-3-stack .procurement-photo-frame img{max-height:44mm}
+.procurement-photo-sheet.photo-layout-3-top1-bottom2 .procurement-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm 5mm}
+.procurement-photo-sheet.photo-layout-3-top1-bottom2 .procurement-photo-grid figure:first-child{grid-column:1/-1}
+.procurement-photo-sheet.photo-layout-3-top1-bottom2 .procurement-photo-frame img,.procurement-photo-sheet.photo-layout-4 .procurement-photo-frame img{max-height:68mm}
+.procurement-photo-sheet.photo-layout-6-2x3 .procurement-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5mm 4mm}
+.procurement-photo-sheet.photo-layout-6-2x3 .procurement-photo-frame img{max-height:43mm}
+.procurement-photo-sheet.photo-layout-6-3x2 .procurement-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3mm 3.5mm}
+.procurement-photo-sheet.photo-layout-6-3x2 .procurement-photo-frame img{max-height:66mm}
+.procurement-photo-sheet.photo-layout-6-2x3 .procurement-photo-grid figcaption,.procurement-photo-sheet.photo-layout-6-3x2 .procurement-photo-grid figcaption{font-size:13.5pt;line-height:1.05}
+.procurement-photo-sheet:has(.inspection-committee) .procurement-photo-frame img{max-height:58mm}
+.procurement-photo-sheet:not(.photo-columns):has(.inspection-committee) .procurement-photo-grid:has(figure:only-child) .procurement-photo-frame img,.procurement-photo-sheet.photo-layout-1:has(.inspection-committee) .procurement-photo-frame img{max-height:122mm}
+.procurement-photo-sheet.photo-layout-2-cols:has(.inspection-committee) .procurement-photo-frame img{max-height:108mm}
+.procurement-photo-sheet.photo-layout-3-stack:has(.inspection-committee) .procurement-photo-frame img{max-height:36mm}
+.procurement-photo-sheet.photo-layout-3-top1-bottom2:has(.inspection-committee) .procurement-photo-frame img,.procurement-photo-sheet.photo-layout-4:has(.inspection-committee) .procurement-photo-frame img{max-height:56mm}
+.procurement-photo-sheet.photo-layout-6-2x3:has(.inspection-committee) .procurement-photo-frame img{max-height:35mm}
+.procurement-photo-sheet.photo-layout-6-3x2:has(.inspection-committee) .procurement-photo-frame img{max-height:54mm}
 .procurement-photo-grid figcaption{flex:none;font-size:16pt;line-height:1.05;text-align:center}
 .photo-columns .procurement-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.photo-columns .procurement-photo-grid:has(figure:only-child){grid-template-columns:minmax(0,1fr)}
+.photo-columns:not(.photo-layout-6-3x2) .procurement-photo-grid:has(figure:only-child){grid-template-columns:minmax(0,1fr)}
 .procurement-photo-certification{flex:none;break-inside:avoid}
 .procurement-photo-certification>.body-text{text-align:center;text-align-last:center;text-indent:0;margin-left:56mm;width:104mm;padding-right:12mm}
 .procurement-photo-certification:has(.inspection-committee)>.body-text{margin-left:0;width:100%;padding-right:0;text-align:center;text-align-last:center}

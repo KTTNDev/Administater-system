@@ -24,7 +24,7 @@ export interface SignatureCluster {
 }
 export interface PhotoGridBlock {
   kind: 'photo-grid'; photos: {source: string; alt: string}[];
-  columns: 1 | 2; maxHeightCm: number;
+  columns: 1 | 2 | 3; maxHeightCm: number;
 }
 export interface MetadataBlock { kind: 'metadata'; columns: string[][] }
 export interface CheckboxesBlock { kind: 'checkboxes'; groups: {label: string; choices: {text: string; checked: boolean}[]}[] }

@@ -1,6 +1,7 @@
 import {useRef,useState} from 'react';
 import {Building2,CheckSquare,ClipboardCheck,FileText,MapPin,Plus,Square,Trash2} from 'lucide-react';
 import {QuickSaveCatalogButton,useFormCatalog} from '@/components/shared/FormCatalogControls';
+import {AppendixLayoutPicker} from '@/components/ui/AppendixLayoutPicker';
 import {groupSubItemsForTable} from '@/lib/procurement/templates/helpers';
 import type {ComputedProcurementCase} from '@/lib/procurement/types';
 import {Field,Check,money,type EditorProps} from '../fields';
@@ -145,6 +146,15 @@ export function InspectionPhotosSection({record,update,computed,onUploadBusy}:Ed
   </div>
  </details>
  <div className="pw-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void upload(e.dataTransfer.files);}}><label>ลากรูปมาวาง หรือเลือกรูปตรวจรับ<input ref={input} aria-label="รูปตรวจรับ" type="file" multiple accept="image/*" disabled={uploading} onChange={e=>{if(e.target.files)void upload(e.target.files);}}/></label><small>ระบบหมุนภาพและย่อให้อัตโนมัติ · ไม่เกิน 20 รูป / ครั้ง</small></div>{uploading&&<p role="status">กำลังปรับขนาดรูป…</p>}{error&&<p role="alert" className="pw-error">{error}</p>}
+ <div style={{marginTop:10,padding:'10px 12px',borderRadius:9,border:'1px solid var(--t-border, #D8E0E8)',background:'var(--t-surface, #F2F4F7)'}}>
+  <AppendixLayoutPicker
+   value={d.attachments.photoLayout??'auto'}
+   onChange={layout=>update(n=>{n.caseInput.attachments.photoLayout=layout;})}
+   photoCount={d.attachments.photoPaths.length}
+   mode="procurement"
+   label="รูปแบบวางรูปตรวจรับ (เอกสาร 11.3 · สูงสุด 6 รูป/แผ่น)"
+  />
+ </div>
  <div className="pw-thumbnails">{d.attachments.photoPaths.map((src,i)=><figure key={i}><img src={src} alt={`ภาพตรวจรับ ${i+1}`}/><figcaption>ภาพ {i+1}<button aria-label={`เลื่อนภาพ ${i+1} ขึ้น`} disabled={!i} onClick={()=>update(n=>{const photos=n.caseInput.attachments.photoPaths;[photos[i-1],photos[i]]=[photos[i],photos[i-1]];})}>↑</button><button aria-label={`เลื่อนภาพ ${i+1} ลง`} disabled={i===d.attachments.photoPaths.length-1} onClick={()=>update(n=>{const photos=n.caseInput.attachments.photoPaths;[photos[i+1],photos[i]]=[photos[i],photos[i+1]];})}>↓</button><button aria-label={`ลบภาพ ${i+1}`} onClick={()=>update(n=>{n.caseInput.attachments.photoPaths.splice(i,1);})}>ลบ</button></figcaption></figure>)}</div>
  <Field path="attachments.photoCaptionOverride" label="คำบรรยายภาพ (ใช้คำมาตรฐานเมื่อเว้นว่าง)" value={d.attachments.photoCaptionOverride??''} onChange={v=>update(n=>{n.caseInput.attachments.photoCaptionOverride=v;})}/></section>;
 }

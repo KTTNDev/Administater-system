@@ -41,7 +41,7 @@ export function syncProcurementDraft<T extends Draft>(current:T, generated:Draft
   // The photo sheet's title is generated content; generated attachment pages merge cleanly while preserving user-added appendixPages.
   const fields=[
     ...SYNC_CONTENT_FIELDS,
-    ...(generated.procurementSource?.docId==='11.3'?['appendixTitle'] as const:[]),
+    ...(generated.procurementSource?.docId==='11.3'?['appendixTitle','appendixLayout'] as const:[]),
   ];
   for(const key of fields){
     if(JSON.stringify(current[key])!==JSON.stringify(generated[key]))changed=true;
@@ -153,6 +153,7 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
       proposers:multiSigners.slice(1).map(s=>({name:s.name,position:position(s)||'กรรมการ'})),opinions:doc12Opinions,
       appendixPages:[...modelAppendixPages,...doc1AppendixPages],
       appendixTitle:docId==='11.3'?model.header.lines.join('\n'):'',
+      appendixLayout:docId==='11.3'?(c.attachments.photoLayout??'auto'):'auto',
     });
     return {docId,copies:model.copies,draft};
   });

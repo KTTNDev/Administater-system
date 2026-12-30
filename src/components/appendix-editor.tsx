@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowDown,ArrowUp,ImagePlus,Move,RotateCcw,Trash2 } from "lucide-react";
 import type { Draft } from "@/lib/document";
+import { AppendixLayoutPicker } from "@/components/ui/AppendixLayoutPicker";
 import { fitAppendixImage, isFreeAppendixImage } from "@/lib/floating-item";
 import { uploadAppendixImage } from "@/app/appendix-actions";
 
@@ -16,7 +17,7 @@ export function AppendixEditor({title,layout,images,pages=1,sources,onTitle,onLa
  function resetAuto(id:string){onImages(images.map(image=>image.id===id?{...image,page:undefined,xMm:undefined,yMm:undefined}:image));}
  return <details className="form-section appendix-editor" open={images.length>0}><summary><span className="step-number">＋</span><strong>เอกสารแนบท้าย · ภาพประกอบ</strong><span>{images.length} ภาพ</span></summary><div className="field-grid">
   <label className="wide">หัวเรื่องเอกสารแนบท้าย<input value={title} maxLength={200} onChange={e=>onTitle(e.target.value)} placeholder="เช่น ภาพประกอบแสดงอุปกรณ์อินเทอร์เน็ตด้านจำนวน 2 หมายเลข"/></label>
-  <label className="wide">รูปแบบจัดหน้า<select value={layout} onChange={e=>onLayout(e.target.value as Draft["appendixLayout"])}><option value="auto">อัตโนมัติตามแนวภาพ (แนะนำ)</option><option value="stack">เรียงเต็มความกว้าง ทีละภาพ</option><option value="columns">วาง 2 คอลัมน์</option></select></label>
+  <div className="wide"><AppendixLayoutPicker value={layout} onChange={onLayout} photoCount={images.length} mode="appendix" label="รูปแบบจัดหน้า (1–6 รูป/แผ่น)"/></div>
   <p className="field-note wide">จับลากรูปในตัวอย่าง A4 ด้านขวาด้วยเมาส์เพื่อวางตำแหน่งอิสระ (ลากข้ามหน้าได้) หรือคลิกรูปแล้วลากจุดสีฟ้ามุมขวาล่างเพื่อย่อ–ขยายขนาดเหมือนกล่องข้อความ</p>
   <label className="wide appendix-upload">{busy?"กำลังจัดเก็บภาพ…":<><ImagePlus size={17}/> เพิ่มภาพ PNG หรือ JPEG</>}<input type="file" accept="image/png,image/jpeg" disabled={busy||images.length>=20} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value="";if(file)void add(file)}}/></label>
   {error&&<p className="wide overflow-alert" role="alert">{error}</p>}
