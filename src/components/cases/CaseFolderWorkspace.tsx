@@ -37,6 +37,8 @@ import {useGlobalSyncStatus} from '@/lib/sync-status-store';
 import {useSaveShortcut} from '@/lib/save-shortcut';
 import {appConfirm} from '@/components/ui/AppDialogProvider';
 import {ResizableSplitPane} from '@/components/ui/ResizableSplitPane';
+import {WorkLockHistoryBar} from '@/components/ui/WorkLockHistoryBar';
+import type {WorkLock} from '@/lib/work-lock-history';
 import {statusLabels, type SavedDraft} from '@/lib/document';
 import {template, type DocumentType} from '@/lib/templates';
 import {validateCaseFolder} from '@/lib/cases/validator';
@@ -208,6 +210,7 @@ export function CaseFolderWorkspace({
   const [serverIssues, setServerIssues] = useState<CaseValidationIssue[] | null>(null);
   const [linkModalStageId, setLinkModalStageId] = useState<string | null>(null);
   const [cloneModalStageId, setCloneModalStageId] = useState<string | null>(null);
+  const [folderLock, setFolderLock] = useState<WorkLock | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(initialFolder.title);
   const [exportOpen, setExportOpen] = useState(false);
@@ -1079,11 +1082,26 @@ export function CaseFolderWorkspace({
             ส่งออก PDF/Word
           </button>
 
+          <WorkLockHistoryBar
+            module="case_folder"
+            entityId={folder.id}
+            refreshKey={folder.updatedAt}
+            onLockChange={setFolderLock}
+            onRestored={() => window.location.reload()}
+            compact
+          />
+
           <button
             type="button"
             className="cf-btn cf-btn-primary cf-btn-xs"
-            disabled={isBusy || syncStatus.syncing}
-            title={syncStatus.syncing ? 'กำลังซิงก์โฟลเดอร์อยู่ รอซิงก์เสร็จก่อนบันทึก' : undefined}
+            disabled={isBusy || syncStatus.syncing || Boolean(folderLock)}
+            title={
+              folderLock
+                ? 'แฟ้มงานนี้ถูกล็อคอยู่ กดปลดล็อคก่อนบันทึก'
+                : syncStatus.syncing
+                  ? 'กำลังซิงก์โฟลเดอร์อยู่ รอซิงก์เสร็จก่อนบันทึก'
+                  : undefined
+            }
             onClick={() => void handleSave()}
           >
             <Save size={13} />

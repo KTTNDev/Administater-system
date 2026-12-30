@@ -23,6 +23,7 @@ import {
   mergeVariablesFromRules,
 } from '@/lib/cases/templatizer';
 import {CaseConflictError} from '@/lib/cases/repository';
+import {assertWorkNotLocked, diffCaseFolders, recordWorkRevision} from '@/lib/work-lock-history';
 import {CaseFolderSchema, CaseVariableKindSchema} from '@/lib/cases/schema';
 import {
   createCircularCaseForFolder,
@@ -289,12 +290,32 @@ export async function POST(request: Request) {
 
     switch (cmd.action) {
       case 'upsertFolder': {
+        const prevState = sqliteCaseRepository.load();
+        const prevFolder = prevState.data.folders.find(f => f.id === cmd.folder.id) ?? null;
+        if (prevFolder) assertWorkNotLocked('case_folder', cmd.folder.id);
         const nextFolder = {...cmd.folder, updatedAt: new Date().toISOString()};
-        sqliteCaseRepository.upsertFolder(nextFolder);
+        const savedState = sqliteCaseRepository.upsertFolder(nextFolder);
+        try {
+          const changes = diffCaseFolders(
+            prevFolder as unknown as Record<string, unknown> | null,
+            nextFolder as unknown as Record<string, unknown>,
+          );
+          if (!prevFolder || changes.length > 0) {
+            recordWorkRevision({
+              module: 'case_folder',
+              entityId: nextFolder.id,
+              version: savedState.version,
+              action: 'SAVE',
+              changes,
+              snapshot: nextFolder,
+            });
+          }
+        } catch {}
         createdId = nextFolder.id;
         break;
       }
       case 'renameFolder': {
+        assertWorkNotLocked('case_folder', cmd.folderId);
         const current = sqliteCaseRepository.load();
         const folder = current.data.folders.find(f => f.id === cmd.folderId);
         if (!folder) throw new Error('ไม่พบแฟ้มงานที่ระบุ');
@@ -304,7 +325,17 @@ export async function POST(request: Request) {
           title: nextTitle,
           updatedAt: new Date().toISOString(),
         };
-        sqliteCaseRepository.upsertFolder(updatedFolder);
+        const savedState = sqliteCaseRepository.upsertFolder(updatedFolder);
+        try {
+          recordWorkRevision({
+            module: 'case_folder',
+            entityId: folder.id,
+            version: savedState.version,
+            action: 'SAVE',
+            changes: [{field: 'ชื่อแฟ้มงาน', before: folder.title, after: nextTitle}],
+            snapshot: updatedFolder,
+          });
+        } catch {}
         // Sync folderName metadata on linked Core drafts so Core Editor back-links stay accurate.
         for (const item of folder.items) {
           if (item.kind !== 'CORE_DOCUMENT') continue;
@@ -392,6 +423,7 @@ export async function POST(request: Request) {
         break;
       }
       case 'deleteFolder': {
+        assertWorkNotLocked('case_folder', cmd.folderId);
         sqliteCaseRepository.deleteFolder(cmd.folderId);
         break;
       }

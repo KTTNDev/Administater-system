@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { documentSchema, type Draft, type SavedDraft } from "./document";
+import { assertWorkNotLocked, diffCoreDrafts, recordWorkRevision } from "./work-lock-history";
 class SQLiteDatabase {
   private readonly connection: DatabaseSync;
   constructor(file: string) { this.connection = new DatabaseSync(file); }
@@ -175,15 +176,16 @@ export function writeDraftBatch(writes:readonly DraftWrite[], onSaved?:(saved:Sa
     const dupErrors:string[]=[];
     const prepared=parsed.map(({input,id,version,reservationOwner,allowDuplicateNumber})=>{
       const key = id || randomUUID();
+      if(id)assertWorkNotLocked('document',id);
       const previous=id?readDraft(id):null;
       if(!allowDuplicateNumber&&(!previous||normalizeNumber(previous.number)!==normalizeNumber(input.number)||previous.date.slice(0,4)!==input.date.slice(0,4))){
         try{checkNumber(input,key,reservationOwner);}
         catch(err){if(err instanceof DuplicateNumberError)dupErrors.push(err.message);else throw err;}
       }
-      return {input,id,version,key};
+      return {input,id,version,key,previous};
     });
     if(dupErrors.length)throw new DuplicateNumberError(dupErrors.join('; '));
-    const results=prepared.map(({input,id,version,key})=>{
+    const results=prepared.map(({input,id,version,key,previous})=>{
     const data=JSON.stringify(input);
     if (id) {
       const result = db().prepare("UPDATE documents SET data=?, version=version+1, updated_at=? WHERE id=? AND version=? AND deleted_at IS NULL").run(data, now, id, version ?? -1);
@@ -191,6 +193,12 @@ export function writeDraftBatch(writes:readonly DraftWrite[], onSaved?:(saved:Sa
     } else db().prepare("INSERT INTO documents(id,data,created_at,updated_at) VALUES(?,?,?,?)").run(key, data, now, now);
     const saved = readDraft(key);
     db().prepare("INSERT INTO audit(document_id,action,version,at) VALUES(?,?,?,?)").run(key, id ? "update" : "create", saved.version, now);
+    try{
+      const changes=diffCoreDrafts(previous as unknown as Record<string,unknown>|null,saved as unknown as Record<string,unknown>);
+      if(!previous||changes.length>0){
+        recordWorkRevision({module:'document',entityId:saved.id,version:saved.version,action:'SAVE',changes,snapshot:saved});
+      }
+    }catch{}
     return saved;
     });
     onSaved?.(results);
@@ -202,6 +210,7 @@ export function writeDraft(input: Draft, id?: string, version?: number) {
   return writeDraftBatch([{input,id,version}])[0];
 }
 export function removeDraft(id: string, version: number) {
+  assertWorkNotLocked('document',id);
   db().transaction(() => {
     const result = db().prepare("UPDATE documents SET deleted_at=?,version=version+1 WHERE id=? AND version=? AND deleted_at IS NULL").run(new Date().toISOString(),id, version);
     if (!result.changes) throw new Error("ข้อมูลเปลี่ยนแปลงแล้ว กรุณาโหลดรายการใหม่");
