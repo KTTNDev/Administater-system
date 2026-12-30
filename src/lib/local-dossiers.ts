@@ -15,6 +15,9 @@ function recordResult(key:string,error?:unknown){
 // DB remains authoritative. A disk error never turns a committed save into a
 // misleading failure/retry that could create a duplicate document.
 export function mirrorLocalOwner(kind:string,id:string){
+ // Legacy root-level mirroring (`หนังสือราชการ\`, `.sarabun-file-index.json`) is superseded
+ // by Option 1 fiscal-year folder sync (`ปีงบ XXXX\01_..06_`). Keep active only in unit tests.
+ if(process.env.NODE_ENV!=='test')return '';
  const key=kind+':'+id;
  try{const result=mirrorWorkspaceFiles(db(),localFilesRoot(),{kind,id});const bad=result.find(r=>!r.ok);if(bad)throw Error(bad.error||'ไฟล์อ้างอิงไม่ครบ: '+bad.missing?.map(x=>x.id).join(', '));recordResult(key);return '';}
  catch(error){recordResult(key,error);return 'บันทึกในฐานข้อมูลแล้ว แต่จัดแฟ้มในเครื่องยังไม่ครบ กรุณาตรวจที่ตั้งค่า → ที่เก็บและสำรองข้อมูล';}

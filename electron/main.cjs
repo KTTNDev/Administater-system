@@ -762,7 +762,39 @@ app.on('second-instance', () => {
   }
 });
 
-app.on('before-quit', () => {
+let exitSyncDone = false;
+async function runAutoExitCloudSync() {
+  if (!activePort) return;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    await fetch(`http://127.0.0.1:${activePort}/api/settings/two-pc-sync`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-workworkwork-exit-sync': '1',
+      },
+      body: JSON.stringify({action: 'push', reason: 'auto-exit'}),
+      signal: controller.signal,
+    }).catch(() => {});
+    clearTimeout(timer);
+  } catch {
+    // non-fatal on quit
+  }
+}
+
+app.on('before-quit', event => {
+  if (!exitSyncDone && activePort) {
+    event.preventDefault();
+    exitSyncDone = true;
+    isQuitting = true;
+    void runAutoExitCloudSync().finally(() => {
+      globalShortcut.unregisterAll();
+      stopEmbeddedServer();
+      app.quit();
+    });
+    return;
+  }
   isQuitting = true;
   globalShortcut.unregisterAll();
   stopEmbeddedServer();
@@ -771,7 +803,6 @@ app.on('before-quit', () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     isQuitting = true;
-    stopEmbeddedServer();
     app.quit();
   }
 });
