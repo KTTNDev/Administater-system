@@ -1,4 +1,5 @@
-import {documentModel, paragraph as p, table, groupSubItemsForTable, vatFooter, hasSpecAttachment, specAttachmentTitle, cluster, signatory, dateText, moneyText, text, type TemplateContext} from '../helpers';
+import {toThaiDigits} from '../../formatting';
+import {documentModel, paragraph as p, table, groupSubItemsForTable, formatItemQtyCell, formatItemUnitCell, vatFooter, hasSpecAttachment, specAttachmentTitle, cluster, signatory, dateText, moneyText, text, type TemplateContext} from '../helpers';
 export function buildDoc10(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
   const first = c.items[0];
@@ -6,8 +7,9 @@ export function buildDoc10(x: TemplateContext) {
   const allSameQtyUnit =
     c.items.length > 0 &&
     first.quantity > 0 &&
+    !first.durationQty &&
     sharedUnit !== '' &&
-    c.items.every(item => item.quantity === first.quantity && item.unit.trim() === sharedUnit);
+    c.items.every(item => !item.durationQty && item.quantity === first.quantity && item.unit.trim() === sharedUnit);
   const totalSatang = Math.round(c.grandTotal * 100);
   const summaryRow: string[] = allSameQtyUnit
     ? [
@@ -18,11 +20,20 @@ export function buildDoc10(x: TemplateContext) {
         totalSatang % first.quantity === 0 ? moneyText(totalSatang / first.quantity / 100) : '-',
         x.total,
       ]
-    : ['๑', `${x.title} จำนวน ${x.count} รายการ`, '๑', 'โครงการ', x.total, x.total];
+    : c.items.length === 1 && first.durationQty && first.durationQty > 0
+      ? [
+          '๑',
+          first.description,
+          formatItemQtyCell(first),
+          formatItemUnitCell(first),
+          first.pricingMode === 'LUMP_SUM' ? '-' : moneyText(first.unitPrice),
+          x.total,
+        ]
+      : ['๑', `${x.title} จำนวน ${x.count} รายการ`, '๑', 'โครงการ', x.total, x.total];
 
   const rows = x.options.poTableMode === 'ITEMIZED'
     ? c.items.flatMap((item, i) => [
-        [String(i + 1), item.description, String(item.quantity), item.unit, item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice), moneyText(c.lineTotals[i])],
+        [String(i + 1), item.description, formatItemQtyCell(item), formatItemUnitCell(item), item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice), moneyText(c.lineTotals[i])],
         ...groupSubItemsForTable(item.subItems).map(sub => ['', sub, '', '', '', '']),
       ])
     : [summaryRow];
@@ -48,5 +59,31 @@ export function buildDoc10(x: TemplateContext) {
       signatory({id: c.vendor.id, fullName: c.vendor.contactPersonName, position: c.vendor.contactPersonTitle}, `ผู้รับ${t.orderDocTitle}`, c.docs.doc10_purchaseOrder.date),
     ]),
   ]);
+  if (c.poAttachment?.enabled) {
+    const poa = c.poAttachment;
+    const attachTitle = poa.title?.trim() || `รายละเอียดแนบท้าย${t.orderDocTitle}`;
+    const clauses = (poa.clauses ?? []).map(line => line.trim()).filter(Boolean);
+    const detailLines = (poa.specificDetails ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    doc.pages.push({
+      purpose: 'attachment',
+      heading: [
+        text(attachTitle),
+        text(`${t.actionVerb}${x.title} จำนวน ${x.count} รายการ โดยวิธีเฉพาะเจาะจง`),
+        text(`แนบท้าย${t.orderDocTitle} เลขที่ ${x.poNumber} ลงวันที่ ${dateText(c.docs.doc10_purchaseOrder.date)}`),
+      ],
+      blocks: [
+        p(`ข้อ ๑. ${t.buyerLabel}ตกลง${t.shortVerb}และ${t.counterpartyLabel}ตกลงรับ${t.shortVerb}ดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ เป็นเงินทั้งสิ้น ${x.total} บาท (${x.amountWords}) ตามรายละเอียดดังนี้`, 'รายละเอียดทั่วไป'),
+        ...detailLines.map(line => p(line, undefined, false)),
+        ...clauses.map((clause, idx) => {
+          const hasNum = /^(?:[๑-๙\d]+\.[๑-๙\d]+|[๑-๙\d]+\.)\s*/.test(clause);
+          return p(hasNum ? clause : `๑.${toThaiDigits(idx + 1)} ${clause}`, undefined, false);
+        }),
+        cluster([], [
+          signatory(c.signatories.divisionDirector, t.orderingPartyLabel),
+          signatory({id: c.vendor.id, fullName: c.vendor.contactPersonName, position: c.vendor.contactPersonTitle}, `ผู้รับ${t.orderDocTitle}`),
+        ]),
+      ],
+    });
+  }
   return doc;
 }

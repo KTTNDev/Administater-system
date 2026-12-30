@@ -1,7 +1,8 @@
 import {useRef,useState} from 'react';
-import {Building2,CheckSquare,ClipboardCheck,FileText,MapPin,Plus,Square,Trash2} from 'lucide-react';
+import {Building2,CheckSquare,ClipboardCheck,Copy,FileStack,FileText,MapPin,Plus,Square,Trash2} from 'lucide-react';
 import {QuickSaveCatalogButton,useFormCatalog} from '@/components/shared/FormCatalogControls';
 import {AppendixLayoutPicker} from '@/components/ui/AppendixLayoutPicker';
+import {TorPresetPicker} from '../TorPresetPicker';
 import {groupSubItemsForTable} from '@/lib/procurement/templates/helpers';
 import type {ComputedProcurementCase} from '@/lib/procurement/types';
 import {Field,Check,money,type EditorProps} from '../fields';
@@ -74,6 +75,10 @@ export function InspectionPhotosSection({record,update,computed,onUploadBusy}:Ed
     <Plus size={13} strokeWidth={1.75}/> เพิ่มข้อ 4.2.{3+(d.torExtraConditions?.length??0)}
    </button>
   </div>
+  <TorPresetPicker
+   currentClauses={d.torExtraConditions??[]}
+   onApply={next=>update(n=>{n.caseInput.torExtraConditions=next.length?next:undefined;})}
+  />
   {(d.torExtraConditions??[]).length>0&&(
    <div style={{display:'flex',flexDirection:'column',gap:6}}>
     {(d.torExtraConditions??[]).map((clause,idx)=>(
@@ -145,7 +150,75 @@ export function InspectionPhotosSection({record,update,computed,onUploadBusy}:Ed
    </div>}
   </div>
  </details>
- <div className="pw-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void upload(e.dataTransfer.files);}}><label>ลากรูปมาวาง หรือเลือกรูปตรวจรับ<input ref={input} aria-label="รูปตรวจรับ" type="file" multiple accept="image/*" disabled={uploading} onChange={e=>{if(e.target.files)void upload(e.target.files);}}/></label><small>ระบบหมุนภาพและย่อให้อัตโนมัติ · ไม่เกิน 20 รูป / ครั้ง</small></div>{uploading&&<p role="status">กำลังปรับขนาดรูป…</p>}{error&&<p role="alert" className="pw-error">{error}</p>}
+ <details open={Boolean(d.negotiationRecord?.enabled||d.poAttachment?.enabled||d.inspectionResult.includeDeliveryNoteDraft)} style={{marginTop:10,border:'1px solid var(--t-border)',borderRadius:10,padding:'10px 12px',background:'var(--t-surface)'}}>
+  <summary style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,cursor:'pointer',fontWeight:600,fontSize:13.5,color:'var(--t-text)'}}>
+   <span style={{display:'inline-flex',alignItems:'center',gap:7}}>
+    <FileStack size={15} strokeWidth={1.75}/>
+    เอกสารเสริมประจำแฟ้ม (ต่อรองราคา · แนบท้ายใบสั่งจ้าง · ร่างใบส่งมอบงาน)
+   </span>
+   <span style={{fontSize:12,fontWeight:500,fontVariantNumeric:'tabular-nums',color:'var(--t-accent)'}}>
+    {[d.negotiationRecord?.enabled,d.poAttachment?.enabled,d.inspectionResult.includeDeliveryNoteDraft].filter(Boolean).length}/3 เปิดใช้
+   </span>
+  </summary>
+  <div style={{marginTop:10,display:'flex',flexDirection:'column',gap:12}}>
+   <div style={{display:'flex',flexDirection:'column',gap:8,padding:'9px 10px',borderRadius:8,border:'1px solid var(--t-border)',background:'var(--t-bg)'}}>
+    <Check label="สร้างบันทึกหลักฐานการต่อรองราคา (แนบท้ายเอกสาร 7 · รายงานผลการพิจารณา)" checked={Boolean(d.negotiationRecord?.enabled)} onChange={v=>update(n=>{n.caseInput.negotiationRecord={...(n.caseInput.negotiationRecord??{enabled:false,outcome:'CONFIRM_PRICE' as const}),enabled:v};})}/>
+    {d.negotiationRecord?.enabled&&(
+     <div className="pw-grid">
+      <Field path="negotiationRecord.quotationDate" label="วันที่ใบเสนอราคา" type="date" value={d.negotiationRecord.quotationDate??''} onChange={v=>update(n=>{if(n.caseInput.negotiationRecord)n.caseInput.negotiationRecord.quotationDate=v||undefined;})}/>
+      <Field path="negotiationRecord.negotiationDate" label="วันที่ต่อรองราคา" type="date" value={d.negotiationRecord.negotiationDate??''} onChange={v=>update(n=>{if(n.caseInput.negotiationRecord)n.caseInput.negotiationRecord.negotiationDate=v||undefined;})}/>
+      <label className="pw-field">
+       <span>ผลการต่อรองราคา</span>
+       <select value={d.negotiationRecord.outcome??'CONFIRM_PRICE'} onChange={e=>update(n=>{if(n.caseInput.negotiationRecord)n.caseInput.negotiationRecord.outcome=e.target.value as 'CONFIRM_PRICE'|'REDUCE_PRICE'|'BLANK';})}>
+        <option value="CONFIRM_PRICE">ยืนยันราคาเดิม (ติ๊กเลือกอัตโนมัติ)</option>
+        <option value="REDUCE_PRICE">ยินยอมลดราคาลงเหลือ...</option>
+        <option value="BLANK">เว้นช่องว่างไว้ติ๊กด้วยมือ</option>
+       </select>
+      </label>
+      {d.negotiationRecord.outcome==='REDUCE_PRICE'&&(
+       <Field path="negotiationRecord.reducedPrice" label="ราคาที่ลดลงเหลือ (บาท)" type="number" value={d.negotiationRecord.reducedPrice??''} onChange={v=>update(n=>{if(n.caseInput.negotiationRecord)n.caseInput.negotiationRecord.reducedPrice=v?Number(v):undefined;})}/>
+      )}
+     </div>
+    )}
+   </div>
+   <div style={{display:'flex',flexDirection:'column',gap:8,padding:'9px 10px',borderRadius:8,border:'1px solid var(--t-border)',background:'var(--t-bg)'}}>
+    <Check label={`สร้างรายละเอียดแนบท้าย${d.procurementType==='HIRE'?'ใบสั่งจ้าง':d.procurementType==='RENT'?'ใบสั่งเช่า':'ใบสั่งซื้อ'} (แนบท้ายเอกสาร 10)`} checked={Boolean(d.poAttachment?.enabled)} onChange={v=>update(n=>{n.caseInput.poAttachment={...(n.caseInput.poAttachment??{enabled:false}),enabled:v};})}/>
+    {d.poAttachment?.enabled&&(
+     <div style={{display:'flex',flexDirection:'column',gap:8}}>
+      <Field path="poAttachment.title" label="ชื่อหัวเอกสารแนบท้าย (เว้นว่าง = ใช้ชื่อมาตรฐาน)" value={d.poAttachment.title??''} example="รายละเอียดแนบท้ายใบสั่งจ้าง" onChange={v=>update(n=>{if(n.caseInput.poAttachment)n.caseInput.poAttachment.title=v||undefined;})}/>
+      <label className="pw-field">
+       <span>รายละเอียดเฉพาะเพิ่มเติม (เช่น หมายเลขทะเบียนรถ วันที่เดินทาง หรือรายละเอียดพื้นที่ปฏิบัติงาน)</span>
+       <textarea rows={3} value={d.poAttachment.specificDetails??''} placeholder="เช่น รถโดยสารปรับอากาศ 2 ชั้น จำนวน 2 คัน หมายเลขทะเบียน 31-7218 ภูเก็ต และ 30-1946 กระบี่ เดินทางระหว่างวันที่ 18 - 25 มกราคม 2569" onChange={e=>update(n=>{if(n.caseInput.poAttachment)n.caseInput.poAttachment.specificDetails=e.target.value||undefined;})}/>
+      </label>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+       <span style={{fontSize:12.5,fontWeight:600,color:'var(--t-text)'}}>ข้อกำหนดแนบท้ายสัญญา ({(d.poAttachment.clauses??[]).length} ข้อ)</span>
+       <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+        {(d.torExtraConditions??[]).length>0&&(
+         <button type="button" onClick={()=>update(n=>{if(n.caseInput.poAttachment)n.caseInput.poAttachment.clauses=[...(n.caseInput.torExtraConditions??[])];})} style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:12,padding:'4px 9px'}}>
+          <Copy size={12} strokeWidth={1.75}/> ดึงจากเงื่อนไข TOR 4.2 ({(d.torExtraConditions??[]).length} ข้อ)
+         </button>
+        )}
+        <button type="button" onClick={()=>update(n=>{if(n.caseInput.poAttachment)n.caseInput.poAttachment.clauses=[...(n.caseInput.poAttachment.clauses??[]),''];})} style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:12,padding:'4px 9px'}}>
+         <Plus size={12} strokeWidth={1.75}/> เพิ่มข้อ 1.{(d.poAttachment.clauses?.length??0)+1}
+        </button>
+       </div>
+      </div>
+      {(d.poAttachment.clauses??[]).map((clause,idx)=>(
+       <div key={idx} style={{display:'flex',alignItems:'flex-start',gap:6}}>
+        <span style={{fontSize:12,fontWeight:700,color:'var(--t-muted)',paddingTop:7,minWidth:28,fontVariantNumeric:'tabular-nums'}}>1.{idx+1}</span>
+        <textarea rows={2} value={clause} style={{flex:1,minWidth:0}} onChange={e=>update(n=>{const list=[...(n.caseInput.poAttachment?.clauses??[])];list[idx]=e.target.value;if(n.caseInput.poAttachment)n.caseInput.poAttachment.clauses=list;})}/>
+        <button type="button" aria-label={`ลบข้อ 1.${idx+1}`} onClick={()=>update(n=>{const list=[...(n.caseInput.poAttachment?.clauses??[])];list.splice(idx,1);if(n.caseInput.poAttachment)n.caseInput.poAttachment.clauses=list.length?list:undefined;})} style={{padding:'6px 8px',minHeight:32}}><Trash2 size={13} strokeWidth={1.75}/></button>
+       </div>
+      ))}
+     </div>
+    )}
+   </div>
+   <div style={{padding:'9px 10px',borderRadius:8,border:'1px solid var(--t-border)',background:'var(--t-bg)'}}>
+    <Check label="สร้างร่างใบส่งมอบงานและแจ้งหนี้ให้ผู้รับจ้างลงนาม (แนบท้ายเอกสาร 11.1)" checked={Boolean(d.inspectionResult.includeDeliveryNoteDraft)} onChange={v=>update(n=>{n.caseInput.inspectionResult.includeDeliveryNoteDraft=v;})}/>
+   </div>
+  </div>
+ </details>
+ <div className="pw-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void upload(e.dataTransfer.files);}}><label>ลากรูปมาวาง หรือเลือกรูปตรวจรับ<input ref={input} aria-label="รูปตรวจรับ" type="file" multiple accept="image/*" disabled={uploading} onChange={e=>{if(e.target.files)void upload(e.target.files);}}/></label><small>ระบบหมุนภาพและย่อให้อัตโนมัติ · สูงสุด 50 รูป</small></div>{uploading&&<p role="status">กำลังปรับขนาดรูป…</p>}{error&&<p role="alert" className="pw-error">{error}</p>}
  <div style={{marginTop:10,padding:'10px 12px',borderRadius:9,border:'1px solid var(--t-border, #D8E0E8)',background:'var(--t-surface, #F2F4F7)'}}>
   <AppendixLayoutPicker
    value={d.attachments.photoLayout??'auto'}

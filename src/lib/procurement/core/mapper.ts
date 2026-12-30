@@ -85,7 +85,9 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
   const models=buildAllCoreDocumentModels(c,a,{poTableMode:'SUMMARY',showRoutingStrip:false});
   return CORE_DOC_IDS.map(docId=>{
     const model=models.find(model=>model.docId===docId)!;
-    const allBlocks=model.pages.flatMap(page=>page.blocks);
+    const bodyPages=model.pages.filter(page=>page.purpose!=='attachment');
+    const attachmentPages=model.pages.filter(page=>page.purpose==='attachment');
+    const allBlocks=bodyPages.flatMap(page=>page.blocks);
     const clusters=allBlocks.filter(block=>block.kind==='signature-cluster');
     const signatures=docId==='4.1'||docId==='3'?(clusters[0]?.signatures??[]):clusters.flatMap(cluster=>cluster.signatures),first=signatures[0];
     const key=docId in registryKeys?registryKeys[docId as keyof typeof registryKeys]:null;
@@ -97,8 +99,6 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     // Core already adds paragraph spacing. Empty separator paragraphs would double it.
     // Attachment pages (purpose === 'attachment') belong in Core appendixPages so they start on a fresh page AFTER signatures/opinions.
     const toThaiOutsideTableTokens=(raw:string)=>raw.split(/(\[\[(?:TABLE|APPENDIX_SIGNATURES):[\s\S]*?\]\])/).map(part=>part.startsWith('[[TABLE:')||part.startsWith('[[APPENDIX_SIGNATURES:')?part:toThaiDigits(part)).join('');
-    const bodyPages=model.pages.filter(page=>page.purpose!=='attachment');
-    const attachmentPages=model.pages.filter(page=>page.purpose==='attachment');
     const body=toThaiOutsideTableTokens(bodyPages.map((page,i)=>[i&&page.heading&&model.family!=='PHOTO_SHEET'?`## ${page.heading.join(' ')}`:'',...page.blocks.filter(block=>!layout||block.kind!=='metadata').map(blockText)].filter(Boolean).join('\n')).filter(Boolean).join('\n'));
     const modelAppendixPages=attachmentPages.map((page,idx)=>{
       const sigClusters=page.blocks.filter((b):b is Extract<DocumentBlock,{kind:'signature-cluster'}>=>b.kind==='signature-cluster');

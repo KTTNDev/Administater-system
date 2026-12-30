@@ -211,11 +211,26 @@ export function groupSubItemsWithMeta(
 export function groupSubItemsForTable(subItems?: string[]): string[] {
   return groupSubItemsWithMeta(subItems).map(r => r.text);
 }
+export function formatItemQtyCell(item: {quantity: number; durationQty?: number}): string {
+  return item.durationQty && item.durationQty > 0
+    ? `${toThaiDigits(item.quantity)} × ${toThaiDigits(item.durationQty)}`
+    : toThaiDigits(item.quantity);
+}
+export function formatItemUnitCell(item: {unit: string; durationQty?: number; durationUnit?: string}): string {
+  return item.durationQty && item.durationQty > 0
+    ? `${item.unit}/${item.durationUnit?.trim() || 'วัน'}`
+    : item.unit;
+}
+export function formatItemQtyPhrase(item: {quantity: number; unit: string; durationQty?: number; durationUnit?: string}): string {
+  return item.durationQty && item.durationQty > 0
+    ? `จำนวน ${toThaiDigits(item.quantity)} ${item.unit} × ${toThaiDigits(item.durationQty)} ${item.durationUnit?.trim() || 'วัน'}`
+    : `จำนวน ${toThaiDigits(item.quantity)} ${item.unit}`;
+}
 export const itemsTable = (x: TemplateContext) => ({
   ...table(
     ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย'],
     x.c.items.flatMap((item, i) => [
-      [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit],
+      [toThaiDigits(i + 1), item.description, formatItemQtyCell(item), formatItemUnitCell(item)],
       ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map(sub => [
         '',
         sub.text,
@@ -234,7 +249,7 @@ export const itemsInspectionChecklistTable = (x: TemplateContext) => {
     ...table(
       ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย', 'ผลการตรวจรับ'],
       x.c.items.flatMap((item, i) => [
-        [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit, statusMark(`item-${i}`)],
+        [toThaiDigits(i + 1), item.description, formatItemQtyCell(item), formatItemUnitCell(item), statusMark(`item-${i}`)],
         ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map((sub, j) => [
           '',
           sub.text,
@@ -255,10 +270,10 @@ export function itemsPricedTable(x: TemplateContext): TableBlock {
       [
         toThaiDigits(i + 1),
         item.description,
-        toThaiDigits(item.quantity),
-        item.unit,
+        formatItemQtyCell(item),
+        formatItemUnitCell(item),
         item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice),
-        moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice)),
+        moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * (item.durationQty && item.durationQty > 0 ? item.durationQty : 1) * item.unitPrice)),
       ],
       ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map(sub => [
         '',
@@ -298,7 +313,7 @@ export function itemsDetailBlocks(
   if (scope !== 'ALL_ITEMS') return [];
   if (style === 'TABLE') return [itemsPricedTable(x)];
   const rows: DocumentBlock[] = x.c.items.flatMap((item, i) => {
-    const lineTotal = moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * item.unitPrice));
+    const lineTotal = moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * (item.durationQty && item.durationQty > 0 ? item.durationQty : 1) * item.unitPrice));
     const prefix =
       options.prefixStyle === 'DECIMAL_2'
         ? `๒.${toThaiDigits(i + 1)}`
@@ -320,7 +335,7 @@ export function itemsDetailBlocks(
     }).filter(Boolean);
     return [
       paragraph(
-        `${prefix} ${item.description} จำนวน ${toThaiDigits(item.quantity)} ${item.unit} เป็นเงิน ${lineTotal} บาท`,
+        `${prefix} ${item.description} ${formatItemQtyPhrase(item)} เป็นเงิน ${lineTotal} บาท`,
         undefined,
         false,
       ),

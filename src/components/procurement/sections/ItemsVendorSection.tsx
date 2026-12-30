@@ -5,6 +5,7 @@ import {toThaiBahtText} from '@/lib/procurement/formatting';
 import type {ExternalFile,StoredCase} from '@/lib/procurement/workspace/model';
 import {Field,formAmounts,Check,money,type EditorProps} from '../fields';
 import {PriceHistoryModal} from '../modals/PriceHistoryModal';
+import {TorPresetPicker} from '../TorPresetPicker';
 export function ItemsVendorSection({record,master,update,onAddVendor,onQuickSaveVendor,specFiles=[],uploadingSpec=false,onUploadSpecFiles,onPreviewSpec}:EditorProps&{onAddVendor:()=>void;onQuickSaveVendor?:(vendor:StoredCase['caseInput']['vendor'])=>Promise<void>|void;specFiles?:ExternalFile[];uploadingSpec?:boolean;onUploadSpecFiles?:(files:File[])=>void;onPreviewSpec?:()=>void}){
  const d=record.caseInput,hire=d.procurementType==='HIRE',rent=d.procurementType==='RENT',totals=formAmounts(d.items,d.vendor.isVatRegistered),[vendorOpen,setVendorOpen]=useState(!d.vendor.shopName),[priceHistoryOpen,setPriceHistoryOpen]=useState(false);
  const catalog=useFormCatalog();
@@ -41,8 +42,28 @@ export function ItemsVendorSection({record,master,update,onAddVendor,onQuickSave
      {canSplitDash&&<button type="button" title="แยกข้อความที่มีเครื่องหมาย - หรือขึ้นบรรทัดใหม่ ออกมาเป็นข้อย่อยอัตโนมัติ" onClick={()=>update(n=>{const raw=n.caseInput.items[i].description;const parts=raw.includes('\n')?raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean):raw.split(/\s+-\s+/).map(s=>s.trim()).filter(Boolean);if(parts.length>1){n.caseInput.items[i].description=parts[0];n.caseInput.items[i].subItems=[...(n.caseInput.items[i].subItems??[]),...parts.slice(1).map(s=>s.replace(/^[-•–—]\s*/,''))];}})} style={{display:'inline-flex',alignItems:'center',gap:4,height:24,minHeight:24,padding:'0 8px',fontSize:11.5,borderRadius:6,border:'1px dashed var(--t-accent-strong, #168055)',background:'var(--t-accent-soft, #ECFDF5)',color:'var(--t-accent-ink, #065F46)',cursor:'pointer'}}>แยกเป็นข้อย่อยอัตโนมัติ</button>}
     </div>
    </td>
-   <td><input id={`pw-items.${i}.quantity`} aria-label={`จำนวน ${i+1}`} type="number" step="any" value={item.quantity} onChange={e=>update(n=>{n.caseInput.items[i].quantity=Number(e.target.value);})}/></td>
-   <td><input id={`pw-items.${i}.unit`} aria-label={`หน่วย ${i+1}`} type="text" value={item.unit} onChange={e=>update(n=>{n.caseInput.items[i].unit=e.target.value;})}/></td>
+   <td>
+    <div style={{display:'grid',gap:4}}>
+     <input id={`pw-items.${i}.quantity`} aria-label={`จำนวน ${i+1}`} type="number" step="any" value={item.quantity} onChange={e=>update(n=>{n.caseInput.items[i].quantity=Number(e.target.value);})}/>
+     {item.durationQty&&item.durationQty>0?(
+      <div style={{display:'flex',alignItems:'center',gap:3}}>
+       <span style={{fontSize:11,fontWeight:700,color:'var(--t-accent, #1F5B48)'}}>×</span>
+       <input aria-label={`จำนวนระยะเวลา ${i+1}`} type="number" step="any" min={0.01} value={item.durationQty} onChange={e=>update(n=>{n.caseInput.items[i].durationQty=Number(e.target.value)||undefined;})} style={{width:52,height:24,minHeight:24,fontSize:12,padding:'0 4px'}}/>
+       <button type="button" title="ยกเลิกตัวคูณระยะเวลา/ครั้ง" onClick={()=>update(n=>{delete n.caseInput.items[i].durationQty;delete n.caseInput.items[i].durationUnit;})} style={{height:22,minHeight:22,padding:'0 5px',fontSize:11}}>×</button>
+      </div>
+     ):(
+      <button type="button" title="เพิ่มตัวคูณระยะเวลา/จำนวนวัน เช่น 2 คัน × 7 วัน" onClick={()=>update(n=>{n.caseInput.items[i].durationQty=1;n.caseInput.items[i].durationUnit='วัน';})} style={{height:22,minHeight:22,padding:'0 5px',fontSize:10.5,borderRadius:5,border:'1px dashed var(--t-border-strong, #CBD5E1)',background:'transparent',color:'var(--t-muted, #64748B)',cursor:'pointer',whiteSpace:'nowrap'}}>+ × วัน/ครั้ง</button>
+     )}
+    </div>
+   </td>
+   <td>
+    <div style={{display:'grid',gap:4}}>
+     <input id={`pw-items.${i}.unit`} aria-label={`หน่วย ${i+1}`} type="text" value={item.unit} onChange={e=>update(n=>{n.caseInput.items[i].unit=e.target.value;})}/>
+     {item.durationQty&&item.durationQty>0&&(
+      <input aria-label={`หน่วยระยะเวลา ${i+1}`} type="text" placeholder="วัน/เดือน/ครั้ง" value={item.durationUnit??'วัน'} onChange={e=>update(n=>{n.caseInput.items[i].durationUnit=e.target.value;})} style={{height:24,minHeight:24,fontSize:12,padding:'0 5px'}}/>
+     )}
+    </div>
+   </td>
    <td><div style={{display:'grid',gap:4}}>{isLump?<span style={{display:'inline-flex',alignItems:'center',justifyContent:'center',height:30,borderRadius:6,border:'1px dashed var(--t-border-strong, #CBD5E1)',background:'var(--t-surface-subtle, #F8FAFC)',color:'var(--t-muted, #64748B)',fontSize:11.5}}>เหมา (ไม่ระบุ)</span>:<input id={`pw-items.${i}.unitPrice`} aria-label={`ราคาต่อหน่วย ${i+1}`} type="number" step="any" value={item.unitPrice} onChange={e=>update(n=>{n.caseInput.items[i].unitPrice=Number(e.target.value);})}/>}<button type="button" onClick={()=>update(n=>{const cur=n.caseInput.items[i];if(cur.pricingMode==='LUMP_SUM'){cur.pricingMode='UNIT';}else{cur.pricingMode='LUMP_SUM';cur.lumpSumTotal=cur.lumpSumTotal??(Number(cur.quantity)*Number(cur.unitPrice)||0);}})} style={{height:22,minHeight:22,padding:'0 6px',fontSize:11,borderRadius:5,border:'1px solid var(--t-border-strong, #CBD5E1)',background:isLump?'var(--t-accent-soft, #ECFDF5)':'var(--t-surface, #FFFFFF)',color:isLump?'var(--t-accent-ink, #065F46)':'var(--t-muted, #475569)',cursor:'pointer'}}>{isLump?'เปลี่ยนเป็นคิดต่อหน่วย':'กรอกยอดรวมเอง'}</button></div></td>
    <td><div style={{display:'grid',gap:4}}>{isLump?<input id={`pw-items.${i}.lumpSumTotal`} aria-label={`ยอดรวม ${i+1}`} type="number" step="any" value={item.lumpSumTotal??0} onChange={e=>update(n=>{n.caseInput.items[i].lumpSumTotal=Number(e.target.value);})}/>:<span>{money(totals.lineTotals[i])}</span>}{subSum>0&&<button type="button" title="นำยอดรวมของข้อย่อยทั้งหมดมาตั้งเป็นยอดรวมรายการหลักนี้" onClick={()=>update(n=>{const cur=n.caseInput.items[i];cur.pricingMode='LUMP_SUM';cur.lumpSumTotal=Math.round(subSum*100)/100;})} style={{height:22,minHeight:22,padding:'0 6px',fontSize:10.5,borderRadius:5,border:'1px dashed var(--t-accent-strong, #168055)',background:'var(--t-accent-soft, #ECFDF5)',color:'var(--t-accent-ink, #065F46)',cursor:'pointer',whiteSpace:'nowrap'}}>ดึงยอดข้อย่อย ({money(subSum)})</button>}</div></td>
    <td><div style={{display:'inline-flex',gap:4,alignItems:'center'}}><QuickSaveCatalogButton kind="item" compact label={item.description} meta={{unit:item.unit,unitPrice:isLump?(Number(item.lumpSumTotal)||undefined):(Number(item.unitPrice)||undefined)}}/><button aria-label={`ลบรายการ ${i+1}`} disabled={d.items.length===1} onClick={()=>update(n=>{n.caseInput.items.splice(i,1);})}>×</button></div></td>
@@ -217,6 +238,10 @@ export function ItemsVendorSection({record,master,update,onAddVendor,onQuickSave
            <Plus size={13} strokeWidth={1.75}/> เพิ่มข้อ 4.2.{3+(d.torExtraConditions?.length??0)}
          </button>
        </div>
+       <TorPresetPicker
+         currentClauses={d.torExtraConditions??[]}
+         onApply={next=>update(n=>{n.caseInput.torExtraConditions=next.length?next:undefined;})}
+       />
        {(d.torExtraConditions??[]).length>0&&(
          <div style={{display:'flex',flexDirection:'column',gap:6}}>
            {(d.torExtraConditions??[]).map((clause,idx)=>(

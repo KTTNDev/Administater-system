@@ -13,13 +13,17 @@ const rounded = (n: bigint, d: bigint) => (n * 2n + d) / (2n * d);
 const cents = (n: number) => { const [a, b] = rational(n); return rounded(a * 100n, b); };
 const money = (n: bigint) => { if (n > BigInt(Number.MAX_SAFE_INTEGER) || n < BigInt(-Number.MAX_SAFE_INTEGER))
     throw new RangeError('ยอดรวมเกินขอบเขตที่คำนวณได้'); return Number(n) / 100; };
-const lineItemCents = (i: {quantity: number; unitPrice: number; pricingMode?: 'UNIT' | 'LUMP_SUM'; lumpSumTotal?: number}) => {
+const lineItemCents = (i: {quantity: number; durationQty?: number; unitPrice: number; pricingMode?: 'UNIT' | 'LUMP_SUM'; lumpSumTotal?: number}) => {
     if (i.pricingMode === 'LUMP_SUM') return cents(i.lumpSumTotal ?? 0);
     const [a, b] = rational(i.quantity), [c, d] = rational(i.unitPrice);
+    if (i.durationQty && i.durationQty > 0) {
+        const [e, f] = rational(i.durationQty);
+        return rounded(a * e * c * 100n, b * f * d);
+    }
     return rounded(a * c * 100n, b * d);
 };
 /** The form can calculate totals before a draft has book numbers or dates. */
-export function calculateDraftAmounts(items: ReadonlyArray<{quantity:number;unitPrice:number;pricingMode?:'UNIT'|'LUMP_SUM';lumpSumTotal?:number}>, vatRegistered:boolean) {
+export function calculateDraftAmounts(items: ReadonlyArray<{quantity:number;durationQty?:number;unitPrice:number;pricingMode?:'UNIT'|'LUMP_SUM';lumpSumTotal?:number}>, vatRegistered:boolean) {
     const lines=items.map(lineItemCents);
     const gross=lines.reduce((a,b)=>a+b,0n),net=vatRegistered?rounded(gross*100n,107n):gross;
     return {grandTotal:money(gross),subtotalExclVat:money(net),vatAmount:money(gross-net),lineTotals:lines.map(money)};

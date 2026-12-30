@@ -63,12 +63,12 @@ export async function bindProcurementCoreDrafts(caseId:string,caseVersion:number
   if(shouldImportPhotos){
     const c=computeProcurementCase(cleanForExport(record.caseInput));
     const model=buildAllCoreDocumentModels(c,record.agency).find(model=>model.docId==='11.3')!;
-    if(c.attachments.photoPaths.length>20)throw new Error('Core Draft รองรับภาพแนบท้ายไม่เกิน 20 ภาพ กรุณาลดจำนวนภาพก่อนสร้างร่าง');
+    if(c.attachments.photoPaths.length>50)throw new Error('Core Draft รองรับภาพแนบท้ายไม่เกิน 50 ภาพ กรุณาลดจำนวนภาพก่อนสร้างร่าง');
     const prepared=await prepareInspectionPhotos(model);
     let total=0;
     for(const [index,source] of c.attachments.photoPaths.entries()){
       const image=prepared.get(source)!;total+=image.buffer.length;
-      if(image.buffer.length>10*1024*1024||total>50*1024*1024)throw new Error('รูปภาพเกินขนาดที่ Core Draft รองรับ');
+      if(image.buffer.length>10*1024*1024||total>100*1024*1024)throw new Error('รูปภาพเกินขนาดที่ Core Draft รองรับ');
       photos.push({buffer:image.buffer,meta:{id:randomUUID(),name:`ภาพประกอบ ${index+1}.jpg`,mime:'image/jpeg',bytes:image.buffer.length,width:image.width,height:image.height,caption:c.attachments.photoCaptionOverride??'',widthMm:image.width>=image.height?165:80}});
     }
     work.find(item=>item.docId==='11.3')!.draft.appendixImages=photos.map(photo=>photo.meta);
