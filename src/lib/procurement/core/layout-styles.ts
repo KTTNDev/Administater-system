@@ -22,7 +22,7 @@ export const procurementLayoutStyles=`
 .procurement-tor .tor-signatures .sign-space{height:1.5lh}
 .procurement-tor .tor-signatures.tor-committee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm 4mm;margin-top:4mm;break-inside:avoid;page-break-inside:avoid}
 .procurement-tor .tor-signatures.tor-committee .signature{margin-left:0;width:100%;min-width:0}
-.procurement-tor .tor-signatures.tor-committee .signature:last-child:nth-child(odd){grid-column:1/-1;width:94mm;justify-self:center}
+.procurement-tor .tor-signatures.tor-committee .signature:first-child:nth-last-child(odd){grid-column:1/-1;width:94mm;justify-self:center}
 .procurement-tor .tor-signatures.tor-committee .sign-space{height:1.8lh}
 .procurement-auto-fit{table-layout:fixed;width:100%}
 .procurement-auto-fit th,.procurement-auto-fit td{overflow-wrap:break-word;word-break:break-word;padding:2.5pt 4pt;line-height:1.14}
@@ -49,7 +49,7 @@ export const procurementLayoutStyles=`
 .procurement-po .po-signatures .signature{margin:0;width:100%;min-width:0;text-align:center}
 .procurement-po .po-signatures .signature .signature-role-line{white-space:nowrap}
 .procurement-po .po-signatures .sign-space{height:1.8lh}
-.procurement-table-caption{text-align:center;font-weight:700}
+.procurement-table-caption{text-align:center;font-weight:700;margin-right:var(--center-inset,10mm)}
 .procurement-signatures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5mm 8mm;break-inside:avoid;page-break-inside:avoid}
 .procurement-signatures .signature{margin:0;width:100%;min-width:0;text-align:center}
 .procurement-signatures .signature:only-child{grid-column:2}
@@ -75,12 +75,15 @@ export const procurementLayoutStyles=`
 .procurement-inspection:has(.inspection-committee) .procurement-disburse-line{margin:0 0 2mm 29mm}
 .procurement-inspection:has(.inspection-committee) .body-text:has(.procurement-checkbox){margin-bottom:2mm}
 .procurement-inspection:has(.inspection-committee) .inspection-footnote{margin-top:5mm}
-.procurement-inspection .inspection-committee{margin-top:3mm}
+.procurement-inspection .inspection-committee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 6mm;margin-top:3mm}
+.procurement-inspection .inspection-committee .signature{margin-left:0;width:100%}
+.procurement-inspection .inspection-committee .signature .signature-role-line{text-align:center!important}
+.procurement-inspection .inspection-committee .signature:first-child:nth-last-child(odd){grid-column:1/-1;width:96mm;justify-self:center}
 .procurement-inspection .inspection-committee .sign-space{height:1.8lh}
 .procurement-checkbox{display:inline-block;white-space:nowrap}
 .procurement-photo-sheet{gap:3mm}
 .procurement-photo-sheet .procurement-heading{margin:0}
-.procurement-photo-caption{text-align:center;margin:0;flex:none}
+.procurement-photo-caption{text-align:center;margin:0 var(--center-inset,10mm) 0 0;flex:none}
 .procurement-photo-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:4mm}
 .procurement-photo-grid figure{min-height:0;min-width:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm}
 .procurement-photo-frame{flex:0 1 auto;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}
@@ -117,7 +120,7 @@ export const procurementLayoutStyles=`
 .procurement-photo-sheet .photo-signatures .sign-space{height:2.2lh}
 .procurement-photo-sheet .photo-signatures.inspection-committee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 6mm}
 .procurement-photo-sheet .photo-signatures.inspection-committee .signature{margin-left:0;width:100%}
-.procurement-photo-sheet .photo-signatures.inspection-committee .signature:nth-child(3){grid-column:1/-1;width:78mm;justify-self:center}
+.procurement-photo-sheet .photo-signatures.inspection-committee .signature:first-child:nth-last-child(odd){grid-column:1/-1;width:88mm;justify-self:center}
 .procurement-photo-sheet .photo-signatures.inspection-committee .sign-space{height:1.5lh}
 .procurement-photo-placeholder{min-height:30mm;display:grid;place-items:center;text-align:center;border:1px dashed #777}
 `;

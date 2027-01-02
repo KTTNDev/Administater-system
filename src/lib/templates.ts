@@ -13,12 +13,64 @@ export const templates = [
   { id: "memorandum", name: "บันทึก", group: "หลักฐานในราชการ", description: "ข้อความเสนอผู้บังคับบัญชา สั่งการ หรือติดต่อเจ้าหน้าที่", source: "REGULATION", mark: false },
   { id: "other", name: "หนังสืออื่น", group: "หลักฐานในราชการ", description: "เอกสารหลักฐานตามลักษณะงาน ต้องกำหนดแบบเฉพาะเพิ่มเติม", source: "CUSTOM", mark: false },
   { id: "blank", name: "หนังสือเปล่า (อิสระ)", group: "หลักฐานในราชการ", description: "กระดาษ A4 เปล่าไม่มีเนื้อหาตั้งต้น เพิ่มกล่องข้อความ หัวข้อ หรือตารางได้เองทั้งหมด", source: "CUSTOM", mark: false },
-  { id: "tor", name: "ร่าง TOR (ขอบเขตของงาน)", group: "หลักฐานในราชการ", description: "ขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะ 10 หัวข้อ พร้อมลายเซ็นรับรองทุกหน้า", source: "CUSTOM", mark: false },
-  { id: "plan", name: "แผนพัฒนาท้องถิ่น (แบบ ผ.02 / ผ.03)", group: "หลักฐานในราชการ", description: "แบบฟอร์มตาราง A4 แนวนอน สำหรับเพิ่มเติม เปลี่ยนแปลง และแก้ไขโครงการ (ผ.02) หรือครุภัณฑ์ (ผ.03)", source: "CUSTOM", mark: false },
+  { id: "tor", name: "ร่าง TOR (ขอบเขตของงาน)", group: "เอกสารจัดซื้อจัดจ้างและการเงิน", description: "ขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะ 10 หัวข้อ พร้อมลายเซ็นรับรองทุกหน้า", source: "CUSTOM", mark: false },
+  { id: "plan", name: "แผนพัฒนาท้องถิ่น (แบบ ผ.02 / ผ.03)", group: "เอกสารจัดซื้อจัดจ้างและการเงิน", description: "แบบฟอร์มตาราง A4 แนวนอน สำหรับเพิ่มเติม เปลี่ยนแปลง และแก้ไขโครงการ (ผ.02) หรือครุภัณฑ์ (ผ.03)", source: "CUSTOM", mark: false },
+  { id: "withholding-tax", name: "ใบรับรองการหักภาษี ณ ที่จ่าย (แบบ 4235)", group: "เอกสารจัดซื้อจัดจ้างและการเงิน", description: "แบบฟอร์ม 4235 พร้อมคำนวณหัก ณ ที่จ่าย 1% อัตโนมัติ (ยกเว้นเฉพาะบุคคลธรรมดาไม่เกิน 10,000 บาท)", source: "CUSTOM", mark: false },
 ] as const;
 export type DocumentType = typeof templates[number]["id"];
 export const template = (id: DocumentType) => templates.find(t => t.id === id)!;
 export const groups = [...new Set(templates.map(t => t.group))];
+
+export type ExtraDocumentPresetId =
+  | "quotation"
+  | "negotiation"
+  | "po-appendix"
+  | "delivery-note"
+  | "vehicle-consent";
+
+export const extraDocumentPresets: ReadonlyArray<{
+  id: ExtraDocumentPresetId;
+  name: string;
+  group: string;
+  description: string;
+  baseType: DocumentType;
+}> = [
+  {
+    id: "quotation",
+    name: "ใบเสนอราคา",
+    group: "เอกสารจัดซื้อจัดจ้างและการเงิน",
+    description: "แบบฟอร์มใบเสนอราคาจากผู้รับจ้าง/ร้านค้า พร้อมตารางรายการ ราคาต่อหน่วย และเงื่อนไขยืนราคา",
+    baseType: "other",
+  },
+  {
+    id: "negotiation",
+    name: "บันทึกหลักฐานการต่อรองราคา",
+    group: "เอกสารจัดซื้อจัดจ้างและการเงิน",
+    description: "บันทึกผลการเจรจาต่อรองราคา พร้อมช่องยืนยันราคาเดิม/ลดราคา ลายเซ็น และความเห็นผู้มีอำนาจ",
+    baseType: "other",
+  },
+  {
+    id: "po-appendix",
+    name: "รายละเอียดแนบท้ายสัญญา / ใบสั่งจ้าง",
+    group: "เอกสารจัดซื้อจัดจ้างและการเงิน",
+    description: "ข้อตกลงรายละเอียดงานจ้าง/งานซื้อแนบท้ายใบสั่งจ้าง ครบข้อ 1–5 พร้อมช่องลงนามผู้ว่าจ้าง ผู้รับจ้าง และพยาน",
+    baseType: "other",
+  },
+  {
+    id: "delivery-note",
+    name: "ใบส่งมอบงานจ้างและแจ้งหนี้",
+    group: "เอกสารจัดซื้อจัดจ้างและการเงิน",
+    description: "หนังสือส่งมอบงานตามใบสั่งซื้อ/ใบสั่งจ้าง และขอเบิกจ่ายเงินจากผู้รับจ้าง",
+    baseType: "other",
+  },
+  {
+    id: "vehicle-consent",
+    name: "หนังสือยินยอมให้ใช้รถยนต์",
+    group: "เอกสารจัดซื้อจัดจ้างและการเงิน",
+    description: "หนังสือยินยอมจากเจ้าของกรรมสิทธิ์รถ กรณีใช้รถร่วมบริการในงานจ้างเหมาพาหนะ",
+    baseType: "other",
+  },
+];
 export const organizations = [
   { name: "สำนักงานเทศบาล (ตัวอย่าง)", department: "สำนักปลัดเทศบาล", address: "อำเภอเมือง จังหวัดตัวอย่าง 10000", phone: "0 2000 0000", prefix: "ทส 0000" },
   { name: "องค์การบริหารส่วนตำบล (ตัวอย่าง)", department: "สำนักงานปลัด", address: "อำเภอเมือง จังหวัดตัวอย่าง 10000", phone: "0 2000 0000", prefix: "ทส 0000" },

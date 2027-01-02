@@ -1,10 +1,11 @@
 import {z} from 'zod';
+import {CORE_DOC_IDS} from '../core/document-ids';
 import {BINDER_IDS, buildBinderManifest} from '../manifest';
 import type {ComputedProcurementCase} from '../types';
 
 export const BinderDocIdSchema = z.enum(BINDER_IDS);
 export const BinderExportSlotSchema = z.enum([...BINDER_IDS, 'OTHER']);
-export const GeneratedDocIdSchema = z.enum(['1', '2', '3', '4.1', '6.1', '6.2', '7', '8', '9', '10', '11.1', '11.2', '11.3', '12', '13']);
+export const GeneratedDocIdSchema = z.enum(CORE_DOC_IDS);
 export const StageSchema = z.enum(['STAGE_1_PRINCIPLE', 'STAGE_2_ORDER', 'STAGE_3_INSPECTION', 'STAGE_4_DISBURSEMENT']);
 export const PdfExportProfileSchema = z.discriminatedUnion('mode', [
   z.object({mode: z.literal('FULL_BINDER')}).strict(),

@@ -40,7 +40,7 @@ export async function bindProcurementCoreDrafts(caseId:string,caseVersion:number
   const selectedSet=options.docIds?new Set(options.docIds):null;
   const targetMapped=selectedSet?mapped.filter(item=>selectedSet.has(item.docId)):mapped;
   if(links.some(link=>!link.draft&&targetMapped.some(m=>m.docId===link.doc_id)))throw new CoreSyncConflict('มีร่างที่ผูกไว้อยู่ในถังขยะ กรุณากู้คืนร่างเดิมก่อนสร้างหรืออัปเดต');
-  if(mode==='sync'&&!selectedSet&&links.length!==CORE_DOC_IDS.length)throw new CoreSyncConflict('กรุณาสร้างร่างเอกสารทั้ง 15 ฉบับก่อนอัปเดต');
+  if(mode==='sync'&&!selectedSet&&links.length===0)throw new CoreSyncConflict('กรุณาสร้างร่างเอกสารก่อนอัปเดต');
 
   const work=targetMapped.filter(item=>{
     const linked=byDoc.get(item.docId);

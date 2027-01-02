@@ -1948,6 +1948,16 @@ header.topbar[data-topbar-context="full"] .topbar-static-title {
   display: none !important;
 }
 
+header.topbar[data-topbar-context] {
+  overflow: visible !important;
+  z-index: 60 !important;
+}
+
+header.topbar[data-topbar-context] .topbar-left,
+header.topbar[data-topbar-context] .topbar-context-slot {
+  overflow: visible !important;
+}
+
 header.topbar[data-topbar-context] .topbar-left {
   flex: 1 1 0;
   min-width: 0;

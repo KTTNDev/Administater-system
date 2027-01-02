@@ -1,7 +1,35 @@
 'use client';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {BellRing,BookOpen,CalendarClock,ChevronDown,ChevronUp,FolderSync,PencilLine,PieChart,Route,Send,Sparkles,X} from 'lucide-react';
+import {
+  Archive,
+  BellRing,
+  BookOpen,
+  Briefcase,
+  Building2,
+  Calendar,
+  CalendarClock,
+  ChevronRight,
+  Database,
+  FolderOpen,
+  FolderSync,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
+  PanelRight,
+  PencilLine,
+  PieChart,
+  Plus,
+  Route,
+  Search,
+  Send,
+  ShoppingBag,
+  Sparkles,
+  Tag,
+  X,
+} from 'lucide-react';
+import {WorkspaceTopbarPortal} from '@/components/ui/WorkspaceTopbarPortal';
+import '@/components/cases/cases-explorer.css';
 import {BudgetSummaryCard} from './BudgetSummaryCard';
 import {ProcurementMirrorModal} from './modals/ProcurementMirrorModal';
 import {defaultCaseTracker,type CaseWorkStatus,type StoredCase} from '@/lib/procurement/workspace/model';
@@ -14,8 +42,8 @@ import {
   formatThaiMonthYear,
   formatThaiShortDate,
   getExportDateState,
-  groupCasesByFiscalMonth,
   NOTE_QUICK_CHIPS,
+  sortCases,
   summarizeCaseNumbers,
   WORK_STATUS_LIST,
   WORK_STATUS_MAP,
@@ -23,6 +51,20 @@ import {
 } from '@/lib/procurement/workspace/tracker';
 import {procurementJson} from '@/lib/procurement/storage/client-request';
 import {formAmounts,money} from './fields';
+
+const TYPE_META: Record<'BUY' | 'HIRE' | 'RENT', {label: string; color: string; bg: string}> = {
+  BUY: {label: 'จัดซื้อ', color: '#0369A1', bg: '#E0F2FE'},
+  HIRE: {label: 'จัดจ้าง', color: '#047857', bg: '#DCFCE7'},
+  RENT: {label: 'เช่า', color: '#B45309', bg: '#FEF3C7'},
+};
+
+const STATUS_DOT_COLOR: Record<CaseWorkStatus, string> = {
+  PREPARING_APPROVAL: '#64748B',
+  ROUTING_SIGNATURES: '#D97706',
+  ACCRUAL_DEBT: '#0284C7',
+  PAYMENT_VOUCHER: '#7C3AED',
+  COMPLETED: '#16A34A',
+};
 
 export function ProcurementCaseList({
   cases,
@@ -59,6 +101,13 @@ export function ProcurementCaseList({
   const [statusFilter,setStatusFilter]=useState<'ALL'|CaseWorkStatus>('ALL');
   const [sortMode,setSortMode]=useState<CaseSortMode>('ORDER');
   const [search,setSearch]=useState('');
+  const [viewMode,setViewMode]=useState<'grid'|'list'>('grid');
+  const [inspectorOpen,setInspectorOpen]=useState(true);
+  const [selectedId,setSelectedId]=useState<string|null>(null);
+  const [newMenuOpen,setNewMenuOpen]=useState(false);
+  const [moreMenuOpen,setMoreMenuOpen]=useState(false);
+  const [cardMenuId,setCardMenuId]=useState<string|null>(null);
+
   const [showBudgetSummary,setShowBudgetSummary]=useState(false);
   const [showMirrorModal,setShowMirrorModal]=useState(false);
   const [editingId,setEditingId]=useState<string|null>(null);
@@ -71,6 +120,16 @@ export function ProcurementCaseList({
   const [updatingId,setUpdatingId]=useState<string|null>(null);
   const [sendingDigest,setSendingDigest]=useState(false);
   const [noteMessage,setNoteMessage]=useState('');
+
+  useEffect(() => {
+    const closeMenus = () => {
+      setNewMenuOpen(false);
+      setMoreMenuOpen(false);
+      setCardMenuId(null);
+    };
+    window.addEventListener('click', closeMenus);
+    return () => window.removeEventListener('click', closeMenus);
+  }, []);
 
   const dueReminders=useMemo(()=>collectDueWorkflowReminders(cases),[cases]);
 
@@ -93,12 +152,32 @@ export function ProcurementCaseList({
   }
 
   const caseAmount=(r:StoredCase)=>formAmounts(r.caseInput.items,r.caseInput.vendor.isVatRegistered).grandTotal||0;
-  const sum=(rows:StoredCase[])=>rows.reduce((n,r)=>n+caseAmount(r),0);
 
   const fiscalYears=useMemo(()=>{
-    const set=new Set<number>();
-    for(const item of cases)set.add(deriveCaseFiscalYear(item));
-    return Array.from(set).sort((a,b)=>b-a);
+    const map=new Map<number,number>();
+    for(const item of cases){
+      const fy=deriveCaseFiscalYear(item);
+      map.set(fy,(map.get(fy)??0)+1);
+    }
+    return Array.from(map.entries()).sort((a,b)=>b[0]-a[0]);
+  },[cases]);
+
+  const statusCounts=useMemo(()=>{
+    const map=new Map<CaseWorkStatus,number>();
+    for(const item of cases){
+      const st=item.tracker?.status??'PREPARING_APPROVAL';
+      map.set(st,(map.get(st)??0)+1);
+    }
+    return map;
+  },[cases]);
+
+  const typeCounts=useMemo(()=>{
+    const c={BUY:0,HIRE:0,RENT:0};
+    for(const item of cases){
+      const t=item.caseInput.procurementType;
+      if(t==='BUY'||t==='HIRE'||t==='RENT')c[t]++;
+    }
+    return c;
   },[cases]);
 
   const yearScoped=useMemo(
@@ -122,11 +201,12 @@ export function ProcurementCaseList({
     });
   },[yearScoped,yearFilter]);
 
-  const periodScoped=useMemo(()=>{
+  const shown=useMemo(()=>{
     const q=search.trim().toLowerCase();
-    return yearScoped.filter(r=>{
+    const filtered=yearScoped.filter(r=>{
       if(monthFilter!=='ALL'&&deriveCaseMonthKey(r)!==monthFilter)return false;
       if(statusFilter!=='ALL'&&(r.tracker?.status??'PREPARING_APPROVAL')!==statusFilter)return false;
+      if(typeFilter!=='ALL'&&r.caseInput.procurementType!==typeFilter)return false;
       if(q){
         const hay=[
           r.caseInput.projectTitleShort,
@@ -142,15 +222,28 @@ export function ProcurementCaseList({
       }
       return true;
     });
-  },[yearScoped,monthFilter,statusFilter,search]);
+    return sortCases(filtered,sortMode,caseAmount);
+  },[yearScoped,monthFilter,statusFilter,typeFilter,search,sortMode]);
 
-  const buyCases=periodScoped.filter(r=>r.caseInput.procurementType==='BUY');
-  const hireCases=periodScoped.filter(r=>r.caseInput.procurementType==='HIRE');
-  const rentCases=periodScoped.filter(r=>r.caseInput.procurementType==='RENT');
-  const shown=typeFilter==='ALL'?periodScoped:typeFilter==='BUY'?buyCases:typeFilter==='HIRE'?hireCases:rentCases;
-  const groups=useMemo(()=>groupCasesByFiscalMonth(shown,sortMode,caseAmount),[shown,sortMode]);
+  const totalAmountShown=useMemo(()=>shown.reduce((n,r)=>n+caseAmount(r),0),[shown]);
+
+  const selectedCase=useMemo(()=>{
+    if(selectedId){
+      const found=shown.find(c=>c.caseInput.id===selectedId);
+      if(found)return found;
+    }
+    return shown[0]??null;
+  },[shown,selectedId]);
 
   const hasActiveFilter=yearFilter!=='ALL'||monthFilter!=='ALL'||statusFilter!=='ALL'||typeFilter!=='ALL'||!!search.trim();
+
+  function clearFilters(){
+    setYearFilter('ALL');
+    setMonthFilter('ALL');
+    setStatusFilter('ALL');
+    setTypeFilter('ALL');
+    setSearch('');
+  }
 
   function openNoteEditor(r:StoredCase){
     if(editingId===r.caseInput.id){setEditingId(null);return;}
@@ -192,7 +285,7 @@ export function ProcurementCaseList({
       };
       await onQuickSave(updated);
       setEditingId(null);
-      setNoteMessage('บันทึกขั้นตอน กำหนด Export และโน้ตเรียบร้อยแล้ว');
+      setNoteMessage('บันทึกขั้นตอน กำหนดส่ง และโน้ตเรียบร้อยแล้ว');
     }finally{
       setSavingNote(false);
     }
@@ -215,48 +308,6 @@ export function ProcurementCaseList({
     }
   }
 
-  async function handleMoveOrder(groupCases:StoredCase[],index:number,direction:-1|1){
-    const swapIdx=index+direction;
-    if(swapIdx<0||swapIdx>=groupCases.length||updatingId||busy)return;
-    const target=groupCases[index];
-    const neighbor=groupCases[swapIdx];
-    setUpdatingId(target.caseInput.id);
-    setNoteMessage('');
-    try{
-      // Normalize sequential order numbers across the group so swapping is always deterministic
-      const orderMap=new Map<string,number>();
-      groupCases.forEach((item,i)=>{
-        orderMap.set(item.caseInput.id,i+1);
-      });
-      const targetOrder=orderMap.get(target.caseInput.id)!;
-      const neighborOrder=orderMap.get(neighbor.caseInput.id)!;
-      orderMap.set(target.caseInput.id,neighborOrder);
-      orderMap.set(neighbor.caseInput.id,targetOrder);
-
-      for(const item of groupCases){
-        const desired=orderMap.get(item.caseInput.id)!;
-        if((item.tracker?.sortOrder??null)!==desired){
-          const updated:StoredCase={
-            ...structuredClone(item),
-            tracker:{...(item.tracker??defaultCaseTracker()),sortOrder:desired},
-          };
-          await onQuickSave(updated);
-        }
-      }
-      setNoteMessage('บันทึกลำดับงานเรียบร้อยแล้ว');
-    }finally{
-      setUpdatingId(null);
-    }
-  }
-
-  const heading=typeFilter==='ALL'
-    ? `ทะเบียนคุมงานจัดซื้อจัดจ้าง (${shown.length} งาน)`
-    : typeFilter==='BUY'
-      ? `ทะเบียนคุมงานจัดซื้อ (${shown.length} งาน)`
-      : typeFilter==='HIRE'
-        ? `ทะเบียนคุมงานจัดจ้าง (${shown.length} งาน)`
-        : `ทะเบียนคุมงานเช่า (${shown.length} งาน)`;
-
   const editingCase = useMemo(
     () => (editingId ? cases.find(c => c.caseInput.id === editingId) ?? null : null),
     [cases, editingId],
@@ -274,463 +325,784 @@ export function ProcurementCaseList({
     return () => window.removeEventListener('keydown', onKey);
   }, [editingCase, savingNote]);
 
+  const selectedSummary = useMemo(
+    () => (selectedCase ? summarizeCaseNumbers(selectedCase) : null),
+    [selectedCase],
+  );
+
   return (
-    <div className="pw-workspace">
-      <div className="pw-row" style={{justifyContent: 'flex-end', marginBottom: 10}}>
-        <button className="pw-primary" onClick={()=>onStartNew('BUY')}>+ เริ่มงานจัดซื้อ</button>
-        <button className="pw-hire-btn" onClick={()=>onStartNew('HIRE')}>+ เริ่มงานจัดจ้าง</button>
-        <button className="pw-rent-btn" onClick={()=>onStartNew('RENT')}>+ เริ่มงานเช่า</button>
-        {onOpenCirculars&&(
-          <button type="button" onClick={onOpenCirculars} style={{display:'inline-flex',alignItems:'center',gap:5}}>
-            <BookOpen size={14} strokeWidth={1.75}/>
-            <span>ชุดเอกสารหนังสือเวียน (ว 804 / ว 119)</span>
-          </button>
-        )}
-        {onOpenAiImport&&(
-          <button type="button" onClick={onOpenAiImport} style={{display:'inline-flex',alignItems:'center',gap:5}}>
-            <Sparkles size={14} strokeWidth={1.75}/>
-            <span>สร้างจากไฟล์ (AI)</span>
-          </button>
-        )}
-        <button type="button" onClick={()=>setShowMirrorModal(true)} style={{display:'inline-flex',alignItems:'center',gap:5}}>
-          <FolderSync size={14} strokeWidth={1.75}/>
-          <span>สำรองเป็นโฟลเดอร์ (Word/PDF)</span>
-        </button>
-        <button type="button" onClick={()=>setShowBudgetSummary(v=>!v)} style={{display:'inline-flex',alignItems:'center',gap:5}}>
-          <PieChart size={14} strokeWidth={1.75}/>
-          <span>{showBudgetSummary?'ซ่อนสรุปงบประมาณ':'สรุปงบประมาณ'}</span>
-        </button>
-        <button onClick={onOpenMaster}>ข้อมูลหลัก</button>
-        <button onClick={onOpenArchive}>เอกสารที่จัดเก็บก่อนย้ายระบบ</button>
-      </div>
-
-      {error&&<p role="alert" className="pw-banner pw-error">{error}</p>}
-      {noteMessage&&<p role="status" className="pw-banner pw-info">{noteMessage}</p>}
-      {showBudgetSummary&&<BudgetSummaryCard onClose={()=>setShowBudgetSummary(false)}/>}
-      {showMirrorModal&&<ProcurementMirrorModal onClose={()=>setShowMirrorModal(false)}/>}
-
-      {dueReminders.length>0&&(
-        <section className="pw-card pw-rem-banner" aria-label="แจ้งเตือนกำหนดออกเลขสมุดคุม">
-          <div className="pw-rem-banner-head">
-            <div className="pw-rem-banner-title">
-              <BellRing size={15} strokeWidth={2}/>
-              <strong>แจ้งเตือนกำหนดออกเลข ({dueReminders.length} ช่วงงาน)</strong>
-            </div>
+    <div className="cfe-root">
+      <WorkspaceTopbarPortal hideModuleTitle>
+        <div className="cfe-topbar-bar">
+          <div className="cfe-breadcrumb" role="navigation" aria-label="เส้นทางจัดซื้อจัดจ้าง">
             <button
               type="button"
-              className="pw-table-btn pw-primary"
-              disabled={busy||sendingDigest}
-              onClick={()=>void sendDailyDigestToLine()}
+              className={`cfe-crumb-btn${!hasActiveFilter ? ' is-current' : ''}`}
+              onClick={clearFilters}
             >
-              <Send size={12} strokeWidth={1.75}/>
-              <span>{sendingDigest?'กำลังส่ง LINE…':'ส่งสรุปเข้า LINE'}</span>
+              <ShoppingBag size={14} strokeWidth={1.75} />
+              <span>จัดซื้อจัดจ้าง</span>
             </button>
-          </div>
-          <div className="pw-rem-banner-list">
-            {dueReminders.slice(0,5).map(rem=>{
-              const targetCase=cases.find(c=>c.caseInput.id===rem.caseId);
-              return (
+            {yearFilter !== 'ALL' && (
+              <>
+                <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
                 <button
-                  key={`${rem.caseId}-${rem.stage}`}
                   type="button"
-                  className={`pw-rem-chip is-${rem.urgency.toLowerCase()}`}
-                  onClick={()=>{if(targetCase)(onOpenWorkflow??onOpen)(targetCase);}}
+                  className="cfe-crumb-btn is-current"
+                  onClick={() => setMonthFilter('ALL')}
                 >
-                  <span className="pw-rem-chip-tag">
-                    {rem.urgency==='OVERDUE'?'เลยกำหนด':rem.urgency==='DUE_TODAY'?'วันนี้':formatThaiShortDate(rem.remindDate)}
-                  </span>
-                  <strong>{rem.projectTitle}</strong>
-                  <span>· ช่วง {rem.stage} (ค้าง {rem.missingDocs.length} ฉบับ)</span>
+                  ปีงบ {yearFilter}
                 </button>
-              );
-            })}
+              </>
+            )}
+            {typeFilter !== 'ALL' && (
+              <>
+                <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
+                <span className="cfe-crumb-btn is-current">{TYPE_META[typeFilter].label}</span>
+              </>
+            )}
+            {statusFilter !== 'ALL' && (
+              <>
+                <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
+                <span className="cfe-crumb-btn is-current">{WORK_STATUS_MAP[statusFilter].shortLabel}</span>
+              </>
+            )}
           </div>
-        </section>
+
+          <div className="cfe-topbar-actions">
+            <div className="cfe-menu-anchor">
+              <button
+                type="button"
+                className="cfe-btn-primary"
+                onClick={e => {
+                  e.stopPropagation();
+                  setNewMenuOpen(v => !v);
+                  setMoreMenuOpen(false);
+                }}
+              >
+                <Plus size={14} strokeWidth={2} />
+                <span>สร้างงานใหม่</span>
+              </button>
+              {newMenuOpen && (
+                <div className="cfe-dropdown" onClick={e => e.stopPropagation()}>
+                  <button type="button" onClick={() => { setNewMenuOpen(false); onStartNew('BUY'); }}>
+                    <ShoppingBag size={14} strokeWidth={1.75} />
+                    <span>เริ่มงานจัดซื้อ</span>
+                  </button>
+                  <button type="button" onClick={() => { setNewMenuOpen(false); onStartNew('HIRE'); }}>
+                    <Briefcase size={14} strokeWidth={1.75} />
+                    <span>เริ่มงานจัดจ้าง</span>
+                  </button>
+                  <button type="button" onClick={() => { setNewMenuOpen(false); onStartNew('RENT'); }}>
+                    <Building2 size={14} strokeWidth={1.75} />
+                    <span>เริ่มงานเช่า</span>
+                  </button>
+                  {onOpenAiImport && (
+                    <>
+                      <div className="cfe-dropdown-sep" />
+                      <button type="button" onClick={() => { setNewMenuOpen(false); onOpenAiImport(); }}>
+                        <Sparkles size={14} strokeWidth={1.75} />
+                        <span>สร้างจากไฟล์ (AI)</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="cfe-view-toggle" role="group" aria-label="รูปแบบการแสดงผล">
+              <button
+                type="button"
+                className={viewMode === 'grid' ? 'is-active' : ''}
+                title="มุมมองโฟลเดอร์ (Grid)"
+                aria-label="มุมมองโฟลเดอร์"
+                onClick={() => setViewMode('grid')}
+              >
+                <LayoutGrid size={14} strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                className={viewMode === 'list' ? 'is-active' : ''}
+                title="มุมมองรายการ (List)"
+                aria-label="มุมมองรายการ"
+                onClick={() => setViewMode('list')}
+              >
+                <List size={14} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className={`cfe-icon-btn${inspectorOpen ? ' is-active' : ''}`}
+              title={inspectorOpen ? 'ซ่อนแผงรายละเอียด' : 'แสดงแผงรายละเอียด'}
+              aria-label="สลับแผงรายละเอียด"
+              onClick={() => setInspectorOpen(v => !v)}
+            >
+              <PanelRight size={14} strokeWidth={1.75} />
+            </button>
+
+            <div className="cfe-menu-anchor">
+              <button
+                type="button"
+                className="cfe-icon-btn"
+                title="เครื่องมือเพิ่มเติม"
+                aria-label="เครื่องมือเพิ่มเติม"
+                onClick={e => {
+                  e.stopPropagation();
+                  setMoreMenuOpen(v => !v);
+                  setNewMenuOpen(false);
+                }}
+              >
+                <MoreHorizontal size={15} strokeWidth={1.75} />
+              </button>
+              {moreMenuOpen && (
+                <div className="cfe-dropdown" onClick={e => e.stopPropagation()}>
+                  {onOpenCirculars && (
+                    <button type="button" onClick={() => { setMoreMenuOpen(false); onOpenCirculars(); }}>
+                      <BookOpen size={14} strokeWidth={1.75} />
+                      <span>หนังสือเวียน (ว 804 / ว 119)</span>
+                    </button>
+                  )}
+                  <button type="button" onClick={() => { setMoreMenuOpen(false); setShowBudgetSummary(v => !v); }}>
+                    <PieChart size={14} strokeWidth={1.75} />
+                    <span>{showBudgetSummary ? 'ซ่อนสรุปงบประมาณ' : 'สรุปงบประมาณ'}</span>
+                  </button>
+                  <button type="button" onClick={() => { setMoreMenuOpen(false); setShowMirrorModal(true); }}>
+                    <FolderSync size={14} strokeWidth={1.75} />
+                    <span>สำรองเป็นโฟลเดอร์ (Word/PDF)</span>
+                  </button>
+                  <button type="button" onClick={() => { setMoreMenuOpen(false); onOpenMaster(); }}>
+                    <Database size={14} strokeWidth={1.75} />
+                    <span>ข้อมูลหลัก / ร้านค้า</span>
+                  </button>
+                  <button type="button" onClick={() => { setMoreMenuOpen(false); onOpenArchive(); }}>
+                    <Archive size={14} strokeWidth={1.75} />
+                    <span>เอกสารที่จัดเก็บเดิม</span>
+                  </button>
+                  <div className="cfe-dropdown-sep" />
+                  <button type="button" onClick={() => { setMoreMenuOpen(false); onOpenSample('1520'); }}>
+                    <ShoppingBag size={14} strokeWidth={1.75} />
+                    <span>ทดลองตัวอย่างจัดซื้อ (1,520)</span>
+                  </button>
+                  <button type="button" onClick={() => { setMoreMenuOpen(false); onOpenSample('hire'); }}>
+                    <Briefcase size={14} strokeWidth={1.75} />
+                    <span>ทดลองตัวอย่างจัดจ้าง</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </WorkspaceTopbarPortal>
+
+      {(error || noteMessage || showBudgetSummary || dueReminders.length > 0) && (
+        <div className="cfe-banner-stack">
+          {error && <div role="alert" className="pw-banner pw-error" style={{margin: 0}}>{error}</div>}
+          {noteMessage && <div role="status" className="pw-banner pw-info" style={{margin: 0}}>{noteMessage}</div>}
+          {showBudgetSummary && <BudgetSummaryCard onClose={() => setShowBudgetSummary(false)} />}
+          {dueReminders.length > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '6px 10px',
+                borderRadius: 8,
+                background: 'var(--t-warn-bg, #FFFBEB)',
+                border: '1px solid var(--t-warn-border, #FDE68A)',
+                fontSize: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0}}>
+                <BellRing size={13} strokeWidth={2} color="#B45309" />
+                <strong style={{color: '#92400E'}}>แจ้งเตือนออกเลข ({dueReminders.length}):</strong>
+                {dueReminders.slice(0, 3).map(rem => {
+                  const targetCase = cases.find(c => c.caseInput.id === rem.caseId);
+                  return (
+                    <button
+                      key={`${rem.caseId}-${rem.stage}`}
+                      type="button"
+                      className="cfe-btn-ghost"
+                      style={{height: 24, fontSize: 11.5, padding: '0 7px'}}
+                      onClick={() => { if (targetCase) (onOpenWorkflow ?? onOpen)(targetCase); }}
+                    >
+                      <span>{rem.projectTitle} · ช่วง {rem.stage} (ค้าง {rem.missingDocs.length})</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="cfe-btn-ghost"
+                style={{height: 24, fontSize: 11.5}}
+                disabled={busy || sendingDigest}
+                onClick={() => void sendDailyDigestToLine()}
+              >
+                <Send size={12} strokeWidth={1.75} />
+                <span>{sendingDigest ? 'กำลังส่ง…' : 'ส่งเข้า LINE'}</span>
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
-      <section className="pw-card pw-filter-card" aria-label="ตัวกรองปีงบประมาณและเดือน">
-        <div className="pw-filter-row">
-          <div className="pw-filter-group" role="group" aria-label="เลือกปีงบประมาณ">
-            <span className="pw-filter-label">ปีงบประมาณ</span>
+      {showMirrorModal && <ProcurementMirrorModal onClose={() => setShowMirrorModal(false)} />}
+
+      <div className="cfe-body">
+        {/* Left Explorer Tree Rail */}
+        <aside className="cfe-rail" aria-label="หมวดหมู่จัดซื้อจัดจ้าง">
+          <div className="cfe-rail-group">
             <button
               type="button"
-              className={`pw-binder-filter${yearFilter==='ALL'?' is-active':''}`}
-              aria-pressed={yearFilter==='ALL'}
-              onClick={()=>{setYearFilter('ALL');setMonthFilter('ALL');}}
+              className={`cfe-rail-item${!hasActiveFilter ? ' is-active' : ''}`}
+              onClick={clearFilters}
             >
-              ทุกปีงบ ({cases.length})
+              <span className="cfe-rail-item-left">
+                <FolderOpen size={14} strokeWidth={1.75} />
+                <span className="cfe-rail-item-label">งานทั้งหมด</span>
+              </span>
+              <span className="cfe-rail-count">{cases.length}</span>
             </button>
-            {fiscalYears.map(fy=>(
+          </div>
+
+          {fiscalYears.length > 0 && (
+            <div className="cfe-rail-group">
+              <div className="cfe-rail-heading">ปีงบประมาณ</div>
+              {fiscalYears.map(([fy, count]) => (
+                <button
+                  key={fy}
+                  type="button"
+                  className={`cfe-rail-item${yearFilter === String(fy) ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setYearFilter(prev => (prev === String(fy) ? 'ALL' : String(fy)));
+                    setMonthFilter('ALL');
+                  }}
+                >
+                  <span className="cfe-rail-item-left">
+                    <Calendar size={13} strokeWidth={1.75} />
+                    <span className="cfe-rail-item-label">ปีงบประมาณ {fy}</span>
+                  </span>
+                  <span className="cfe-rail-count">{count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="cfe-rail-group">
+            <div className="cfe-rail-heading">ประเภทงาน</div>
+            {(['BUY', 'HIRE', 'RENT'] as const).map(t => (
               <button
-                key={fy}
+                key={t}
                 type="button"
-                className={`pw-binder-filter${yearFilter===String(fy)?' is-active':''}`}
-                aria-pressed={yearFilter===String(fy)}
-                onClick={()=>{setYearFilter(String(fy));setMonthFilter('ALL');}}
+                className={`cfe-rail-item${typeFilter === t ? ' is-active' : ''}`}
+                onClick={() => setTypeFilter(prev => (prev === t ? 'ALL' : t))}
               >
-                ปีงบ {fy}
+                <span className="cfe-rail-item-left">
+                  <Tag size={13} strokeWidth={1.75} />
+                  <span className="cfe-rail-item-label">{TYPE_META[t].label}</span>
+                </span>
+                <span className="cfe-rail-count">{typeCounts[t]}</span>
               </button>
             ))}
           </div>
 
-          <div className="pw-filter-controls">
-            <label className="pw-filter-select">
-              <span>เดือน</span>
-              <select aria-label="กรองตามเดือน" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)}>
-                <option value="ALL">ทุกเดือน ({yearScoped.length})</option>
-                {monthOptions.map(([key,count])=>(
-                  <option key={key} value={key}>{formatThaiMonthYear(key)} ({count} งาน)</option>
-                ))}
-              </select>
-            </label>
+          <div className="cfe-rail-group">
+            <div className="cfe-rail-heading">ขั้นตอนงาน</div>
+            {WORK_STATUS_LIST.map(s => (
+              <button
+                key={s.value}
+                type="button"
+                className={`cfe-rail-item${statusFilter === s.value ? ' is-active' : ''}`}
+                onClick={() => setStatusFilter(prev => (prev === s.value ? 'ALL' : s.value))}
+              >
+                <span className="cfe-rail-item-left">
+                  <span
+                    className="cfe-status-dot"
+                    style={{background: STATUS_DOT_COLOR[s.value]}}
+                  />
+                  <span className="cfe-rail-item-label">{s.shortLabel}</span>
+                </span>
+                <span className="cfe-rail-count">{statusCounts.get(s.value) ?? 0}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
 
-            <label className="pw-filter-select">
-              <span>ขั้นตอน</span>
-              <select aria-label="กรองตามขั้นตอนงาน" value={statusFilter} onChange={e=>setStatusFilter(e.target.value as 'ALL'|CaseWorkStatus)}>
-                <option value="ALL">ทุกขั้นตอน</option>
-                {WORK_STATUS_LIST.map(s=>(
-                  <option key={s.value} value={s.value}>{s.shortLabel}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="pw-filter-select">
-              <span>เรียงลำดับ</span>
-              <select aria-label="เรียงลำดับงาน" value={sortMode} onChange={e=>setSortMode(e.target.value as CaseSortMode)}>
-                {CASE_SORT_OPTIONS.map(opt=>(
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="pw-filter-search">
-              <span className="pw-sr-only">ค้นหางานจัดซื้อจัดจ้าง</span>
+        {/* Center Drive Canvas */}
+        <section className="cfe-main" aria-label="รายการงานจัดซื้อจัดจ้าง">
+          <div className="cfe-toolbar">
+            <div className="cfe-search-wrap">
+              <Search size={13} strokeWidth={1.75} className="cfe-search-icon" />
               <input
                 type="search"
                 aria-label="ค้นหางานจัดซื้อจัดจ้าง"
-                placeholder="ค้นหาชื่องาน, ร้านค้า, หมวด หรือโน้ต..."
+                placeholder="ค้นหาชื่องาน, คู่ค้า, หมวดงบ หรือโน้ต..."
                 value={search}
-                onChange={e=>setSearch(e.target.value)}
+                onChange={e => setSearch(e.target.value)}
               />
-            </label>
+            </div>
 
-            {hasActiveFilter&&(
-              <button
-                type="button"
-                className="pw-filter-reset"
-                onClick={()=>{setYearFilter('ALL');setMonthFilter('ALL');setStatusFilter('ALL');setTypeFilter('ALL');setSearch('');}}
+            {monthOptions.length > 0 && (
+              <select
+                aria-label="กรองตามเดือน"
+                value={monthFilter}
+                onChange={e => setMonthFilter(e.target.value)}
+                style={{width: 'auto', minWidth: 120}}
               >
+                <option value="ALL">ทุกเดือน</option>
+                {monthOptions.map(([key, count]) => (
+                  <option key={key} value={key}>
+                    {formatThaiMonthYear(key, true)} ({count})
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <select
+              aria-label="เรียงลำดับงาน"
+              value={sortMode}
+              onChange={e => setSortMode(e.target.value as CaseSortMode)}
+              style={{width: 'auto', minWidth: 130}}
+            >
+              {CASE_SORT_OPTIONS.map(opt => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+
+            <span className="cfe-toolbar-meta">
+              {shown.length} งาน · {money(totalAmountShown)} บาท
+            </span>
+
+            {hasActiveFilter && (
+              <button type="button" className="cfe-btn-ghost" onClick={clearFilters}>
                 ล้างตัวกรอง
               </button>
             )}
           </div>
-        </div>
-      </section>
 
-      <div className="pw-summary-grid" role="group" aria-label="แยกประเภทงานจัดซื้อและจัดจ้าง">
-        <button type="button" className={`pw-summary-card${typeFilter==='ALL'?' is-active':''}`} aria-pressed={typeFilter==='ALL'} onClick={()=>setTypeFilter('ALL')}>
-          <span>งานทั้งหมด{yearFilter!=='ALL'?` · ปีงบ ${yearFilter}`:''}</span>
-          <strong>{periodScoped.length} งาน</strong>
-          <small>วงเงินรวม {money(sum(periodScoped))} บาท</small>
-        </button>
-        <button type="button" className={`pw-summary-card pw-summary-buy${typeFilter==='BUY'?' is-active':''}`} aria-pressed={typeFilter==='BUY'} onClick={()=>setTypeFilter('BUY')}>
-          <span>งานจัดซื้อ</span>
-          <strong>{buyCases.length} งาน</strong>
-          <small>วงเงินรวม {money(sum(buyCases))} บาท</small>
-        </button>
-        <button type="button" className={`pw-summary-card pw-summary-hire${typeFilter==='HIRE'?' is-active':''}`} aria-pressed={typeFilter==='HIRE'} onClick={()=>setTypeFilter('HIRE')}>
-          <span>งานจัดจ้าง</span>
-          <strong>{hireCases.length} งาน</strong>
-          <small>วงเงินรวม {money(sum(hireCases))} บาท</small>
-        </button>
-        <button type="button" className={`pw-summary-card pw-summary-rent${typeFilter==='RENT'?' is-active':''}`} aria-pressed={typeFilter==='RENT'} onClick={()=>setTypeFilter('RENT')}>
-          <span>งานเช่า</span>
-          <strong>{rentCases.length} งาน</strong>
-          <small>วงเงินรวม {money(sum(rentCases))} บาท</small>
-        </button>
-      </div>
-
-      <section className="pw-card pw-register-card">
-        <div className="pw-register-head">
-          <h2>{heading}</h2>
-        </div>
-
-        {groups.length?(
-          <div className="pw-register-groups">
-            {groups.map(group=>(
-              <div key={group.key} className="pw-month-group">
-                <div className="pw-month-banner">
-                  <strong>{group.label}</strong>
-                  <span>{group.cases.length} งาน · รวม {money(sum(group.cases))} บาท</span>
-                </div>
-
-                <div className="pw-table-scroll pw-register-scroll">
-                  <table className="pw-register-table">
-                    <colgroup>
-                      <col className="pw-cg-order"/>
-                      <col className="pw-cg-title"/>
-                      <col className="pw-cg-money"/>
-                      <col className="pw-cg-export"/>
-                      <col className="pw-cg-status"/>
-                      <col className="pw-cg-note"/>
-                      <col className="pw-cg-actions"/>
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th className="pw-col-order" title="ลำดับงาน">#</th>
-                        <th className="pw-col-title">รายการงาน / คู่ค้า</th>
-                        <th className="pw-col-money">วงเงิน (บาท)</th>
-                        <th className="pw-col-export-date">กำหนด Export</th>
-                        <th className="pw-col-status">ขั้นตอนงาน</th>
-                        <th className="pw-col-note">บันทึกช่วยจำ</th>
-                        <th className="pw-col-actions">จัดการ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {group.cases.map((r,idx)=>{
-                        const hire=r.caseInput.procurementType==='HIRE';
-                        const rent=r.caseInput.procurementType==='RENT';
-                        const title=r.caseInput.projectTitleShort||r.caseInput.budgetLine.categoryType||(hire?'งานจัดจ้างใหม่ (ยังกรอกไม่ครบ)':rent?'งานเช่าใหม่ (ยังกรอกไม่ครบ)':'งานจัดซื้อใหม่ (ยังกรอกไม่ครบ)');
-                        const budgetTag=[r.caseInput.budgetLine.categoryGroup,r.caseInput.budgetLine.categoryType].filter(Boolean).join(' · ');
-                        const progress=summarizeCaseNumbers(r);
-                        const statusKey=r.tracker?.status??'PREPARING_APPROVAL';
-                        const statusStep=WORK_STATUS_MAP[statusKey].step;
-                        const exportDate=r.tracker?.exportSignDate?.trim()??'';
-                        const exportDateLabel=formatThaiShortDate(exportDate);
-                        const exportDateState=getExportDateState(exportDate,statusKey);
-                        const noteText=r.tracker?.note?.trim()??'';
-                        const isEditing=editingId===r.caseInput.id;
-                        const isUpdating=updatingId===r.caseInput.id;
-                        const canReorder=sortMode==='ORDER'&&group.cases.length>1;
-
-                        return (
-                          <tr key={r.caseInput.id} className={isEditing?'is-editing':undefined}>
-                              <td className="pw-col-order">
-                                <div className="pw-order-cell">
-                                  <span className="pw-order-num" title={r.tracker?.sortOrder!=null?`ลำดับกำหนดเอง: ${r.tracker.sortOrder}`:`ลำดับที่ ${idx+1}`}>
-                                    {idx+1}
-                                  </span>
-                                  {canReorder&&(
-                                    <div className="pw-order-arrows">
-                                      <button
-                                        type="button"
-                                        className="pw-order-btn"
-                                        disabled={idx===0||!!updatingId||busy}
-                                        aria-label={`เลื่อนขึ้น ${title}`}
-                                        title="เลื่อนขึ้น"
-                                        onClick={()=>void handleMoveOrder(group.cases,idx,-1)}
-                                      >
-                                        <ChevronUp size={11} strokeWidth={2.2}/>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="pw-order-btn"
-                                        disabled={idx===group.cases.length-1||!!updatingId||busy}
-                                        aria-label={`เลื่อนลง ${title}`}
-                                        title="เลื่อนลง"
-                                        onClick={()=>void handleMoveOrder(group.cases,idx,1)}
-                                      >
-                                        <ChevronDown size={11} strokeWidth={2.2}/>
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="pw-col-title">
-                                <button type="button" className="pw-case-title-btn" onClick={()=>onOpen(r)}>
-                                  <span className={`pw-type-badge ${hire?'pw-type-hire':rent?'pw-type-rent':'pw-type-buy'}`}>{hire?'จัดจ้าง':rent?'เช่า':'จัดซื้อ'}</span>
-                                  <strong>{title}</strong>
-                                </button>
-                                <div className="pw-case-sub">
-                                  <span className="pw-case-vendor">{r.caseInput.vendor.shopName||(hire?'ยังไม่ระบุผู้รับจ้าง':rent?'ยังไม่ระบุผู้ให้เช่า':'ยังไม่ระบุร้าน')}</span>
-                                  {budgetTag&&<span className="pw-case-cat">· {budgetTag}</span>}
-                                  {r.caseInput.docs.laasContractNo?.trim()&&(
-                                    <span
-                                      className="pw-inline-contract"
-                                      title={`เลขที่สัญญา / ข้อตกลง: ${r.caseInput.docs.laasContractNo.trim()}`}
-                                    >
-                                      {r.caseInput.docs.laasContractNo.trim()}
-                                    </span>
-                                  )}
-                                  <span
-                                    className={`pw-pill pw-inline-num ${progress.complete?'pw-num-ok':'pw-num-wait'}`}
-                                    title={progress.complete?`เลขสมุดคุมครบ ${progress.filled}/${progress.total}`:`ยังขาดเลข/วันที่เอกสาร: ${progress.missingDocIds.join(', ')}`}
-                                  >
-                                    เลขคุม {progress.filled}/{progress.total}
-                                  </span>
-                                </div>
-                              </td>
-                              <td className="pw-col-money">
-                                <strong>{money(caseAmount(r))}</strong>
-                              </td>
-                              <td className="pw-col-export-date">
-                                <button
-                                  type="button"
-                                  className={`pw-export-date-btn is-${exportDateState.toLowerCase()}`}
-                                  title={exportDateLabel?`กำหนด Export เสนอเซ็น: ${exportDateLabel} (คลิกเพื่อแก้ไข)`:'คลิกเพื่อกำหนดวัน Export เอกสารเสนอเซ็น'}
-                                  onClick={()=>openNoteEditor(r)}
-                                >
-                                  <CalendarClock size={12} strokeWidth={1.75}/>
-                                  <span>{exportDateLabel||'กำหนดวัน'}</span>
-                                </button>
-                                {exportDateState==='OVERDUE'&&<small className="pw-date-hint is-overdue">เลยกำหนด</small>}
-                                {exportDateState==='DUE_SOON'&&<small className="pw-date-hint is-soon">ใกล้ถึงกำหนด</small>}
-                              </td>
-                              <td className="pw-col-status">
-                                <div className="pw-status-cell">
-                                  <select
-                                    aria-label={`ขั้นตอนงาน ${title}`}
-                                    className={`pw-status-select pw-status-${statusKey.toLowerCase()}`}
-                                    value={statusKey}
-                                    disabled={isUpdating||busy}
-                                    onChange={e=>void handleInlineStatusChange(r,e.target.value as CaseWorkStatus)}
-                                  >
-                                    {WORK_STATUS_LIST.map(s=>(
-                                      <option key={s.value} value={s.value}>{s.shortLabel}</option>
-                                    ))}
-                                  </select>
-                                  <div className="pw-step-bar" aria-hidden="true">
-                                    {[1,2,3,4,5].map(n=>(
-                                      <span key={n} className={`pw-step-seg${n<=statusStep?' is-filled':''}${n===statusStep?` is-step-${statusStep}`:''}`}/>
-                                    ))}
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="pw-col-note">
-                                <button
-                                  type="button"
-                                  className={`pw-note-preview${noteText?' has-note':''}`}
-                                  title={noteText||'คลิกเพื่อเพิ่มบันทึกช่วยจำ'}
-                                  onClick={()=>openNoteEditor(r)}
-                                >
-                                  {noteText||'เพิ่มโน้ต…'}
-                                </button>
-                              </td>
-                              <td className="pw-col-actions">
-                                <div className="pw-row pw-row-nowrap pw-actions-wrap">
-                                  {onOpenWorkflow&&(
-                                    <button
-                                      type="button"
-                                      className="pw-table-btn pw-table-icon-btn"
-                                      aria-label={`ลายแทงออกเลข ${title}`}
-                                      title="ลายแทงออกเลข & แผนแจ้งเตือน"
-                                      onClick={()=>onOpenWorkflow(r)}
-                                    >
-                                      <Route size={13} strokeWidth={1.75}/>
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    className={`pw-table-btn pw-table-icon-btn${isEditing?' is-active':''}`}
-                                    aria-expanded={isEditing}
-                                    aria-label={`แก้ไขติดตามงานและโน้ต ${title}`}
-                                    title="ติดตามงาน / กำหนดวัน / โน้ต"
-                                    onClick={()=>openNoteEditor(r)}
-                                  >
-                                    <PencilLine size={13} strokeWidth={1.75}/>
-                                  </button>
-                                  <button type="button" className="pw-table-btn pw-table-open" onClick={()=>onOpen(r)}>
-                                    เปิดงาน
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+          <div className="cfe-canvas">
+            {shown.length === 0 ? (
+              <div className="cfe-empty">
+                <ShoppingBag size={36} strokeWidth={1.5} style={{opacity: 0.45}} />
+                <h3>{cases.length === 0 ? 'ยังไม่มีงานจัดซื้อจัดจ้าง' : 'ไม่พบงานที่ตรงกับตัวกรอง'}</h3>
+                <p>{cases.length === 0 ? 'เริ่มสร้างงานจัดซื้อ จัดจ้าง หรือเช่าใหม่ได้จากปุ่มด้านบน' : 'ลองเปลี่ยนเงื่อนไขหรือล้างตัวกรอง'}</p>
+                <div style={{display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center'}}>
+                  {hasActiveFilter ? (
+                    <button type="button" className="cfe-btn-ghost" onClick={clearFilters}>ล้างตัวกรอง</button>
+                  ) : (
+                    <>
+                      <button type="button" className="cfe-btn-primary" onClick={() => onStartNew('BUY')}>+ จัดซื้อ</button>
+                      <button type="button" className="cfe-btn-ghost" onClick={() => onStartNew('HIRE')}>+ จัดจ้าง</button>
+                      <button type="button" className="cfe-btn-ghost" onClick={() => onStartNew('RENT')}>+ เช่า</button>
+                    </>
+                  )}
                 </div>
               </div>
-            ))}
+            ) : viewMode === 'grid' ? (
+              <div className="cfe-grid">
+                {shown.map(r => {
+                  const isSelected = selectedCase?.caseInput.id === r.caseInput.id;
+                  const typeInfo = TYPE_META[r.caseInput.procurementType] ?? TYPE_META.BUY;
+                  const st = r.tracker?.status ?? 'PREPARING_APPROVAL';
+                  const stInfo = WORK_STATUS_MAP[st];
+                  const nums = summarizeCaseNumbers(r);
+                  const amt = caseAmount(r);
+                  const fy = deriveCaseFiscalYear(r);
+                  const expState = getExportDateState(r.tracker?.exportSignDate ?? '', st);
+
+                  return (
+                    <div
+                      key={r.caseInput.id}
+                      className={`cfe-card${isSelected ? ' is-selected' : ''}`}
+                      onClick={() => setSelectedId(r.caseInput.id)}
+                      onDoubleClick={() => onOpen(r)}
+                    >
+                      <div className="cfe-card-top">
+                        <div className="cfe-card-icon-wrap">
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              padding: '2px 7px',
+                              borderRadius: 6,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              background: typeInfo.bg,
+                              color: typeInfo.color,
+                            }}
+                          >
+                            {typeInfo.label}
+                          </span>
+                          <span
+                            className="cfe-status-dot"
+                            style={{background: STATUS_DOT_COLOR[st]}}
+                            title={stInfo.label}
+                          />
+                        </div>
+
+                        <div className="cfe-menu-anchor">
+                          <button
+                            type="button"
+                            className="cfe-card-more"
+                            aria-label="ตัวเลือกเพิ่มเติม"
+                            onClick={e => {
+                              e.stopPropagation();
+                              setCardMenuId(prev => (prev === r.caseInput.id ? null : r.caseInput.id));
+                            }}
+                          >
+                            <MoreHorizontal size={14} strokeWidth={1.75} />
+                          </button>
+                          {cardMenuId === r.caseInput.id && (
+                            <div className="cfe-dropdown" onClick={e => e.stopPropagation()}>
+                              <button type="button" onClick={() => { setCardMenuId(null); onOpen(r); }}>
+                                <FolderOpen size={13} strokeWidth={1.75} />
+                                <span>เปิดหน้าทำงาน</span>
+                              </button>
+                              {onOpenWorkflow && (
+                                <button type="button" onClick={() => { setCardMenuId(null); onOpenWorkflow(r); }}>
+                                  <Route size={13} strokeWidth={1.75} />
+                                  <span>ลายแทงออกเลข</span>
+                                </button>
+                              )}
+                              <button type="button" onClick={() => { setCardMenuId(null); openNoteEditor(r); }}>
+                                <PencilLine size={13} strokeWidth={1.75} />
+                                <span>ตั้งสถานะ / โน้ต</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="cfe-card-title" title={r.caseInput.projectTitleShort}>
+                        {r.caseInput.projectTitleShort || '(ไม่ระบุชื่อเรื่อง)'}
+                      </div>
+
+                      <div className="cfe-card-sub" title={r.caseInput.vendor.shopName}>
+                        {r.caseInput.vendor.shopName || 'ยังไม่ระบุคู่ค้า'} · ปีงบ {fy}
+                      </div>
+
+                      <div className="cfe-card-foot">
+                        <span
+                          className="cfe-card-pill"
+                          style={{fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}
+                        >
+                          {money(amt)} ฿
+                        </span>
+                        <span className="cfe-card-pill">
+                          เลข {nums.filled}/{nums.total}
+                        </span>
+                        {expState === 'OVERDUE' && (
+                          <span className="cfe-card-pill" style={{background: '#FEE2E2', color: '#B91C1C'}}>
+                            เลยกำหนด
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="cfe-list-wrap">
+                <table className="cfe-list-table">
+                  <thead>
+                    <tr>
+                      <th>เรื่อง / คู่ค้า</th>
+                      <th style={{width: 72}}>ประเภท</th>
+                      <th style={{width: 112, textAlign: 'right'}}>วงเงิน (บาท)</th>
+                      <th style={{width: 76, textAlign: 'center'}}>เลขหนังสือ</th>
+                      <th style={{width: 146}}>ขั้นตอน</th>
+                      <th style={{width: 76, textAlign: 'right'}}>จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map(r => {
+                      const isSelected = selectedCase?.caseInput.id === r.caseInput.id;
+                      const typeInfo = TYPE_META[r.caseInput.procurementType] ?? TYPE_META.BUY;
+                      const st = r.tracker?.status ?? 'PREPARING_APPROVAL';
+                      const nums = summarizeCaseNumbers(r);
+                      const amt = caseAmount(r);
+                      return (
+                        <tr
+                          key={r.caseInput.id}
+                          className={isSelected ? 'is-selected' : ''}
+                          onClick={() => setSelectedId(r.caseInput.id)}
+                          onDoubleClick={() => onOpen(r)}
+                        >
+                          <td>
+                            <div className="cfe-list-name-cell">
+                              <span
+                                className="cfe-status-dot"
+                                style={{background: STATUS_DOT_COLOR[st]}}
+                              />
+                              <div style={{minWidth: 0}}>
+                                <div className="cfe-list-title">{r.caseInput.projectTitleShort || '(ไม่ระบุชื่อเรื่อง)'}</div>
+                                <div className="cfe-list-sub">{r.caseInput.vendor.shopName || 'ยังไม่ระบุคู่ค้า'}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                padding: '2px 7px',
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                background: typeInfo.bg,
+                                color: typeInfo.color,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {typeInfo.label}
+                            </span>
+                          </td>
+                          <td style={{textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600, whiteSpace: 'nowrap'}}>
+                            {money(amt)}
+                          </td>
+                          <td style={{textAlign: 'center', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+                            {nums.filled}/{nums.total}
+                          </td>
+                          <td onClick={e => e.stopPropagation()}>
+                            <select
+                              aria-label={`ขั้นตอนของ ${r.caseInput.projectTitleShort}`}
+                              value={st}
+                              disabled={updatingId === r.caseInput.id || busy}
+                              onChange={e => void handleInlineStatusChange(r, e.target.value as CaseWorkStatus)}
+                              style={{height: 26, fontSize: 11.5, padding: '0 6px'}}
+                            >
+                              {WORK_STATUS_LIST.map(opt => (
+                                <option key={opt.value} value={opt.value}>{opt.shortLabel}</option>
+                              ))}
+                            </select>
+                          </td>
+                          <td style={{textAlign: 'right', whiteSpace: 'nowrap'}} onClick={e => e.stopPropagation()}>
+                            <div style={{display: 'inline-flex', gap: 4}}>
+                              {onOpenWorkflow && (
+                                <button
+                                  type="button"
+                                  className="cfe-icon-btn"
+                                  style={{width: 26, height: 26}}
+                                  title="ลายแทงออกเลข"
+                                  onClick={() => onOpenWorkflow(r)}
+                                >
+                                  <Route size={13} strokeWidth={1.75} />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="cfe-icon-btn"
+                                style={{width: 26, height: 26}}
+                                title="โน้ตและกำหนดส่ง"
+                                onClick={() => openNoteEditor(r)}
+                              >
+                                <PencilLine size={13} strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        ):(
-          <div className="pw-empty-list">
-            <p>
-              {hasActiveFilter
-                ? 'ไม่พบงานที่ตรงกับตัวกรองปีงบประมาณ / เดือน / สถานะ หรือคำค้นหาที่เลือก'
-                : 'ยังไม่มีงานในแบบฟอร์มชุดใหม่ · งานที่ทำไว้ก่อนหน้านี้เปิดได้จาก “เอกสารที่จัดเก็บก่อนย้ายระบบ”'}
-            </p>
-            <div className="pw-row">
-              {hasActiveFilter&&<button type="button" onClick={()=>{setYearFilter('ALL');setMonthFilter('ALL');setStatusFilter('ALL');setTypeFilter('ALL');setSearch('');}}>แสดงงานทั้งหมด</button>}
-              <button type="button" className="pw-primary" onClick={()=>onStartNew('BUY')}>+ เริ่มงานจัดซื้อใหม่</button>
-              <button type="button" className="pw-hire-btn" onClick={()=>onStartNew('HIRE')}>+ เริ่มงานจัดจ้างใหม่</button>
-              <button type="button" className="pw-rent-btn" onClick={()=>onStartNew('RENT')}>+ เริ่มงานเช่าใหม่</button>
-            </div>
-          </div>
+        </section>
+
+        {/* Right Quick-Peek Inspector */}
+        {inspectorOpen && (
+          <aside className="cfe-inspector" aria-label="รายละเอียดงานจัดซื้อจัดจ้าง">
+            {selectedCase ? (
+              <>
+                <div className="cfe-inspector-head">
+                  <div className="cfe-inspector-title-row">
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        padding: '2px 7px',
+                        borderRadius: 6,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        background: (TYPE_META[selectedCase.caseInput.procurementType] ?? TYPE_META.BUY).bg,
+                        color: (TYPE_META[selectedCase.caseInput.procurementType] ?? TYPE_META.BUY).color,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {(TYPE_META[selectedCase.caseInput.procurementType] ?? TYPE_META.BUY).label}
+                    </span>
+                    <h3 className="cfe-inspector-title">{selectedCase.caseInput.projectTitleShort}</h3>
+                  </div>
+
+                  <div className="cfe-inspector-actions">
+                    <button
+                      type="button"
+                      className="cfe-btn-primary"
+                      style={{flex: 1, justifyContent: 'center'}}
+                      onClick={() => onOpen(selectedCase)}
+                    >
+                      <FolderOpen size={13} strokeWidth={1.75} />
+                      <span>เปิดทำงาน</span>
+                    </button>
+                    {onOpenWorkflow && (
+                      <button
+                        type="button"
+                        className="cfe-btn-ghost"
+                        onClick={() => onOpenWorkflow(selectedCase)}
+                        title="เปิดหน้าลายแทงออกเลข"
+                      >
+                        <Route size={13} strokeWidth={1.75} />
+                        <span>ออกเลข</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="cfe-icon-btn"
+                      onClick={() => openNoteEditor(selectedCase)}
+                      title="ตั้งสถานะ / โน้ต"
+                    >
+                      <PencilLine size={13} strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="cfe-inspector-body">
+                  <div className="cfe-meta-grid">
+                    <div className="cfe-meta-row">
+                      <span>วงเงิน</span>
+                      <strong style={{fontVariantNumeric: 'tabular-nums'}}>{money(caseAmount(selectedCase))} บาท</strong>
+                    </div>
+                    <div className="cfe-meta-row">
+                      <span>คู่ค้า</span>
+                      <strong>{selectedCase.caseInput.vendor.shopName || '—'}</strong>
+                    </div>
+                    <div className="cfe-meta-row">
+                      <span>ปีงบ / เดือน</span>
+                      <strong>
+                        {deriveCaseFiscalYear(selectedCase)} · {formatThaiMonthYear(deriveCaseMonthKey(selectedCase), true)}
+                      </strong>
+                    </div>
+                    <div className="cfe-meta-row">
+                      <span>เลขหนังสือ</span>
+                      <strong style={{fontVariantNumeric: 'tabular-nums'}}>
+                        {selectedSummary ? `${selectedSummary.filled}/${selectedSummary.total} ฉบับ` : '—'}
+                      </strong>
+                    </div>
+                    {selectedCase.tracker?.exportSignDate && (
+                      <div className="cfe-meta-row">
+                        <span>กำหนดเสนอเซ็น</span>
+                        <strong>{formatThaiShortDate(selectedCase.tracker.exportSignDate)}</strong>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="cfe-inspector-section">
+                    <div className="cfe-inspector-sec-head">
+                      <span>ขั้นตอนงาน</span>
+                    </div>
+                    <select
+                      aria-label="เปลี่ยนขั้นตอนงาน"
+                      value={selectedCase.tracker?.status ?? 'PREPARING_APPROVAL'}
+                      disabled={updatingId === selectedCase.caseInput.id || busy}
+                      onChange={e => void handleInlineStatusChange(selectedCase, e.target.value as CaseWorkStatus)}
+                    >
+                      {WORK_STATUS_LIST.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {selectedSummary && selectedSummary.missingDocIds.length > 0 && (
+                    <div className="cfe-inspector-section">
+                      <div className="cfe-inspector-sec-head">
+                        <span>เอกสารที่ยังไม่ได้ออกเลข ({selectedSummary.missingDocIds.length})</span>
+                      </div>
+                      <div style={{display: 'flex', flexWrap: 'wrap', gap: 4}}>
+                        {selectedSummary.missingDocIds.map(id => (
+                          <span
+                            key={id}
+                            className="cfe-card-pill"
+                            style={{fontVariantNumeric: 'tabular-nums'}}
+                          >
+                            เอกสาร {id}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedCase.tracker?.note && (
+                    <div className="cfe-inspector-section">
+                      <div className="cfe-inspector-sec-head">
+                        <span>บันทึกช่วยจำ</span>
+                      </div>
+                      <p className="cfe-inspector-desc">{selectedCase.tracker.note}</p>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="cfe-inspector-empty">
+                <ShoppingBag size={28} strokeWidth={1.5} style={{opacity: 0.4}} />
+                <span>เลือกงานเพื่อดูรายละเอียด</span>
+              </div>
+            )}
+          </aside>
         )}
-      </section>
+      </div>
 
-      <details className="pw-card">
-        <summary>ทดลองข้อมูลตัวอย่าง (ไม่ใช่ข้อมูลจริง)</summary>
-        <p>เมื่อเปิดจะสร้างงานตัวอย่างแยกให้ และบันทึกลงฐานข้อมูลเดียวกับงานของคุณ สามารถลบภายหลังได้</p>
-        <div className="pw-row">
-          <button onClick={()=>onOpenSample('1520')}>เปิดตัวอย่างจัดซื้อ 1,520 บาท · 2 รายการ</button>
-          <button onClick={()=>onOpenSample('22890')}>เปิดตัวอย่างจัดซื้อ 22,890 บาท · 7 รายการ</button>
-          <button onClick={()=>onOpenSample('hire')}>เปิดตัวอย่างจัดจ้าง 3,500 บาท · จ้างเหมาซ่อมแซม</button>
-        </div>
-      </details>
-
+      {/* Quick Note / Status Modal */}
       {editingCase &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="บันทึกช่วยจำและสถานะงานจัดซื้อจัดจ้าง"
-            data-testid="procurement-note-popup"
-            className="pw-note-popup-backdrop"
-            onClick={e => {
+            className="pw-modal-backdrop"
+            role="presentation"
+            onMouseDown={e => {
               if (e.target === e.currentTarget && !savingNote) setEditingId(null);
             }}
           >
-            <div className="pw-note-popup-dialog">
-              <div className="pw-note-popup-head">
-                <div style={{minWidth: 0}}>
-                  <div style={{fontSize: 11.5, color: '#00E664', fontWeight: 700}}>
-                    บันทึกช่วยจำ &amp; สถานะงาน
+            <div
+              className="pw-modal pw-note-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`บันทึกขั้นตอนและโน้ต: ${editingCase.caseInput.projectTitleShort}`}
+            >
+              <div className="pw-modal-head">
+                <div className="pw-modal-title-group">
+                  <div className="pw-modal-eyebrow">
+                    <CalendarClock size={13} strokeWidth={1.75} />
+                    <span>ขั้นตอน · กำหนดส่ง · บันทึกช่วยจำ</span>
                   </div>
-                  <div
-                    style={{
-                      fontSize: 14.5,
-                      fontWeight: 700,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {editingCase.caseInput.projectTitleShort ||
-                      editingCase.caseInput.budgetLine.categoryType ||
-                      'งานจัดซื้อจัดจ้าง'}
-                  </div>
+                  <h3>{editingCase.caseInput.projectTitleShort}</h3>
                 </div>
                 <button
                   type="button"
+                  className="pw-modal-close"
+                  aria-label="ปิดหน้าต่าง"
                   disabled={savingNote}
                   onClick={() => setEditingId(null)}
-                  aria-label="ปิดหน้าต่างโน้ต"
-                  className="pw-note-popup-close"
                 >
-                  <X size={16} />
+                  <X size={16} strokeWidth={1.75} />
                 </button>
               </div>
 
-              <div className="pw-note-drawer" style={{padding: 16, background: 'transparent', border: 0}}>
-                <div className="pw-note-status-group" role="group" aria-label="เลือกขั้นตอนงาน">
-                  <span className="pw-filter-label">ขั้นตอนงาน</span>
-                  {WORK_STATUS_LIST.map(item => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      className={`pw-status-pick pw-status-${item.value.toLowerCase()}${draftStatus === item.value ? ' is-selected' : ''}`}
-                      aria-pressed={draftStatus === item.value}
-                      onClick={() => setDraftStatus(item.value)}
+              <div className="pw-note-drawer-body">
+                <div className="pw-note-grid">
+                  <label className="pw-note-month">
+                    <span>ขั้นตอนงาน</span>
+                    <select
+                      aria-label="เลือกขั้นตอนงาน"
+                      value={draftStatus}
+                      onChange={e => setDraftStatus(e.target.value as CaseWorkStatus)}
                     >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
+                      {WORK_STATUS_LIST.map(s => (
+                        <option key={s.value} value={s.value}>{s.label}</option>
+                      ))}
+                    </select>
+                  </label>
 
-                <div className="pw-note-meta-grid">
                   <label className="pw-note-month">
                     <span>วันกำหนด Export เสนอเซ็น</span>
                     <input
@@ -739,11 +1111,6 @@ export function ProcurementCaseList({
                       value={draftExportDate}
                       onChange={e => setDraftExportDate(e.target.value)}
                     />
-                    <small className="pw-muted">
-                      {draftExportDate
-                        ? `กำหนดส่ง: ${formatThaiShortDate(draftExportDate)}`
-                        : 'เว้นว่างได้หากยังไม่กำหนดวัน'}
-                    </small>
                   </label>
 
                   <label className="pw-note-month">
@@ -757,7 +1124,6 @@ export function ProcurementCaseList({
                       value={draftSortOrder}
                       onChange={e => setDraftSortOrder(e.target.value)}
                     />
-                    <small className="pw-muted">ใช้เรียงลำดับในเดือน (1, 2, 3…)</small>
                   </label>
 
                   <label className="pw-note-month">
@@ -768,19 +1134,6 @@ export function ProcurementCaseList({
                       value={draftMonth}
                       onChange={e => setDraftMonth(e.target.value)}
                     />
-                    <small className="pw-muted">
-                      {draftMonth
-                        ? `แสดงใน ${formatThaiMonthYear(draftMonth)}`
-                        : `อัตโนมัติ: ${formatThaiMonthYear(
-                            deriveCaseMonthKey({
-                              ...editingCase,
-                              tracker: {
-                                ...(editingCase.tracker ?? defaultCaseTracker()),
-                                workMonth: '',
-                              },
-                            }),
-                          )}`}
-                    </small>
                   </label>
                 </div>
 
@@ -804,10 +1157,7 @@ export function ProcurementCaseList({
                   ))}
                 </div>
 
-                <div
-                  className="pw-row pw-note-drawer-foot"
-                  style={{justifyContent: 'flex-end', marginTop: 8}}
-                >
+                <div className="pw-row pw-note-drawer-foot" style={{justifyContent: 'flex-end', marginTop: 8}}>
                   <button type="button" disabled={savingNote} onClick={() => setEditingId(null)}>
                     ยกเลิก
                   </button>

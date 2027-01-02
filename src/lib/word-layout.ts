@@ -73,7 +73,8 @@ export function extractWordPages(): WordPage[] {
         container.classList.contains('tor-page-footer') ||
         container.classList.contains('po-signatures') ||
         container.classList.contains('inspection-committee') ||
-        container.classList.contains('photo-signatures')
+        container.classList.contains('photo-signatures') ||
+        container.classList.contains('is-committee')
       );
       const cols = isMultiCol ? 2 : 1;
       const tableW = Math.max(cBox.width, contentBox.width);
@@ -100,7 +101,12 @@ export function extractWordPages(): WordPage[] {
         };
       };
       const rows: WordTable['rows'] = [];
-      for (let i = 0; i < cards.length; i += cols) {
+      const pyramidTop = cols === 2 && cards.length >= 3 && cards.length % 2 === 1;
+      const startIdx = pyramidTop ? 1 : 0;
+      if (pyramidTop) {
+        rows.push({header: false, cells: [makeCell(cards[0], 2, tableW)]});
+      }
+      for (let i = startIdx; i < cards.length; i += cols) {
         const chunk = cards.slice(i, i + cols);
         if (cols === 2 && chunk.length === 1) {
           rows.push({header: false, cells: [makeCell(chunk[0], 2, tableW)]});
@@ -146,7 +152,7 @@ export function extractWordPages(): WordPage[] {
         const compactCells=el.classList.contains('procurement-auto-fit')||!!el.closest('.procurement-document')||el.classList.contains('plan-table')||el.classList.contains('asset-register-table')||el.classList.contains('spending-plan-table');
         result.blocks.push({...box(el),kind:'table',columnWidths:fullRow?Array.from(fullRow.cells).map(cell=>box(cell).width):undefined,bordered:!!css&&css.borderTopStyle!=='none'&&parseFloat(css.borderTopWidth)>0,plainHeader:compactCells&&!shadedHeader,shadedHeader,compactCells,rows:rows.map(row=>({header:!!row.closest('thead'),cells:Array.from(row.cells).map(cell=>({...para(cell),colSpan:cell.colSpan,rowSpan:cell.rowSpan,verticalAlign:getComputedStyle(cell).verticalAlign}))}))}); return;
       }
-      if(el.matches('.spec-committee-signatures,.procurement-signatures,.tor-page-footer,.tor-last-page-signatures')) {
+      if(el.matches('.spec-committee-signatures,.procurement-signatures,.tor-page-footer,.tor-last-page-signatures,.appendix-signatures-block.is-committee')) {
         const tbl = sigGridTable(el);
         if (tbl) { result.blocks.push(tbl); return; }
       }

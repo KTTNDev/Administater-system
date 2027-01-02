@@ -3,18 +3,25 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowLeft,
+  Calendar,
   CheckCircle2,
+  ChevronRight,
   Copy,
   Download,
   Equal,
   ExternalLink,
   FileSpreadsheet,
   FileText,
+  FolderOpen,
   FolderSync,
+  LayoutGrid,
+  List,
   Loader2,
+  PanelRight,
   Plus,
   RefreshCw,
   Save,
+  Search,
   Trash2,
   Wallet,
 } from 'lucide-react';
@@ -29,6 +36,7 @@ import {
 import type {SpendingPlanCoreBinding} from '@/lib/spending-plans/storage';
 import {getDocuments} from '@/app/actions';
 import {WorkspaceTopbarPortal} from '@/components/ui/WorkspaceTopbarPortal';
+import '@/components/cases/cases-explorer.css';
 import type {SavedDraft} from '@/lib/document';
 import {useSaveShortcut} from '@/lib/save-shortcut';
 import {isBackgroundSyncRunning, runBackgroundSync} from '@/lib/sync-status-store';
@@ -117,6 +125,12 @@ export function SpendingPlansWorkspace({
   const [syncingMirror, setSyncingMirror] = useState(false);
   const [toast, setToast] = useState<{text: string; error?: boolean} | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StoredSpendingPlan | null>(null);
+  const [yearFilter, setYearFilter] = useState<string>('ALL');
+  const [quarterFilter, setQuarterFilter] = useState<number | 'ALL'>('ALL');
+  const [search, setSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 
   const dirty = activePlan ? JSON.stringify(activePlan.planInput) !== baseline : false;
   const busy = saving || generating || syncingMirror;
@@ -415,6 +429,454 @@ export function SpendingPlansWorkspace({
     return <WorkspaceLoading label="กำลังโหลดรายงานแผนการใช้จ่ายเงินรวม…" />;
   }
 
+  if (!activePlan) {
+    const fiscalYears = Array.from(
+      entries.reduce((m, e) => {
+        const fy = e.plan.planInput.fiscalYearBE;
+        m.set(fy, (m.get(fy) ?? 0) + 1);
+        return m;
+      }, new Map<number, number>()),
+    ).sort((a, b) => b[0] - a[0]);
+
+    const visibleEntries = entries.filter(e => {
+      const p = e.plan.planInput;
+      if (yearFilter !== 'ALL' && String(p.fiscalYearBE) !== yearFilter) return false;
+      if (quarterFilter !== 'ALL' && p.quarter !== quarterFilter) return false;
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const hay = `${p.divisionName} ไตรมาส ${p.quarter} ${p.fiscalYearBE}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const selectedEntry =
+      (selectedPlanId ? visibleEntries.find(e => e.plan.planInput.id === selectedPlanId) : null) ??
+      visibleEntries[0] ??
+      null;
+    const hasFilter = yearFilter !== 'ALL' || quarterFilter !== 'ALL' || !!search.trim();
+    const clearFilters = () => {
+      setYearFilter('ALL');
+      setQuarterFilter('ALL');
+      setSearch('');
+    };
+
+    return (
+      <div className="cfe-root">
+        <BackgroundActivityPill
+          visible={saving || generating || syncingMirror}
+          label={syncingMirror ? 'กำลังซิงก์ไฟล์ลงโฟลเดอร์กลาง…' : 'กำลังบันทึกข้อมูล…'}
+        />
+        {toast && (
+          <div
+            role="status"
+            style={{
+              position: 'fixed',
+              top: 64,
+              right: 20,
+              zIndex: 950,
+              padding: '10px 14px',
+              borderRadius: 10,
+              background: toast.error ? '#FEF2F2' : '#ECFDF5',
+              border: `1px solid ${toast.error ? '#FECACA' : '#A7F3D0'}`,
+              color: toast.error ? '#991B1B' : '#065F46',
+              fontSize: 13,
+              fontWeight: 600,
+              boxShadow: '0 8px 24px rgba(15,23,42,0.14)',
+            }}
+          >
+            {toast.text}
+          </div>
+        )}
+        <SafeDeleteDialog
+          open={Boolean(deleteTarget)}
+          title="ยืนยันการลบรายงานแผนการใช้จ่ายเงินรวม"
+          itemName={
+            deleteTarget
+              ? `ไตรมาส ${deleteTarget.planInput.quarter}/${deleteTarget.planInput.fiscalYearBE} (${deleteTarget.planInput.divisionName})`
+              : ''
+          }
+          description="ข้อมูลรายงานแผนการใช้จ่ายเงินรวมนี้จะถูกลบออกจากรายการ"
+          confirmLabel="ลบรายงาน"
+          busy={busy}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            void handleConfirmDelete();
+          }}
+        />
+
+        <WorkspaceTopbarPortal hideModuleTitle>
+          <div className="cfe-topbar-bar">
+            <div className="cfe-breadcrumb" role="navigation" aria-label="เส้นทางแผนการใช้จ่ายเงินรวม">
+              <button
+                type="button"
+                className={`cfe-crumb-btn${!hasFilter ? ' is-current' : ''}`}
+                onClick={clearFilters}
+              >
+                <Wallet size={14} strokeWidth={1.75} />
+                <span>แผนการใช้จ่ายเงินรวม</span>
+              </button>
+              {yearFilter !== 'ALL' && (
+                <>
+                  <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
+                  <span className="cfe-crumb-btn is-current">ปีงบ {yearFilter}</span>
+                </>
+              )}
+              {quarterFilter !== 'ALL' && (
+                <>
+                  <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
+                  <span className="cfe-crumb-btn is-current">ไตรมาส {quarterFilter}</span>
+                </>
+              )}
+            </div>
+
+            <div className="cfe-topbar-actions">
+              <button type="button" className="cfe-btn-primary" onClick={handleCreateNew}>
+                <Plus size={14} strokeWidth={2} />
+                <span>สร้างไตรมาสใหม่</span>
+              </button>
+
+              <div className="cfe-view-toggle" role="group" aria-label="รูปแบบการแสดงผล">
+                <button
+                  type="button"
+                  className={viewMode === 'grid' ? 'is-active' : ''}
+                  title="มุมมองโฟลเดอร์ (Grid)"
+                  onClick={() => setViewMode('grid')}
+                >
+                  <LayoutGrid size={14} strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  className={viewMode === 'list' ? 'is-active' : ''}
+                  title="มุมมองรายการ (List)"
+                  onClick={() => setViewMode('list')}
+                >
+                  <List size={14} strokeWidth={1.75} />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={`cfe-icon-btn${inspectorOpen ? ' is-active' : ''}`}
+                title="สลับแผงรายละเอียด"
+                onClick={() => setInspectorOpen(v => !v)}
+              >
+                <PanelRight size={14} strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+        </WorkspaceTopbarPortal>
+
+        <div className="cfe-body">
+          <aside className="cfe-rail" aria-label="หมวดหมู่แผนการใช้จ่ายเงิน">
+            <div className="cfe-rail-group">
+              <button
+                type="button"
+                className={`cfe-rail-item${!hasFilter ? ' is-active' : ''}`}
+                onClick={clearFilters}
+              >
+                <span className="cfe-rail-item-left">
+                  <FolderOpen size={14} strokeWidth={1.75} />
+                  <span className="cfe-rail-item-label">รายงานทั้งหมด</span>
+                </span>
+                <span className="cfe-rail-count">{entries.length}</span>
+              </button>
+            </div>
+
+            {fiscalYears.length > 0 && (
+              <div className="cfe-rail-group">
+                <div className="cfe-rail-heading">ปีงบประมาณ</div>
+                {fiscalYears.map(([fy, count]) => (
+                  <button
+                    key={fy}
+                    type="button"
+                    className={`cfe-rail-item${yearFilter === String(fy) ? ' is-active' : ''}`}
+                    onClick={() => setYearFilter(prev => (prev === String(fy) ? 'ALL' : String(fy)))}
+                  >
+                    <span className="cfe-rail-item-left">
+                      <Calendar size={13} strokeWidth={1.75} />
+                      <span className="cfe-rail-item-label">ปีงบประมาณ {fy}</span>
+                    </span>
+                    <span className="cfe-rail-count">{count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="cfe-rail-group">
+              <div className="cfe-rail-heading">ไตรมาส</div>
+              {[1, 2, 3, 4].map(q => {
+                const count = entries.filter(e => e.plan.planInput.quarter === q).length;
+                return (
+                  <button
+                    key={q}
+                    type="button"
+                    className={`cfe-rail-item${quarterFilter === q ? ' is-active' : ''}`}
+                    onClick={() => setQuarterFilter(prev => (prev === q ? 'ALL' : q))}
+                  >
+                    <span className="cfe-rail-item-left">
+                      <span className="cfe-status-dot" style={{background: '#0284C7'}} />
+                      <span className="cfe-rail-item-label">ไตรมาส {q}</span>
+                    </span>
+                    <span className="cfe-rail-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          <section className="cfe-main" aria-label="รายการแผนการใช้จ่ายเงินรวม">
+            <div className="cfe-toolbar">
+              <div className="cfe-search-wrap">
+                <Search size={13} strokeWidth={1.75} className="cfe-search-icon" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="ค้นหาหน่วยงาน, ไตรมาส หรือปีงบประมาณ..."
+                />
+              </div>
+              <span className="cfe-toolbar-meta">{visibleEntries.length} รายการ</span>
+              {hasFilter && (
+                <button type="button" className="cfe-btn-ghost" onClick={clearFilters}>
+                  ล้างตัวกรอง
+                </button>
+              )}
+            </div>
+
+            <div className="cfe-canvas">
+              {visibleEntries.length === 0 ? (
+                <div className="cfe-empty">
+                  <Wallet size={36} strokeWidth={1.5} style={{opacity: 0.45}} />
+                  <h3>ยังไม่มีรายงานแผนการใช้จ่ายเงินรวม</h3>
+                  <button type="button" className="cfe-btn-primary" onClick={handleCreateNew}>
+                    <Plus size={14} /> สร้างรายงานไตรมาสใหม่
+                  </button>
+                </div>
+              ) : viewMode === 'grid' ? (
+                <div className="cfe-grid">
+                  {visibleEntries.map(entry => {
+                    const p = entry.plan.planInput;
+                    const q = getQuarterMeta(p.quarter, p.fiscalYearBE);
+                    const totals = sumSpendingPlan(p);
+                    const expectedDocs = 2 + p.workUnits.length;
+                    const syncedDocs = entry.bindings.length;
+                    const isSelected = selectedEntry?.plan.planInput.id === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`cfe-card${isSelected ? ' is-selected' : ''}`}
+                        onClick={() => setSelectedPlanId(p.id)}
+                        onDoubleClick={() => openEntry(entry)}
+                      >
+                        <div className="cfe-card-top">
+                          <div className="cfe-card-icon-wrap">
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '2px 7px',
+                                borderRadius: 6,
+                                background: 'var(--t-primary-bg, #05386B)',
+                                color: '#FFFFFF',
+                                fontVariantNumeric: 'tabular-nums',
+                              }}
+                            >
+                              Q{p.quarter}/{p.fiscalYearBE}
+                            </span>
+                            <span
+                              className="cfe-status-dot"
+                              style={{background: syncedDocs >= expectedDocs ? '#059669' : '#D97706'}}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            className="cfe-card-more"
+                            aria-label="ลบรายงาน"
+                            onClick={e => {
+                              e.stopPropagation();
+                              setDeleteTarget(entry.plan);
+                            }}
+                          >
+                            <Trash2 size={13} strokeWidth={1.75} />
+                          </button>
+                        </div>
+
+                        <div className="cfe-card-title">{p.divisionName || 'กองสวัสดิการสังคม'}</div>
+                        <div className="cfe-card-sub">
+                          ไตรมาส {p.quarter}/{p.fiscalYearBE} ({q.shortRangeLabel})
+                        </div>
+
+                        <div className="cfe-card-foot">
+                          <span className="cfe-card-pill" style={{fontWeight: 700}}>
+                            {fmtNum(totals.total)} ฿
+                          </span>
+                          <span className="cfe-card-pill">
+                            {syncedDocs}/{expectedDocs} ฉบับ
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="cfe-list-wrap">
+                  <table className="cfe-list-table">
+                    <thead>
+                      <tr>
+                        <th>หน่วยงาน / ช่วงเดือน</th>
+                        <th style={{width: 96}}>ไตรมาส</th>
+                        <th style={{width: 72, textAlign: 'center'}}>งาน</th>
+                        <th style={{width: 120, textAlign: 'right'}}>รวมเงิน (บาท)</th>
+                        <th style={{width: 82, textAlign: 'center'}}>เอกสาร</th>
+                        <th style={{width: 96, textAlign: 'right'}}>จัดการ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleEntries.map(entry => {
+                        const p = entry.plan.planInput;
+                        const q = getQuarterMeta(p.quarter, p.fiscalYearBE);
+                        const totals = sumSpendingPlan(p);
+                        const expectedDocs = 2 + p.workUnits.length;
+                        const syncedDocs = entry.bindings.length;
+                        const isSelected = selectedEntry?.plan.planInput.id === p.id;
+                        return (
+                          <tr
+                            key={p.id}
+                            className={isSelected ? 'is-selected' : ''}
+                            onClick={() => setSelectedPlanId(p.id)}
+                            onDoubleClick={() => openEntry(entry)}
+                          >
+                            <td>
+                              <div className="cfe-list-name-cell">
+                                <span
+                                  className="cfe-status-dot"
+                                  style={{background: syncedDocs >= expectedDocs ? '#059669' : '#D97706'}}
+                                />
+                                <div style={{minWidth: 0}}>
+                                  <div className="cfe-list-title">{p.divisionName || 'กองสวัสดิการสังคม'}</div>
+                                  <div className="cfe-list-sub">{q.shortRangeLabel}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td style={{fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+                              Q{p.quarter}/{p.fiscalYearBE}
+                            </td>
+                            <td style={{textAlign: 'center', fontVariantNumeric: 'tabular-nums'}}>{p.workUnits.length}</td>
+                            <td style={{textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600, whiteSpace: 'nowrap'}}>
+                              {fmtNum(totals.total)}
+                            </td>
+                            <td style={{textAlign: 'center', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+                              {syncedDocs}/{expectedDocs}
+                            </td>
+                            <td style={{textAlign: 'right', whiteSpace: 'nowrap'}} onClick={e => e.stopPropagation()}>
+                              <div style={{display: 'inline-flex', gap: 4}}>
+                                <button
+                                  type="button"
+                                  className="cfe-icon-btn"
+                                  style={{width: 26, height: 26}}
+                                  title="คัดลอกไปไตรมาสถัดไป"
+                                  onClick={() => handleCloneNextQuarter(entry.plan)}
+                                >
+                                  <Copy size={12} strokeWidth={1.75} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="cfe-icon-btn"
+                                  style={{width: 26, height: 26, color: 'var(--t-danger-text, #DC2626)'}}
+                                  title="ลบรายงาน"
+                                  onClick={() => setDeleteTarget(entry.plan)}
+                                >
+                                  <Trash2 size={12} strokeWidth={1.75} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {inspectorOpen && (
+            <aside className="cfe-inspector" aria-label="รายละเอียดรายงานแผนการใช้จ่ายเงิน">
+              {selectedEntry ? (
+                (() => {
+                  const p = selectedEntry.plan.planInput;
+                  const q = getQuarterMeta(p.quarter, p.fiscalYearBE);
+                  const totals = sumSpendingPlan(p);
+                  const expectedDocs = 2 + p.workUnits.length;
+                  return (
+                    <>
+                      <div className="cfe-inspector-head">
+                        <div className="cfe-inspector-title-row">
+                          <span className="cfe-card-pill" style={{fontWeight: 700, flexShrink: 0}}>
+                            Q{p.quarter}/{p.fiscalYearBE}
+                          </span>
+                          <h3 className="cfe-inspector-title">{p.divisionName || 'กองสวัสดิการสังคม'}</h3>
+                        </div>
+                        <div className="cfe-inspector-actions">
+                          <button
+                            type="button"
+                            className="cfe-btn-primary"
+                            style={{flex: 1, justifyContent: 'center'}}
+                            onClick={() => openEntry(selectedEntry)}
+                          >
+                            <FolderOpen size={13} strokeWidth={1.75} />
+                            <span>เปิดแก้ไข</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="cfe-btn-ghost"
+                            title="คัดลอกไปไตรมาสถัดไป"
+                            onClick={() => handleCloneNextQuarter(selectedEntry.plan)}
+                          >
+                            <Copy size={13} strokeWidth={1.75} />
+                            <span>ไตรมาสถัดไป</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div className="cfe-inspector-body">
+                        <div className="cfe-meta-grid">
+                          <div className="cfe-meta-row">
+                            <span>ช่วงเดือน</span>
+                            <strong>{q.shortRangeLabel}</strong>
+                          </div>
+                          <div className="cfe-meta-row">
+                            <span>ยอดรวม</span>
+                            <strong style={{fontVariantNumeric: 'tabular-nums'}}>{fmtNum(totals.total)} บาท</strong>
+                          </div>
+                          <div className="cfe-meta-row">
+                            <span>จำนวนงาน</span>
+                            <strong>{p.workUnits.length} งาน</strong>
+                          </div>
+                          <div className="cfe-meta-row">
+                            <span>เอกสารที่สร้าง</span>
+                            <strong style={{fontVariantNumeric: 'tabular-nums'}}>
+                              {selectedEntry.bindings.length}/{expectedDocs} ฉบับ
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()
+              ) : (
+                <div className="cfe-inspector-empty">
+                  <Wallet size={28} strokeWidth={1.5} style={{opacity: 0.4}} />
+                  <span>เลือกรายงานเพื่อดูรายละเอียด</span>
+                </div>
+              )}
+            </aside>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       style={{
@@ -476,269 +938,7 @@ export function SpendingPlansWorkspace({
         }}
       />
 
-      {!activePlan ? (
-        <>
-          {/* LIST VIEW */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 12,
-            }}
-          >
-            <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 10,
-                  background: 'var(--t-primary-bg, #05386B)',
-                  color: '#FFFFFF',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Wallet size={19} strokeWidth={1.75} />
-              </div>
-              <div>
-                <h1 style={{margin: 0, fontSize: 19, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
-                  แผนการใช้จ่ายเงินรวม รายไตรมาส
-                </h1>
-                <div style={{fontSize: 12.5, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
-                  ทั้งหมด {entries.length} รายการ
-                </div>
-              </div>
-            </div>
-
-            <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-              <button
-                type="button"
-                onClick={() => void handleSyncMirror()}
-                disabled={busy}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '8px 13px',
-                  borderRadius: 9,
-                  border: '1px solid #CBD5E1',
-                  background: 'var(--t-surface, #FFFFFF)',
-                  color: 'var(--t-ink, #0F172A)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                <FolderSync size={15} strokeWidth={1.75} color="#05386B" />
-                ซิงก์โฟลเดอร์กลาง
-              </button>
-              <button
-                type="button"
-                onClick={handleCreateNew}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '8px 14px',
-                  borderRadius: 9,
-                  border: 'none',
-                  background: 'var(--t-primary-bg, #05386B)',
-                  color: '#FFFFFF',
-                  fontSize: 13.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <Plus size={16} strokeWidth={2} />
-                สร้างรายงานไตรมาสใหม่
-              </button>
-            </div>
-          </div>
-
-          {entries.length === 0 ? (
-            <div
-              style={{
-                ...CARD,
-                textAlign: 'center',
-                padding: '44px 20px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 12,
-              }}
-            >
-              <Wallet size={34} strokeWidth={1.5} color="#64748B" />
-              <div style={{fontSize: 15, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
-                ยังไม่มีรายงานแผนการใช้จ่ายเงินรวม
-              </div>
-              <button
-                type="button"
-                onClick={handleCreateNew}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '9px 16px',
-                  borderRadius: 9,
-                  border: 'none',
-                  background: 'var(--t-primary-bg, #05386B)',
-                  color: '#FFFFFF',
-                  fontSize: 13.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <Plus size={16} strokeWidth={2} />
-                สร้างรายงานไตรมาสแรก
-              </button>
-            </div>
-          ) : (
-            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 14}}>
-              {entries.map(entry => {
-                const p = entry.plan.planInput;
-                const q = getQuarterMeta(p.quarter, p.fiscalYearBE);
-                const totals = sumSpendingPlan(p);
-                const expectedDocs = 2 + p.workUnits.length;
-                const syncedDocs = entry.bindings.length;
-                return (
-                  <div
-                    key={p.id}
-                    style={{
-                      ...CARD,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 10,
-                    }}
-                  >
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8}}>
-                      <div>
-                        <div style={{display: 'flex', alignItems: 'center', gap: 7}}>
-                          <span
-                            style={{
-                              padding: '2px 8px',
-                              borderRadius: 999,
-                              background: 'var(--t-primary-bg, #05386B)',
-                              color: '#FFFFFF',
-                              fontSize: 12,
-                              fontWeight: 700,
-                              fontVariantNumeric: 'tabular-nums',
-                            }}
-                          >
-                            ไตรมาส {p.quarter}/{p.fiscalYearBE}
-                          </span>
-                          <span style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>{q.shortRangeLabel}</span>
-                        </div>
-                        <div style={{marginTop: 6, fontSize: 15, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
-                          {p.divisionName || 'กองสวัสดิการสังคม'}
-                        </div>
-                        <div style={{fontSize: 12.5, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
-                          {p.workUnits.length} งาน · รวม {fmtNum(totals.total)} บาท
-                        </div>
-                      </div>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          padding: '3px 8px',
-                          borderRadius: 999,
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          background: syncedDocs >= expectedDocs ? '#ECFDF5' : '#FEF3C7',
-                          color: syncedDocs >= expectedDocs ? '#065F46' : '#92400E',
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: 6,
-                            height: 6,
-                            borderRadius: 999,
-                            background: syncedDocs >= expectedDocs ? '#059669' : '#D97706',
-                          }}
-                        />
-                        {syncedDocs}/{expectedDocs} ฉบับ
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 6,
-                        paddingTop: 8,
-                        borderTop: '1px solid #D5DCE4',
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => openEntry(entry)}
-                        style={{
-                          flex: 1,
-                          padding: '7px 10px',
-                          borderRadius: 8,
-                          border: 'none',
-                          background: 'var(--t-primary-bg, #05386B)',
-                          color: '#FFFFFF',
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        เปิดแก้ไข / ส่งออก
-                      </button>
-                      <button
-                        type="button"
-                        title="คัดลอกยอดไปไตรมาสถัดไป"
-                        onClick={() => handleCloneNextQuarter(entry.plan)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          padding: '7px 10px',
-                          borderRadius: 8,
-                          border: '1px solid #CBD5E1',
-                          background: 'var(--t-surface, #FFFFFF)',
-                          color: 'var(--t-ink, #0F172A)',
-                          fontSize: 12.5,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <Copy size={13} strokeWidth={1.75} />
-                        ไตรมาสถัดไป
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="ลบรายงาน"
-                        onClick={() => setDeleteTarget(entry.plan)}
-                        style={{
-                          padding: '7px 9px',
-                          borderRadius: 8,
-                          border: '1px solid #FECACA',
-                          background: 'var(--t-surface, #FFFFFF)',
-                          color: 'var(--t-danger-text, #DC2626)',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Trash2 size={14} strokeWidth={1.75} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </>
-      ) : (
-        /* EDITOR VIEW */
-        activeInput &&
+      {activeInput &&
         qMeta &&
         activeUnit &&
         unitSum &&
@@ -1467,8 +1667,7 @@ export function SpendingPlansWorkspace({
               </div>
             </div>
           </>
-        )
-      )}
+        )}
     </div>
   );
 }

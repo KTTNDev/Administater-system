@@ -13,7 +13,8 @@ it('maps all fifteen documents, including e-GP alternatives, without changing th
     const input=templateFixture(total),before=structuredClone(input),mapped=mapProcurementCaseToDrafts(input,defaultAgency);
     expect(mapped.map(item=>item.docId)).toEqual(CORE_DOC_IDS);
     expect(mapped.filter(item=>item.draft.type==='internal')).toHaveLength(8);
-    expect(mapped.filter(item=>item.draft.type==='other')).toHaveLength(4);
+    expect(mapped.filter(item=>item.draft.type==='other')).toHaveLength(7);
+    expect(mapped.filter(item=>item.draft.type==='withholding-tax')).toHaveLength(1);
     for(const item of mapped){expect(documentSchema.safeParse(item.draft).success).toBe(true);expect(item.draft.numeralStyle).toBe('thai');expect(item.draft.body).not.toBe('');}
     for(const item of mapped)expect(item.draft.procurementSource).toEqual({caseId:input.id,docId:item.docId});
     expect(input).toEqual(before);
@@ -133,7 +134,7 @@ it('maps hire terminology and committee members into editable Core content',()=>
   expect(hireCase.caseInput.procurementType).toBe('HIRE');expect(hireCase.caseInput.penaltyRatePercent).toBe(0.1);expect(hireCase.caseInput.budgetLine.categoryGroup).toBe('ค่าใช้สอย');expect(hireCase.caseInput.items[0].unit).toBe('งาน');
   const hireSample=sampleHireCase();
   expect(hireSample.caseInput.procurementType).toBe('HIRE');
-  expect(mapProcurementCaseToDrafts(hireSample.caseInput as unknown as Parameters<typeof mapProcurementCaseToDrafts>[0],hireSample.agency)).toHaveLength(15);
+  expect(mapProcurementCaseToDrafts(hireSample.caseInput as unknown as Parameters<typeof mapProcurementCaseToDrafts>[0],hireSample.agency)).toHaveLength(19);
 });
 
 it('supports explicit INLINE and ATTACHED itemDisplayMode choices for Doc 6.1',()=>{

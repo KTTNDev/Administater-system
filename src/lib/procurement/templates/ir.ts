@@ -1,6 +1,6 @@
 /** Renderer-neutral, resolved text. Identifiers, copy counts and layout metrics remain machine data. */
-export type GeneratedDocId = '1' | '2' | '3' | '4.1' | '6.1' | '6.2' | '7' | '8' | '9' | '10' | '11.1' | '11.2' | '11.3' | '12' | '13';
-export type DocumentFamily = 'MEMO' | 'ORDER' | 'ANNOUNCEMENT' | 'EXTERNAL_LETTER' | 'PURCHASE_ORDER' | 'TOR' | 'INSPECTION_SHEET' | 'PHOTO_SHEET';
+export type GeneratedDocId = '1' | '2' | '3' | '4.1' | '6.1' | '6.2' | '7' | '7.1' | '8' | '9' | '10' | '10.1' | '11.0' | '11.1' | '11.2' | '11.3' | '12' | '13' | '14';
+export type DocumentFamily = 'MEMO' | 'ORDER' | 'ANNOUNCEMENT' | 'EXTERNAL_LETTER' | 'PURCHASE_ORDER' | 'TOR' | 'INSPECTION_SHEET' | 'PHOTO_SHEET' | 'CUSTOM_FORM';
 export type Density = 'normal' | 'compact' | 'tight';
 export interface ParagraphBlock {
   kind: 'paragraph'; text: string; heading?: string; indent: boolean;

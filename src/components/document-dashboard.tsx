@@ -2,43 +2,40 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDownAZ,
-  CalendarDays,
-  CheckCircle2,
+  Calendar,
   ChevronLeft,
   ChevronRight,
-  Cloud,
-  CloudOff,
-  HardDrive,
   Copy,
-  ExternalLink,
-  FilePenLine,
-  FilePlus2,
-  Files,
   Eye,
-  FolderSearch,
   FileCheck2,
-  Plus,
+  FileText,
+  FolderOpen,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
+  PanelRight,
   Paperclip,
+  Plus,
   RefreshCw,
   Search,
-  SlidersHorizontal,
   Trash2,
-  X,
+  Upload,
 } from "lucide-react";
 import { documentYear, statusLabels, type SavedDraft } from "@/lib/document";
 import { toArabicDigits } from "@/lib/inventory/arabic-format";
 import { template, templates, type DocumentType } from "@/lib/templates";
-import type {DocumentAssets} from "@/lib/render-document";
+import type { DocumentAssets } from "@/lib/render-document";
 import dynamic from "next/dynamic";
-const DocumentQuickPreview=dynamic(()=>import("./document-quick-preview").then(m=>m.DocumentQuickPreview));
-import styles from "./document-dashboard.module.css";
-import { DocumentSafety } from "./document-safety";
+import { WorkspaceTopbarPortal } from "@/components/ui/WorkspaceTopbarPortal";
+import "@/components/cases/cases-explorer.css";
 import { SignedScansManager } from "./signed-scans-manager";
+
+const DocumentQuickPreview = dynamic(() =>
+  import("./document-quick-preview").then((m) => m.DocumentQuickPreview),
+);
 
 type StatusFilter = "all" | "draft" | "reviewed";
 type SyncFilter = "all" | "synced" | "pending";
-type PeriodFilter = "all" | "7" | "30" | "90";
 type SortMode = "updated-desc" | "updated-asc" | "subject" | "number";
 
 type Props = {
@@ -54,16 +51,11 @@ type Props = {
   onDelete: (document: SavedDraft) => void;
 };
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 24;
 const formatter = new Intl.DateTimeFormat("th-TH", {
   day: "numeric",
   month: "short",
   year: "2-digit",
-  timeZone: "Asia/Bangkok",
-});
-const timeFormatter = new Intl.DateTimeFormat("th-TH", {
-  hour: "2-digit",
-  minute: "2-digit",
   timeZone: "Asia/Bangkok",
 });
 
@@ -77,34 +69,24 @@ function normalizeSearch(value: string) {
 }
 
 function searchableText(document: SavedDraft) {
-  return normalizeSearch([
-    document.subject,
-    document.number,
-    document.organization,
-    document.department,
-    document.recipient,
-    document.signer,
-    document.position,
-    document.reference,
-    document.attachments,
-    document.copies,
-    document.body,
-    ...document.appendixPages.flatMap(page=>[page.title,page.body]),
-    document.minutesIntroduction,
-    ...document.meetingAgenda.flatMap(a=>[a.title,a.discussion,a.resolution]),
-    document.certificateRecipient,
-    document.background,
-    document.legalBasis,
-    document.facts,
-    document.consideration,
-    document.proposal,
-    template(document.type).name,
-    template(document.type).group,
-    document.date,
-    document.date ? String(documentYear(document.date, document.yearMode)) : "ไม่ระบุปี",
-    document.caseFolderSource?.folderName || "",
-  ]
-    .join(" "));
+  return normalizeSearch(
+    [
+      document.subject,
+      document.number,
+      document.organization,
+      document.department,
+      document.recipient,
+      document.signer,
+      document.position,
+      document.reference,
+      document.body,
+      template(document.type).name,
+      template(document.type).group,
+      document.date,
+      document.date ? String(documentYear(document.date, document.yearMode)) : "",
+      document.caseFolderSource?.folderName || "",
+    ].join(" "),
+  );
 }
 
 export function DocumentDashboard({
@@ -119,44 +101,49 @@ export function DocumentDashboard({
   onDuplicate,
   onDelete,
 }: Props) {
-  const [peekId,setPeekId]=useState<string|null>(null);
-  const peekTrigger=useRef<HTMLButtonElement|null>(null);
-  const peekDocument=documents.find(d=>d.id===peekId);
-  function closePeek(){setPeekId(null);requestAnimationFrame(()=>peekTrigger.current?.isConnected&&peekTrigger.current.focus())}
+  const [peekId, setPeekId] = useState<string | null>(null);
+  const peekDocument = documents.find((d) => d.id === peekId);
   const searchRef = useRef<HTMLInputElement>(null);
+
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<DocumentType | "all">("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [syncFilter, setSyncFilter] = useState<SyncFilter>("all");
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("all");
   const [yearFilter, setYearFilter] = useState("all");
   const [caseFolderFilter, setCaseFolderFilter] = useState("all");
   const [sortMode, setSortMode] = useState<SortMode>("updated-desc");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [showFilters, setShowFilters] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
   const [scanDocument, setScanDocument] = useState<SavedDraft | null>(null);
+  const [cardMenuId, setCardMenuId] = useState<string | null>(null);
 
-  const reviewed = documents.filter((document) => document.status === "reviewed").length;
-  const synced = documents.filter((document) => document.syncedVersion === document.version).length;
-  const years = useMemo(
-    () =>
-      [...new Set(documents.map((document) => documentYear(document.date, document.yearMode)).filter(year => year > 0))]
-        .sort((a, b) => b - a),
-    [documents],
-  );
-  const caseFolders = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const doc of documents) {
-      if (doc.caseFolderSource?.caseId) {
-        map.set(
-          doc.caseFolderSource.caseId,
-          doc.caseFolderSource.folderName || `แฟ้มงาน (${doc.caseFolderSource.caseId.slice(0, 8)})`,
-        );
-      }
+  useEffect(() => {
+    const close = () => setCardMenuId(null);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, []);
+
+  const years = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const d of documents) {
+      const y = documentYear(d.date, d.yearMode);
+      if (y > 0) map.set(y, (map.get(y) ?? 0) + 1);
     }
-    return [...map.entries()].map(([id, name]) => ({ id, name }));
+    return [...map.entries()].sort((a, b) => b[0] - a[0]);
   }, [documents]);
+
+  const typeCounts = useMemo(() => {
+    const map = new Map<DocumentType, number>();
+    for (const d of documents) map.set(d.type, (map.get(d.type) ?? 0) + 1);
+    return templates
+      .map((t) => ({ type: t.id, name: t.name, count: map.get(t.id) ?? 0 }))
+      .filter((t) => t.count > 0);
+  }, [documents]);
+
+  const draftCount = useMemo(() => documents.filter((d) => d.status === "draft").length, [documents]);
+  const reviewedCount = useMemo(() => documents.filter((d) => d.status === "reviewed").length, [documents]);
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -174,15 +161,19 @@ export function DocumentDashboard({
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
 
-  useEffect(() => setPage(1), [query, typeFilter, statusFilter, syncFilter, periodFilter, yearFilter, caseFolderFilter, sortMode]);
+  useEffect(
+    () => setPage(1),
+    [query, typeFilter, statusFilter, syncFilter, yearFilter, caseFolderFilter, sortMode],
+  );
 
   const filtered = useMemo(() => {
     const terms = normalizeSearch(query).split(" ").filter(Boolean);
-    const now = Date.now();
     return documents
       .filter((document) => {
-        const content = searchableText(document);
-        if (terms.some((term) => !content.includes(term))) return false;
+        if (terms.length) {
+          const content = searchableText(document);
+          if (terms.some((term) => !content.includes(term))) return false;
+        }
         if (typeFilter !== "all" && document.type !== typeFilter) return false;
         if (statusFilter !== "all" && document.status !== statusFilter) return false;
         const isSynced = document.syncedVersion === document.version;
@@ -191,11 +182,6 @@ export function DocumentDashboard({
         if (yearFilter !== "all" && String(documentYear(document.date, document.yearMode)) !== yearFilter) return false;
         if (caseFolderFilter === "in-folder" && !document.caseFolderSource?.caseId) return false;
         if (caseFolderFilter === "standalone" && document.caseFolderSource?.caseId) return false;
-        if (!["all", "in-folder", "standalone"].includes(caseFolderFilter) && document.caseFolderSource?.caseId !== caseFolderFilter) return false;
-        if (periodFilter !== "all") {
-          const days = Number(periodFilter);
-          if (now - new Date(document.updatedAt).getTime() > days * 86_400_000) return false;
-        }
         return true;
       })
       .sort((a, b) => {
@@ -204,140 +190,595 @@ export function DocumentDashboard({
         if (sortMode === "number") return (a.number || "~").localeCompare(b.number || "~", "th", { numeric: true });
         return +new Date(b.updatedAt) - +new Date(a.updatedAt);
       });
-  }, [documents, periodFilter, query, sortMode, statusFilter, syncFilter, typeFilter, yearFilter, caseFolderFilter]);
+  }, [documents, query, sortMode, statusFilter, syncFilter, typeFilter, yearFilter, caseFolderFilter]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const activeFilterCount = [typeFilter, statusFilter, syncFilter, periodFilter, yearFilter, caseFolderFilter].filter((value) => value !== "all").length;
-  const hasSearch = Boolean(query.trim()) || activeFilterCount > 0;
+  const selectedDoc = useMemo(() => {
+    if (selectedId) {
+      const found = filtered.find((d) => d.id === selectedId);
+      if (found) return found;
+    }
+    return visible[0] ?? null;
+  }, [filtered, visible, selectedId]);
 
   useEffect(() => setPage((current) => Math.min(current, pageCount)), [pageCount]);
+
+  const hasFilter =
+    Boolean(query.trim()) ||
+    typeFilter !== "all" ||
+    statusFilter !== "all" ||
+    syncFilter !== "all" ||
+    yearFilter !== "all" ||
+    caseFolderFilter !== "all";
 
   function clearFilters() {
     setQuery("");
     setTypeFilter("all");
     setStatusFilter("all");
     setSyncFilter("all");
-    setPeriodFilter("all");
     setYearFilter("all");
     setCaseFolderFilter("all");
   }
 
-  function chooseStatus(status: StatusFilter | SyncFilter) {
-    setStatusFilter(status === "draft" || status === "reviewed" ? status : "all");
-    setSyncFilter(status === "synced" ? "synced" : "all");
-  }
-
   return (
-    <main className={`page-main notion-home ${styles.dashboard} ${showDetails ? styles.detailed : styles.comfortable}`}>
-      <section className={styles.workspace} aria-label="รายการเอกสาร">
-        <div className={styles.listHeader}>
-          <h2 className={styles.srOnly}>เอกสารในระบบ</h2>
-          <div className={styles.heroSearch}>
-          <Search size={16} />
-          <input
-            ref={searchRef}
-            aria-label="ค้นหาเอกสารทุกข้อมูล"
-            placeholder="ค้นหาเรื่อง เลขที่ หรือเนื้อหา…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {query && (
-            <button aria-label="ล้างคำค้น" onClick={() => setQuery("")}>
-              <X size={15} />
+    <div className="cfe-root">
+      <WorkspaceTopbarPortal hideModuleTitle>
+        <div className="cfe-topbar-bar">
+          <div className="cfe-breadcrumb" role="navigation" aria-label="เส้นทางเอกสารของฉัน">
+            <button
+              type="button"
+              className={`cfe-crumb-btn${!hasFilter ? " is-current" : ""}`}
+              onClick={clearFilters}
+            >
+              <FileText size={14} strokeWidth={1.75} />
+              <span>เอกสารของฉัน</span>
             </button>
-          )}
-          <kbd>/</kbd>
+            {yearFilter !== "all" && (
+              <>
+                <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
+                <span className="cfe-crumb-btn is-current">ปีงบ {yearFilter}</span>
+              </>
+            )}
+            {typeFilter !== "all" && (
+              <>
+                <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
+                <span className="cfe-crumb-btn is-current">{template(typeFilter).name}</span>
+              </>
+            )}
           </div>
-          <div className={styles.headerActions}>
-            <button aria-label="แสดงรายละเอียดเพิ่มเติม" aria-pressed={showDetails} onClick={()=>setShowDetails(value=>!value)}><Files size={14}/>{showDetails?"ย่อ":"รายละเอียด"}</button>
-            <button aria-expanded={showFilters} aria-controls="document-filters" className={showFilters ? styles.filterActive : ""} onClick={() => setShowFilters((value) => !value)}>
-              <SlidersHorizontal size={14} /> ตัวกรอง
-              {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
-            </button>
-            <button aria-label="รีเฟรชรายการ" title="รีเฟรชรายการ" disabled={pending} onClick={onRefresh}><RefreshCw size={15} /></button>
-            {onImport&&<button className={styles.secondaryBtn} onClick={onImport}>นำเข้า Word</button>}
-            <button className={styles.primaryBtn} onClick={onOpenTemplates}>
-              <Plus size={15} /> สร้างหนังสือ
-            </button>
-          </div>
-        </div>
 
-        <div className={styles.compactSubBar}>
-          <div className={styles.metrics} role="group" aria-label="สรุปสถานะเอกสาร">
-            {[
-              { label: "ทั้งหมด", value: documents.length, icon: Files, tone: "green", filter: "all" as const },
-              { label: "กำลังร่าง", value: documents.length - reviewed, icon: FilePenLine, tone: "amber", filter: "draft" as const },
-              { label: "ตรวจทานแล้ว", value: reviewed, icon: CheckCircle2, tone: "blue", filter: "reviewed" as const },
-              { label: "Drive", value: synced, icon: Cloud, tone: "violet", filter: "synced" as const },
-            ].map((metric) => (
-              <button key={metric.label} className={styles.metric} aria-pressed={metric.filter === "synced" ? syncFilter === "synced" : syncFilter === "all" && statusFilter === metric.filter} onClick={() => chooseStatus(metric.filter)}>
-                <span className={`${styles.metricIcon} ${styles[metric.tone]}`}><metric.icon size={14} /></span>
-                <span><small>{metric.label}</small><strong>{toArabicDigits(metric.value.toLocaleString("en-US"))}</strong></span>
+          <div className="cfe-topbar-actions">
+            <button type="button" className="cfe-btn-primary" onClick={onOpenTemplates}>
+              <Plus size={14} strokeWidth={2} />
+              <span>สร้างเอกสาร</span>
+            </button>
+            {onImport && (
+              <button type="button" className="cfe-btn-ghost" onClick={onImport}>
+                <Upload size={13} strokeWidth={1.75} />
+                <span>นำเข้า Word</span>
               </button>
-            ))}
-          </div>
+            )}
 
-          <div className={styles.quickCreateBar} aria-label="สร้างเอกสารที่ใช้บ่อย">
-            {templates.filter((item)=>["external","internal","order","announcement","tor","plan","blank"].includes(item.id)).map(item=>(
-              <button key={item.id} type="button" onClick={()=>onCreate(item.id)}><FilePlus2 size={13} aria-hidden="true"/>{item.name}</button>
-            ))}
+            <div className="cfe-view-toggle" role="group" aria-label="รูปแบบการแสดงผล">
+              <button
+                type="button"
+                className={viewMode === "grid" ? "is-active" : ""}
+                title="มุมมองการ์ด (Grid)"
+                onClick={() => setViewMode("grid")}
+              >
+                <LayoutGrid size={14} strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                className={viewMode === "list" ? "is-active" : ""}
+                title="มุมมองรายการ (List)"
+                onClick={() => setViewMode("list")}
+              >
+                <List size={14} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className={`cfe-icon-btn${inspectorOpen ? " is-active" : ""}`}
+              title="สลับแผงรายละเอียด"
+              onClick={() => setInspectorOpen((v) => !v)}
+            >
+              <PanelRight size={14} strokeWidth={1.75} />
+            </button>
+
+            <button
+              type="button"
+              className="cfe-icon-btn"
+              title="รีเฟรชรายการ"
+              disabled={pending}
+              onClick={onRefresh}
+            >
+              <RefreshCw size={14} strokeWidth={1.75} />
+            </button>
           </div>
         </div>
+      </WorkspaceTopbarPortal>
 
-        <div id="document-filters" inert={!showFilters} className={`${styles.filters} ${showFilters ? styles.filtersOpen : ""}`}>
-          <label>ประเภท<select aria-label="ประเภท" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as DocumentType | "all")}><option value="all">ทุกประเภท</option>{templates.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <label>สถานะ<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}><option value="all">ทุกสถานะ</option><option value="draft">ฉบับร่าง</option><option value="reviewed">ตรวจทานแล้ว</option></select></label>
-          <label>Google Drive<select value={syncFilter} onChange={(event) => setSyncFilter(event.target.value as SyncFilter)}><option value="all">ทุกสถานะ</option><option value="synced">จัดเก็บล่าสุดแล้ว</option><option value="pending">ยังไม่จัดเก็บ/มีการแก้ไข</option></select></label>
-          <label>ปีเอกสาร<select value={yearFilter} onChange={(event) => setYearFilter(event.target.value)}><option value="all">ทุกปี</option>{years.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
-          <label>แฟ้มงาน<select aria-label="แฟ้มงาน" value={caseFolderFilter} onChange={(event) => setCaseFolderFilter(event.target.value)}><option value="all">ทุกแฟ้มงาน</option><option value="in-folder">เฉพาะเอกสารในแฟ้มงาน</option><option value="standalone">เอกสารเดี่ยว (ไม่อยู่ในแฟ้ม)</option>{caseFolders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
-          <label>แก้ไขเมื่อ<select value={periodFilter} onChange={(event) => setPeriodFilter(event.target.value as PeriodFilter)}><option value="all">ทุกช่วงเวลา</option><option value="7">7 วันที่ผ่านมา</option><option value="30">30 วันที่ผ่านมา</option><option value="90">90 วันที่ผ่านมา</option></select></label>
-          {hasSearch && <button className={styles.clearFilters} onClick={clearFilters}><X size={14} />ล้างตัวกรอง</button>}
-        </div>
+      <div className="cfe-body">
+        <aside className="cfe-rail" aria-label="หมวดหมู่เอกสาร">
+          <div className="cfe-rail-group">
+            <button
+              type="button"
+              className={`cfe-rail-item${!hasFilter ? " is-active" : ""}`}
+              onClick={clearFilters}
+            >
+              <span className="cfe-rail-item-left">
+                <FolderOpen size={14} strokeWidth={1.75} />
+                <span className="cfe-rail-item-label">เอกสารทั้งหมด</span>
+              </span>
+              <span className="cfe-rail-count">{documents.length}</span>
+            </button>
+          </div>
 
-        <div className={styles.resultBar}>
-          <div className={styles.activeSummary}>
-            <FolderSearch size={14} />
-            <span>{hasSearch ? `พบ ${toArabicDigits(filtered.length.toLocaleString("en-US"))} จาก ${toArabicDigits(documents.length.toLocaleString("en-US"))} รายการ` : `${toArabicDigits(documents.length.toLocaleString("en-US"))} รายการ`}</span>
-            {query && <span className={styles.queryChip}>“{query}”</span>}
-          </div>
-          <label className={styles.sort}><ArrowDownAZ size={14} /><span>เรียงตาม</span><select aria-label="เรียงเอกสาร" value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)}><option value="updated-desc">แก้ไขล่าสุด</option><option value="updated-asc">เก่าสุด</option><option value="subject">ชื่อเรื่อง ก–ฮ</option><option value="number">เลขที่หนังสือ</option></select></label>
-        </div>
+          {years.length > 0 && (
+            <div className="cfe-rail-group">
+              <div className="cfe-rail-heading">ปีงบประมาณ</div>
+              {years.map(([y, count]) => (
+                <button
+                  key={y}
+                  type="button"
+                  className={`cfe-rail-item${yearFilter === String(y) ? " is-active" : ""}`}
+                  onClick={() => setYearFilter((prev) => (prev === String(y) ? "all" : String(y)))}
+                >
+                  <span className="cfe-rail-item-left">
+                    <Calendar size={13} strokeWidth={1.75} />
+                    <span className="cfe-rail-item-label">ปีงบประมาณ {y}</span>
+                  </span>
+                  <span className="cfe-rail-count">{count}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
-        {visible.length ? (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead><tr><th>เอกสาร</th><th>ประเภท / ปี</th><th>ผู้รับ / หน่วยงาน</th><th>แก้ไขล่าสุด</th><th>สถานะ</th><th><span className={styles.srOnly}>จัดการ</span></th></tr></thead>
-              <tbody>{visible.map((document) => {
-                const isSynced = document.syncedVersion === document.version;
-                return <tr key={document.id}>
-                  <td><button className={styles.documentTitle} aria-pressed={peekDocument?peekId===document.id:undefined} title={peekDocument?"ดูตัวอย่างเรื่องนี้":"เปิดแก้ไขเอกสาร"} onClick={event=>{if(peekDocument){peekTrigger.current=event.currentTarget;setPeekId(document.id)}else onOpen(document)}}><span className={styles.fileIcon}><Files size={18} /></span><span><strong>{document.subject}</strong><small><span className={styles.inlineType}>{template(document.type).name} · </span>{document.number || "ยังไม่ระบุเลขที่"}<span className={styles.version}> · ฉบับที่ {document.version}</span>{document.caseFolderSource?.caseId && <span style={{marginLeft:6,padding:"1px 6px",borderRadius:999,background:"#eff6ff",color:"#1d4ed8",border:"1px solid #bfdbfe",fontSize:"0.72rem"}}>แฟ้ม: {document.caseFolderSource.folderName || "แฟ้มงาน"}</span>}</small></span></button><div className={styles.mobileMetadata}><span>{template(document.type).name} · {statusLabels[document.status]}</span>{document.signedScanCount > 0 && <span className={styles.signedBadge}><FileCheck2 size={12}/>มีฉบับลงนาม ({document.signedScanCount})</span>}</div></td>
-                  <td><span className={styles.typeBadge}>{template(document.type).name}</span><small className={styles.cellSub}>{document.date ? `${document.yearMode === "fiscal" ? "ปีงบประมาณ" : "ปีปฏิทิน"} ${documentYear(document.date, document.yearMode)}` : "ยังไม่ระบุปี"}</small></td>
-                  <td><strong className={styles.cellMain}>{document.recipient || "—"}</strong><small className={styles.cellSub}>{document.department || document.organization || "ยังไม่ระบุหน่วยงาน"}</small></td>
-                  <td><strong className={styles.cellMain}>{toArabicDigits(formatter.format(new Date(document.updatedAt)))}</strong><small className={styles.cellSub}>{toArabicDigits(timeFormatter.format(new Date(document.updatedAt)))} น.</small></td>
-                  <td><span className={`${styles.status} ${document.status === "reviewed" ? styles.reviewed : styles.draft}`}>{document.status === "reviewed" ? <CheckCircle2 size={13} /> : <FilePenLine size={13} />}{statusLabels[document.status]}</span>{document.signedScanCount>0&&<span className={styles.signedBadge}><FileCheck2 size={12}/> มีฉบับลงนาม ({toArabicDigits(document.signedScanCount)})</span>}<span className={`${styles.sync} ${isSynced ? styles.synced : ""}`}>{isSynced ? <Cloud size={12} /> : document.driveFileId ? <CloudOff size={12} /> : <HardDrive size={12} />}{isSynced ? "Drive ล่าสุดแล้ว" : document.driveFileId ? "มีฉบับแก้ไขในเครื่อง" : "บันทึกในเครื่องแล้ว"}</span></td>
-                  <td><div className={styles.actionGroup}><button className={styles.peekButton} title="ดูตัวอย่าง" aria-label={`ดูตัวอย่าง ${document.subject}`} aria-expanded={peekId===document.id} onClick={event=>{peekTrigger.current=event.currentTarget;setPeekId(document.id)}}><Eye size={17}/></button><div className={styles.rowActions}><a href={`/api/documents/${document.id}/pdf`} download title="ดาวน์โหลด PDF" aria-label={`PDF ${document.subject}`} style={{fontSize:11,fontWeight:600,padding:'2px 6px',borderRadius:4,border:'1px solid #E2E8F0',color:'#05386B'}}>PDF</a><a href={`/api/documents/${document.id}/word`} download title="ดาวน์โหลด Word" aria-label={`Word ${document.subject}`} style={{fontSize:11,fontWeight:600,padding:'2px 6px',borderRadius:4,border:'1px solid #E2E8F0',color:'#334155'}}>Word</a><button title="จัดการไฟล์สแกนฉบับลงนาม" aria-label={`ไฟล์สแกนฉบับลงนามของ ${document.subject}`} onClick={()=>setScanDocument(document)}><Paperclip size={16}/></button>{document.driveFileId && <a href={`https://drive.google.com/file/d/${document.driveFileId}/view`} target="_blank" rel="noreferrer" title="เปิดไฟล์บน Drive" aria-label={`เปิด ${document.subject} บน Drive`}><ExternalLink size={16} /></a>}<button title="ทำสำเนา" aria-label={`ทำสำเนา ${document.subject}`} disabled={pending} onClick={() => onDuplicate(document)}><Copy size={16} /></button><button className={styles.delete} title="ลบร่าง" aria-label={`ลบ ${document.subject}`} disabled={pending} onClick={() => onDelete(document)}><Trash2 size={16} /></button></div></div></td>
-                </tr>;
-              })}</tbody>
-            </table>
+          <div className="cfe-rail-group">
+            <div className="cfe-rail-heading">สถานะ</div>
+            <button
+              type="button"
+              className={`cfe-rail-item${statusFilter === "draft" ? " is-active" : ""}`}
+              onClick={() => setStatusFilter((prev) => (prev === "draft" ? "all" : "draft"))}
+            >
+              <span className="cfe-rail-item-left">
+                <span className="cfe-status-dot" style={{ background: "#F59E0B" }} />
+                <span className="cfe-rail-item-label">ฉบับร่าง</span>
+              </span>
+              <span className="cfe-rail-count">{draftCount}</span>
+            </button>
+            <button
+              type="button"
+              className={`cfe-rail-item${statusFilter === "reviewed" ? " is-active" : ""}`}
+              onClick={() => setStatusFilter((prev) => (prev === "reviewed" ? "all" : "reviewed"))}
+            >
+              <span className="cfe-rail-item-left">
+                <span className="cfe-status-dot is-active" />
+                <span className="cfe-rail-item-label">ตรวจแล้ว</span>
+              </span>
+              <span className="cfe-rail-count">{reviewedCount}</span>
+            </button>
           </div>
-        ) : (
-          <div className={styles.empty}>
-            <span><FolderSearch size={28} /></span>
-            <h3>{documents.length ? "ไม่พบเอกสาร" : "เริ่มร่างหนังสือฉบับแรก"}</h3>
-            <p>{documents.length ? "ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง" : "เลือกแบบหนังสือ แล้วกรอกข้อมูลพร้อมดูตัวอย่างได้ทันที"}</p>
-            <button onClick={documents.length ? clearFilters : onOpenTemplates}>{documents.length ? "ล้างการค้นหา" : "เลือกแบบหนังสือ"}</button>
+
+          {typeCounts.length > 0 && (
+            <div className="cfe-rail-group">
+              <div className="cfe-rail-heading">ประเภทหนังสือ</div>
+              {typeCounts.map((t) => (
+                <button
+                  key={t.type}
+                  type="button"
+                  className={`cfe-rail-item${typeFilter === t.type ? " is-active" : ""}`}
+                  onClick={() => setTypeFilter((prev) => (prev === t.type ? "all" : t.type))}
+                >
+                  <span className="cfe-rail-item-left">
+                    <FileText size={13} strokeWidth={1.75} />
+                    <span className="cfe-rail-item-label">{t.name}</span>
+                  </span>
+                  <span className="cfe-rail-count">{t.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </aside>
+
+        <section className="cfe-main" aria-label="รายการเอกสาร">
+          <div className="cfe-toolbar">
+            <div className="cfe-search-wrap">
+              <Search size={13} strokeWidth={1.75} className="cfe-search-icon" />
+              <input
+                ref={searchRef}
+                type="search"
+                aria-label="ค้นหาเอกสาร"
+                placeholder="ค้นหาเรื่อง เลขที่หนังสือ หรือเนื้อหา (กด /)"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+
+            <select
+              aria-label="แหล่งที่มา"
+              value={caseFolderFilter}
+              onChange={(e) => setCaseFolderFilter(e.target.value)}
+              style={{ width: "auto", minWidth: 118 }}
+            >
+              <option value="all">ทุกแหล่งที่มา</option>
+              <option value="standalone">เอกสารเดี่ยว</option>
+              <option value="in-folder">อยู่ในแฟ้มงาน</option>
+            </select>
+
+            <select
+              aria-label="เรียงลำดับเอกสาร"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as SortMode)}
+              style={{ width: "auto", minWidth: 116 }}
+            >
+              <option value="updated-desc">แก้ไขล่าสุด</option>
+              <option value="updated-asc">เก่าสุดก่อน</option>
+              <option value="subject">ตามชื่อเรื่อง</option>
+              <option value="number">ตามเลขหนังสือ</option>
+            </select>
+
+            <span className="cfe-toolbar-meta">{filtered.length} ฉบับ</span>
+
+            {hasFilter && (
+              <button type="button" className="cfe-btn-ghost" onClick={clearFilters}>
+                ล้างตัวกรอง
+              </button>
+            )}
           </div>
+
+          <div className="cfe-canvas">
+            {visible.length === 0 ? (
+              <div className="cfe-empty">
+                <FileText size={36} strokeWidth={1.5} style={{ opacity: 0.45 }} />
+                <h3>{documents.length === 0 ? "ยังไม่มีเอกสารในระบบ" : "ไม่พบเอกสารที่ตรงกับตัวกรอง"}</h3>
+                <div style={{ display: "flex", gap: 8 }}>
+                  {hasFilter ? (
+                    <button type="button" className="cfe-btn-ghost" onClick={clearFilters}>
+                      ล้างตัวกรอง
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="cfe-btn-primary" onClick={() => onCreate("internal")}>
+                        + บันทึกข้อความ
+                      </button>
+                      <button type="button" className="cfe-btn-ghost" onClick={onOpenTemplates}>
+                        เลือกแบบฟอร์มทั้งหมด
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : viewMode === "grid" ? (
+              <div className="cfe-grid">
+                {visible.map((doc) => {
+                  const isSelected = selectedDoc?.id === doc.id;
+                  const tpl = template(doc.type);
+                  return (
+                    <div
+                      key={doc.id}
+                      className={`cfe-card${isSelected ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(doc.id)}
+                      onDoubleClick={() => onOpen(doc)}
+                    >
+                      <div className="cfe-card-top">
+                        <div className="cfe-card-icon-wrap">
+                          <span className="cfe-card-pill">{tpl.name}</span>
+                          <span
+                            className="cfe-status-dot"
+                            style={{ background: doc.status === "reviewed" ? "#16A34A" : "#F59E0B" }}
+                          />
+                        </div>
+                        <div className="cfe-menu-anchor">
+                          <button
+                            type="button"
+                            className="cfe-card-more"
+                            aria-label="ตัวเลือกเพิ่มเติม"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCardMenuId((prev) => (prev === doc.id ? null : doc.id));
+                            }}
+                          >
+                            <MoreHorizontal size={14} strokeWidth={1.75} />
+                          </button>
+                          {cardMenuId === doc.id && (
+                            <div className="cfe-dropdown" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => { setCardMenuId(null); onOpen(doc); }}>
+                                <FolderOpen size={13} strokeWidth={1.75} />
+                                <span>เปิดแก้ไข</span>
+                              </button>
+                              <button type="button" onClick={() => { setCardMenuId(null); setPeekId(doc.id); }}>
+                                <Eye size={13} strokeWidth={1.75} />
+                                <span>พรีวิว A4</span>
+                              </button>
+                              <button type="button" onClick={() => { setCardMenuId(null); setScanDocument(doc); }}>
+                                <FileCheck2 size={13} strokeWidth={1.75} />
+                                <span>ฉบับเซ็นแล้ว</span>
+                              </button>
+                              <button type="button" onClick={() => { setCardMenuId(null); onDuplicate(doc); }}>
+                                <Copy size={13} strokeWidth={1.75} />
+                                <span>ทำสำเนา</span>
+                              </button>
+                              <div className="cfe-dropdown-sep" />
+                              <button
+                                type="button"
+                                className="is-danger"
+                                onClick={() => { setCardMenuId(null); onDelete(doc); }}
+                              >
+                                <Trash2 size={13} strokeWidth={1.75} />
+                                <span>ลบเอกสาร</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="cfe-card-title" title={doc.subject}>
+                        {doc.subject || "(ไม่มีชื่อเรื่อง)"}
+                      </div>
+                      <div className="cfe-card-sub">
+                        {doc.number ? `ที่ ${toArabicDigits(doc.number)}` : "ยังไม่ระบุเลข"} ·{" "}
+                        {formatter.format(new Date(doc.updatedAt))}
+                      </div>
+                      <div className="cfe-card-foot">
+                        <span className="cfe-card-pill">{statusLabels[doc.status]}</span>
+                        {doc.attachmentFiles.length > 0 && (
+                          <span className="cfe-card-pill">
+                            <Paperclip size={10} /> {doc.attachmentFiles.length}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="cfe-list-wrap">
+                <table className="cfe-list-table">
+                  <thead>
+                    <tr>
+                      <th>เรื่อง</th>
+                      <th style={{ width: 112 }}>ประเภท</th>
+                      <th style={{ width: 118 }}>เลขที่หนังสือ</th>
+                      <th style={{ width: 92 }}>อัปเดต</th>
+                      <th style={{ width: 92, textAlign: "right" }}>จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((doc) => {
+                      const isSelected = selectedDoc?.id === doc.id;
+                      const tpl = template(doc.type);
+                      return (
+                        <tr
+                          key={doc.id}
+                          className={isSelected ? "is-selected" : ""}
+                          onClick={() => setSelectedId(doc.id)}
+                          onDoubleClick={() => onOpen(doc)}
+                        >
+                          <td>
+                            <div className="cfe-list-name-cell">
+                              <span
+                                className="cfe-status-dot"
+                                style={{ background: doc.status === "reviewed" ? "#16A34A" : "#F59E0B" }}
+                              />
+                              <div style={{ minWidth: 0 }}>
+                                <div className="cfe-list-title">{doc.subject || "(ไม่มีชื่อเรื่อง)"}</div>
+                                {doc.caseFolderSource?.folderName && (
+                                  <div className="cfe-list-sub">แฟ้ม: {doc.caseFolderSource.folderName}</div>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            <span className="cfe-card-pill">{tpl.name}</span>
+                          </td>
+                          <td style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                            {doc.number ? toArabicDigits(doc.number) : "—"}
+                          </td>
+                          <td style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                            {formatter.format(new Date(doc.updatedAt))}
+                          </td>
+                          <td style={{ textAlign: "right", whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                            <div style={{ display: "inline-flex", gap: 4 }}>
+                              <button
+                                type="button"
+                                className="cfe-icon-btn"
+                                style={{ width: 26, height: 26 }}
+                                title="พรีวิว A4"
+                                onClick={() => setPeekId(doc.id)}
+                              >
+                                <Eye size={13} strokeWidth={1.75} />
+                              </button>
+                              <button
+                                type="button"
+                                className="cfe-icon-btn"
+                                style={{ width: 26, height: 26 }}
+                                title="ทำสำเนา"
+                                onClick={() => onDuplicate(doc)}
+                              >
+                                <Copy size={12} strokeWidth={1.75} />
+                              </button>
+                              <button
+                                type="button"
+                                className="cfe-icon-btn"
+                                style={{ width: 26, height: 26, color: "var(--t-danger-text, #DC2626)" }}
+                                title="ลบเอกสาร"
+                                onClick={() => onDelete(doc)}
+                              >
+                                <Trash2 size={12} strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {pageCount > 1 && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  padding: "10px 0 4px",
+                  fontSize: 12,
+                  color: "var(--t-muted, #64748B)",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                <button
+                  type="button"
+                  className="cfe-btn-ghost"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft size={13} /> ก่อนหน้า
+                </button>
+                <span>
+                  หน้า {page} / {pageCount}
+                </span>
+                <button
+                  type="button"
+                  className="cfe-btn-ghost"
+                  disabled={page >= pageCount}
+                  onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+                >
+                  ถัดไป <ChevronRight size={13} />
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {inspectorOpen && (
+          <aside className="cfe-inspector" aria-label="รายละเอียดเอกสาร">
+            {selectedDoc ? (
+              <>
+                <div className="cfe-inspector-head">
+                  <div className="cfe-inspector-title-row">
+                    <span className="cfe-card-pill" style={{ flexShrink: 0 }}>
+                      {template(selectedDoc.type).name}
+                    </span>
+                    <h3 className="cfe-inspector-title">{selectedDoc.subject || "(ไม่มีชื่อเรื่อง)"}</h3>
+                  </div>
+                  <div className="cfe-inspector-actions">
+                    <button
+                      type="button"
+                      className="cfe-btn-primary"
+                      style={{ flex: 1, justifyContent: "center" }}
+                      onClick={() => onOpen(selectedDoc)}
+                    >
+                      <FolderOpen size={13} strokeWidth={1.75} />
+                      <span>เปิดแก้ไข</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="cfe-btn-ghost"
+                      onClick={() => setPeekId(selectedDoc.id)}
+                      title="พรีวิว A4"
+                    >
+                      <Eye size={13} strokeWidth={1.75} />
+                      <span>พรีวิว</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="cfe-icon-btn"
+                      onClick={() => setScanDocument(selectedDoc)}
+                      title="แนบฉบับเซ็นแล้ว"
+                    >
+                      <FileCheck2 size={13} strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="cfe-inspector-body">
+                  <div className="cfe-meta-grid">
+                    <div className="cfe-meta-row">
+                      <span>เลขที่หนังสือ</span>
+                      <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                        {selectedDoc.number ? toArabicDigits(selectedDoc.number) : "—"}
+                      </strong>
+                    </div>
+                    <div className="cfe-meta-row">
+                      <span>สถานะ</span>
+                      <strong>{statusLabels[selectedDoc.status]}</strong>
+                    </div>
+                    <div className="cfe-meta-row">
+                      <span>ผู้ลงนาม</span>
+                      <strong>{selectedDoc.signer || "—"}</strong>
+                    </div>
+                    <div className="cfe-meta-row">
+                      <span>อัปเดตล่าสุด</span>
+                      <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                        {formatter.format(new Date(selectedDoc.updatedAt))}
+                      </strong>
+                    </div>
+                    {selectedDoc.caseFolderSource?.folderName && (
+                      <div className="cfe-meta-row">
+                        <span>แฟ้มงาน</span>
+                        <strong>{selectedDoc.caseFolderSource.folderName}</strong>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="cfe-inspector-section">
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button
+                        type="button"
+                        className="cfe-btn-ghost"
+                        style={{ flex: 1, justifyContent: "center" }}
+                        onClick={() => onDuplicate(selectedDoc)}
+                      >
+                        <Copy size={12} strokeWidth={1.75} /> ทำสำเนา
+                      </button>
+                      <button
+                        type="button"
+                        className="cfe-btn-ghost"
+                        style={{ color: "var(--t-danger-text, #DC2626)" }}
+                        onClick={() => onDelete(selectedDoc)}
+                      >
+                        <Trash2 size={12} strokeWidth={1.75} /> ลบ
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="cfe-inspector-empty">
+                <FileText size={28} strokeWidth={1.5} style={{ opacity: 0.4 }} />
+                <span>เลือกเอกสารเพื่อดูรายละเอียด</span>
+              </div>
+            )}
+          </aside>
         )}
+      </div>
 
-        <div className={styles.footer}>
-          <span><CalendarDays size={15} />แสดง {toArabicDigits(visible.length.toLocaleString("en-US"))} รายการ</span>
-          {pageCount > 1 && <div className={styles.pagination}><button aria-label="หน้าก่อน" disabled={page === 1} onClick={() => setPage((value) => value - 1)}><ChevronLeft size={16} /></button><span>หน้า {toArabicDigits(page)} / {toArabicDigits(pageCount)}</span><button aria-label="หน้าถัดไป" disabled={page === pageCount} onClick={() => setPage((value) => value + 1)}><ChevronRight size={16} /></button></div>}
-        </div>
-      </section>
-      {peekDocument&&<DocumentQuickPreview document={peekDocument} assets={assets} onClose={closePeek} onEdit={()=>onOpen(peekDocument)}/>}
-      <DocumentSafety documents={documents} onChanged={onRefresh}/>
-      {scanDocument&&<SignedScansManager document={scanDocument} onClose={()=>setScanDocument(null)} onChanged={onRefresh}/>}
-    </main>
+      {peekDocument && (
+        <DocumentQuickPreview
+          document={peekDocument}
+          assets={assets}
+          onClose={() => setPeekId(null)}
+          onEdit={() => {
+            setPeekId(null);
+            onOpen(peekDocument);
+          }}
+        />
+      )}
+
+      {scanDocument && (
+        <SignedScansManager
+          document={scanDocument}
+          onClose={() => setScanDocument(null)}
+          onChanged={onRefresh}
+        />
+      )}
+    </div>
   );
 }

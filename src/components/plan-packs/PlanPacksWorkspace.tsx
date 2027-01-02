@@ -6,6 +6,7 @@ import {
   ArrowDownToLine,
   ArrowLeft,
   CheckCircle2,
+  ChevronRight,
   ClipboardList,
   Copy,
   ExternalLink,
@@ -13,7 +14,10 @@ import {
   FolderOpen,
   FolderPlus,
   FolderSync,
+  LayoutGrid,
+  List,
   LoaderCircle,
+  PanelRight,
   Plus,
   RefreshCw,
   Save,
@@ -22,6 +26,7 @@ import {
 } from 'lucide-react';
 import type {SavedDraft} from '@/lib/document';
 import {WorkspaceTopbarPortal} from '@/components/ui/WorkspaceTopbarPortal';
+import '@/components/cases/cases-explorer.css';
 import {
   formatBudgetCell,
   parseBudgetCell,
@@ -162,7 +167,11 @@ export function PlanPacksWorkspace({
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<PackRowWithBindings[]>([]);
   const [modeFilter, setModeFilter] = useState<'all' | PlanActionMode>('all');
+  const [formFilter, setFormFilter] = useState<'all' | PlanFormKind>('all');
   const [search, setSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [selectedPackId, setSelectedPackId] = useState<string | null>(null);
 
   // Editor state
   const [activePack, setActivePack] = useState<StoredPlanPack | null>(null);
@@ -474,11 +483,28 @@ export function PlanPacksWorkspace({
   }
 
   /* ------------------------------------------------------------------------ */
-  /* LIST VIEW                                                                */
+  /* LIST VIEW (3-Pane Drive / Explorer UI)                                   */
   /* ------------------------------------------------------------------------ */
   if (!activePack) {
+    const visiblePacks = filteredList.filter(r => formFilter === 'all' || r.pack.packInput.formKind === formFilter);
+    const selectedRow =
+      (selectedPackId ? visiblePacks.find(r => r.pack.packInput.id === selectedPackId) : null) ??
+      visiblePacks[0] ??
+      null;
+    const p02Count = rows.filter(r => r.pack.packInput.formKind === 'p02').length;
+    const p03Count = rows.filter(r => r.pack.packInput.formKind === 'p03').length;
+    const addCount = rows.filter(r => r.pack.packInput.actionMode === 'add').length;
+    const changeCount = rows.filter(r => r.pack.packInput.actionMode === 'change').length;
+    const editCount = rows.filter(r => r.pack.packInput.actionMode === 'edit').length;
+    const hasFilter = modeFilter !== 'all' || formFilter !== 'all' || !!search.trim();
+    const clearPackFilters = () => {
+      setModeFilter('all');
+      setFormFilter('all');
+      setSearch('');
+    };
+
     return (
-      <main className="page-main workspace-page" style={{padding: 18, display: 'grid', gap: 14, alignContent: 'start'}}>
+      <div className="cfe-root">
         <SafeDeleteDialog
           open={!!deleteTarget}
           title="ยืนยันการลบชุดงานแผนพัฒนาท้องถิ่น"
@@ -490,208 +516,430 @@ export function PlanPacksWorkspace({
           onConfirm={() => void handleConfirmDelete()}
         />
 
-        <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
-            <ClipboardList size={22} strokeWidth={1.75} color="#05386B" />
-            <div>
-              <h2 style={{margin: 0, fontSize: 18, color: 'var(--t-ink, #0F172A)'}}>งานแผนพัฒนาท้องถิ่น (บันทึกข้อความ + แบบ ผ.02 / ผ.03)</h2>
-            </div>
-          </div>
-          <div style={{display: 'flex', flexWrap: 'wrap', gap: 8}}>
-            <button
-              type="button"
-              style={pillBtn(false)}
-              onClick={() => void runBackgroundSync('plan-packs')}
-            >
-              <FolderSync size={15} strokeWidth={1.75} />
-              ซิงก์ลงโฟลเดอร์กลาง
-            </button>
-            <button
-              type="button"
-              style={pillBtn(false)}
-              onClick={() => startNewPack('p02', 'add')}
-            >
-              <Plus size={15} strokeWidth={1.75} />
-              สร้างชุด ผ.02 (โครงการ)
-            </button>
-            <button
-              type="button"
-              style={pillBtn(true)}
-              onClick={() => startNewPack('p03', 'add')}
-            >
-              <Plus size={15} strokeWidth={1.75} />
-              สร้างชุด ผ.03 (ครุภัณฑ์)
-            </button>
-          </div>
-        </div>
-
-        {error && (
-          <div role="alert" style={{padding: '10px 12px', borderRadius: 10, background: 'var(--t-danger-bg, #FEF2F2)', border: '1px solid #FECACA', color: 'var(--t-danger-text, #B91C1C)', fontSize: 13}}>
-            <AlertTriangle size={15} strokeWidth={1.75} style={{marginRight: 6, verticalAlign: -2}} />
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div role="status" style={{padding: '10px 12px', borderRadius: 10, background: 'var(--t-accent-soft-bg, #ECFDF5)', border: '1px solid #A7F3D0', color: 'var(--t-ok-text, #065F46)', fontSize: 13}}>
-            <CheckCircle2 size={15} strokeWidth={1.75} style={{marginRight: 6, verticalAlign: -2}} />
-            {notice}
-          </div>
-        )}
-
-        <div style={{...cardStyle, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between'}}>
-          <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
-            {(['all', 'add', 'change', 'edit'] as const).map(m => (
+        <WorkspaceTopbarPortal hideModuleTitle>
+          <div className="cfe-topbar-bar">
+            <div className="cfe-breadcrumb" role="navigation" aria-label="เส้นทางงานแผนพัฒนาท้องถิ่น">
               <button
-                key={m}
                 type="button"
-                style={pillBtn(modeFilter === m)}
-                onClick={() => setModeFilter(m)}
+                className={`cfe-crumb-btn${!hasFilter ? ' is-current' : ''}`}
+                onClick={clearPackFilters}
               >
-                {m === 'all'
-                  ? `ทั้งหมด (${rows.length})`
-                  : m === 'add'
-                    ? 'เพิ่มเติม (ข้อ 22)'
-                    : m === 'change'
-                      ? 'เปลี่ยนแปลง (ข้อ 22/1)'
-                      : 'แก้ไข (ข้อ 21)'}
+                <ClipboardList size={14} strokeWidth={1.75} />
+                <span>แผนพัฒนาท้องถิ่น</span>
               </button>
-            ))}
-          </div>
-          <div style={{position: 'relative', minWidth: 220, flex: '0 1 280px'}}>
-            <Search size={14} strokeWidth={1.75} style={{position: 'absolute', left: 10, top: 10, color: 'var(--t-muted, #64748B)'}} />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="ค้นหาชื่อชุดงาน / โครงการ / ครุภัณฑ์"
-              style={{...inputStyle, paddingLeft: 30}}
-            />
-          </div>
-        </div>
+              {formFilter !== 'all' && (
+                <>
+                  <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
+                  <span className="cfe-crumb-btn is-current">
+                    {formFilter === 'p03' ? 'แบบ ผ.03 (ครุภัณฑ์)' : 'แบบ ผ.02 (โครงการ)'}
+                  </span>
+                </>
+              )}
+              {modeFilter !== 'all' && (
+                <>
+                  <ChevronRight size={13} strokeWidth={1.75} className="cfe-crumb-sep" />
+                  <span className="cfe-crumb-btn is-current">{planActionLabel(modeFilter)}</span>
+                </>
+              )}
+            </div>
 
-        {filteredList.length === 0 ? (
-          <div style={{...cardStyle, padding: 28, textAlign: 'center', color: 'var(--t-muted, #475569)', display: 'grid', gap: 10, justifyItems: 'center'}}>
-            <ClipboardList size={30} strokeWidth={1.5} color="#64748B" />
-            <div style={{fontSize: 14.5, fontWeight: 600, color: 'var(--t-ink, #0F172A)'}}>ยังไม่มีชุดงานแผนพัฒนาท้องถิ่น</div>
-            <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center'}}>
-              <button type="button" style={pillBtn(true)} onClick={() => startNewPack('p03', 'add')}>
-                <Plus size={14} /> เริ่มสร้างชุด ผ.03 (ครุภัณฑ์)
+            <div className="cfe-topbar-actions">
+              <button type="button" className="cfe-btn-ghost" onClick={() => startNewPack('p02', 'add')}>
+                <Plus size={13} strokeWidth={2} />
+                <span>ผ.02 โครงการ</span>
               </button>
-              <button type="button" style={pillBtn(false)} onClick={() => startNewPack('p02', 'add')}>
-                <Plus size={14} /> เริ่มสร้างชุด ผ.02 (โครงการ)
+              <button type="button" className="cfe-btn-primary" onClick={() => startNewPack('p03', 'add')}>
+                <Plus size={13} strokeWidth={2} />
+                <span>ผ.03 ครุภัณฑ์</span>
+              </button>
+
+              <div className="cfe-view-toggle" role="group" aria-label="รูปแบบการแสดงผล">
+                <button
+                  type="button"
+                  className={viewMode === 'grid' ? 'is-active' : ''}
+                  title="มุมมองโฟลเดอร์ (Grid)"
+                  onClick={() => setViewMode('grid')}
+                >
+                  <LayoutGrid size={14} strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  className={viewMode === 'list' ? 'is-active' : ''}
+                  title="มุมมองรายการ (List)"
+                  onClick={() => setViewMode('list')}
+                >
+                  <List size={14} strokeWidth={1.75} />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={`cfe-icon-btn${inspectorOpen ? ' is-active' : ''}`}
+                title="สลับแผงรายละเอียด"
+                onClick={() => setInspectorOpen(v => !v)}
+              >
+                <PanelRight size={14} strokeWidth={1.75} />
+              </button>
+
+              <button
+                type="button"
+                className="cfe-icon-btn"
+                title="ซิงก์ลงโฟลเดอร์กลาง"
+                onClick={() => void runBackgroundSync('plan-packs')}
+              >
+                <FolderSync size={14} strokeWidth={1.75} />
               </button>
             </div>
           </div>
-        ) : (
-          <div style={{display: 'grid', gap: 10}}>
-            {filteredList.map(row => {
-              const p = row.pack.packInput;
-              const reg = planPackRegulationSummary(p.actionMode);
-              const total = planPackTotalBudget(p);
-              const memoReady = row.bindings.some(b => b.doc_role === 'memo' && b.draft);
-              const formReady = row.bindings.some(b => b.doc_role === 'form' && b.draft);
-              const outOfSync = row.bindings.some(b => b.source_version < row.pack.version);
-              return (
-                <div
-                  key={p.id}
-                  style={{
-                    ...cardStyle,
-                    background: 'var(--t-surface, #FFFFFF)',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                  }}
+        </WorkspaceTopbarPortal>
+
+        {(error || notice) && (
+          <div className="cfe-banner-stack">
+            {error && (
+              <div role="alert" style={{padding: '8px 12px', borderRadius: 8, background: 'var(--t-danger-bg, #FEF2F2)', border: '1px solid #FECACA', color: 'var(--t-danger-text, #B91C1C)', fontSize: 12.5}}>
+                <AlertTriangle size={14} strokeWidth={1.75} style={{marginRight: 6, verticalAlign: -2}} />
+                {error}
+              </div>
+            )}
+            {notice && (
+              <div role="status" style={{padding: '8px 12px', borderRadius: 8, background: 'var(--t-accent-soft-bg, #ECFDF5)', border: '1px solid #A7F3D0', color: 'var(--t-ok-text, #065F46)', fontSize: 12.5}}>
+                <CheckCircle2 size={14} strokeWidth={1.75} style={{marginRight: 6, verticalAlign: -2}} />
+                {notice}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="cfe-body">
+          <aside className="cfe-rail" aria-label="หมวดหมู่งานแผนพัฒนาท้องถิ่น">
+            <div className="cfe-rail-group">
+              <button
+                type="button"
+                className={`cfe-rail-item${!hasFilter ? ' is-active' : ''}`}
+                onClick={clearPackFilters}
+              >
+                <span className="cfe-rail-item-left">
+                  <FolderOpen size={14} strokeWidth={1.75} />
+                  <span className="cfe-rail-item-label">ชุดงานทั้งหมด</span>
+                </span>
+                <span className="cfe-rail-count">{rows.length}</span>
+              </button>
+            </div>
+
+            <div className="cfe-rail-group">
+              <div className="cfe-rail-heading">แบบฟอร์ม</div>
+              <button
+                type="button"
+                className={`cfe-rail-item${formFilter === 'p02' ? ' is-active' : ''}`}
+                onClick={() => setFormFilter(prev => (prev === 'p02' ? 'all' : 'p02'))}
+              >
+                <span className="cfe-rail-item-left">
+                  <FileText size={13} strokeWidth={1.75} />
+                  <span className="cfe-rail-item-label">แบบ ผ.02 (โครงการ)</span>
+                </span>
+                <span className="cfe-rail-count">{p02Count}</span>
+              </button>
+              <button
+                type="button"
+                className={`cfe-rail-item${formFilter === 'p03' ? ' is-active' : ''}`}
+                onClick={() => setFormFilter(prev => (prev === 'p03' ? 'all' : 'p03'))}
+              >
+                <span className="cfe-rail-item-left">
+                  <ClipboardList size={13} strokeWidth={1.75} />
+                  <span className="cfe-rail-item-label">แบบ ผ.03 (ครุภัณฑ์)</span>
+                </span>
+                <span className="cfe-rail-count">{p03Count}</span>
+              </button>
+            </div>
+
+            <div className="cfe-rail-group">
+              <div className="cfe-rail-heading">ลักษณะการดำเนินการ</div>
+              {([
+                {key: 'add' as const, label: 'เพิ่มเติม (ข้อ 22)', color: '#10B981', count: addCount},
+                {key: 'change' as const, label: 'เปลี่ยนแปลง (ข้อ 22/1)', color: '#F59E0B', count: changeCount},
+                {key: 'edit' as const, label: 'แก้ไข (ข้อ 21)', color: '#64748B', count: editCount},
+              ]).map(m => (
+                <button
+                  key={m.key}
+                  type="button"
+                  className={`cfe-rail-item${modeFilter === m.key ? ' is-active' : ''}`}
+                  onClick={() => setModeFilter(prev => (prev === m.key ? 'all' : m.key))}
                 >
-                  <div style={{display: 'grid', gap: 4, minWidth: 260, flex: 1}}>
-                    <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6}}>
-                      <span
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: 999,
-                          background: p.formKind === 'p03' ? '#E0F2FE' : '#EEF2FF',
-                          color: 'var(--t-accent-strong, #05386B)',
-                        }}
-                      >
-                        {p.formKind === 'p03' ? 'แบบ ผ.03' : 'แบบ ผ.02'}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: 999,
-                          background: p.actionMode === 'add' ? '#ECFDF5' : p.actionMode === 'change' ? '#FFFBEB' : '#F1F5F9',
-                          color: p.actionMode === 'add' ? '#047857' : p.actionMode === 'change' ? '#B45309' : '#334155',
-                        }}
-                      >
-                        {reg.shortLabel} ({reg.clause})
-                      </span>
-                      {p.roundNo && (
-                        <span style={{fontSize: 12, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
-                          ครั้งที่ {p.roundNo}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openPack(row)}
-                      style={{
-                        background: 'none',
-                        border: 0,
-                        padding: 0,
-                        textAlign: 'left',
-                        fontSize: 15,
-                        fontWeight: 700,
-                        color: 'var(--t-ink, #0F172A)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {p.title}
+                  <span className="cfe-rail-item-left">
+                    <span className="cfe-status-dot" style={{background: m.color}} />
+                    <span className="cfe-rail-item-label">{m.label}</span>
+                  </span>
+                  <span className="cfe-rail-count">{m.count}</span>
+                </button>
+              ))}
+            </div>
+          </aside>
+
+          <section className="cfe-main" aria-label="รายการชุดงานแผนพัฒนาท้องถิ่น">
+            <div className="cfe-toolbar">
+              <div className="cfe-search-wrap">
+                <Search size={13} strokeWidth={1.75} className="cfe-search-icon" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="ค้นหาชื่อชุดงาน / โครงการ / ครุภัณฑ์..."
+                />
+              </div>
+              <span className="cfe-toolbar-meta">{visiblePacks.length} ชุดงาน</span>
+              {hasFilter && (
+                <button type="button" className="cfe-btn-ghost" onClick={clearPackFilters}>
+                  ล้างตัวกรอง
+                </button>
+              )}
+            </div>
+
+            <div className="cfe-canvas">
+              {visiblePacks.length === 0 ? (
+                <div className="cfe-empty">
+                  <ClipboardList size={36} strokeWidth={1.5} style={{opacity: 0.45}} />
+                  <h3>ยังไม่มีชุดงานแผนพัฒนาท้องถิ่น</h3>
+                  <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center'}}>
+                    <button type="button" className="cfe-btn-primary" onClick={() => startNewPack('p03', 'add')}>
+                      <Plus size={13} /> สร้างชุด ผ.03 (ครุภัณฑ์)
                     </button>
-                    <div style={{display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 12.5, color: 'var(--t-muted, #475569)', fontVariantNumeric: 'tabular-nums'}}>
-                      <span>{p.department}</span>
-                      <span>{p.items.length} {p.formKind === 'p03' ? 'รายการ' : 'โครงการ'}</span>
-                      <span>งบรวม {total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท</span>
-                      <span>วันที่ {fmtDateThaiShort(p.memoDate)}</span>
-                      <span style={{display: 'inline-flex', alignItems: 'center', gap: 5}}>
-                        <span
-                          style={{
-                            width: 6,
-                            height: 6,
-                            borderRadius: 999,
-                            background: memoReady && formReady ? (outOfSync ? '#F59E0B' : '#10B981') : '#94A3B8',
-                          }}
-                        />
-                        {memoReady && formReady
-                          ? outOfSync
-                            ? 'มีข้อมูลใหม่รอซิงก์ 2 ฉบับ'
-                            : 'สร้างครบ 2 ฉบับแล้ว'
-                          : 'ยังไม่สร้างเอกสาร 2 ฉบับ'}
-                      </span>
-                    </div>
-                  </div>
-                  <div style={{display: 'flex', gap: 6, alignItems: 'center'}}>
-                    <button type="button" style={pillBtn(true)} onClick={() => openPack(row)}>
-                      เปิดจัดการ
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="ลบชุดงาน"
-                      onClick={() => setDeleteTarget(row.pack)}
-                      style={{...pillBtn(false), color: 'var(--t-danger-text, #B91C1C)', borderColor: '#FECACA', padding: '6px 9px'}}
-                    >
-                      <Trash2 size={14} strokeWidth={1.75} />
+                    <button type="button" className="cfe-btn-ghost" onClick={() => startNewPack('p02', 'add')}>
+                      <Plus size={13} /> สร้างชุด ผ.02 (โครงการ)
                     </button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </main>
+              ) : viewMode === 'grid' ? (
+                <div className="cfe-grid">
+                  {visiblePacks.map(row => {
+                    const p = row.pack.packInput;
+                    const reg = planPackRegulationSummary(p.actionMode);
+                    const total = planPackTotalBudget(p);
+                    const memoReady = row.bindings.some(b => b.doc_role === 'memo' && b.draft);
+                    const formReady = row.bindings.some(b => b.doc_role === 'form' && b.draft);
+                    const outOfSync = row.bindings.some(b => b.source_version < row.pack.version);
+                    const isSelected = selectedRow?.pack.packInput.id === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`cfe-card${isSelected ? ' is-selected' : ''}`}
+                        onClick={() => setSelectedPackId(p.id)}
+                        onDoubleClick={() => openPack(row)}
+                      >
+                        <div className="cfe-card-top">
+                          <div className="cfe-card-icon-wrap">
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '2px 7px',
+                                borderRadius: 6,
+                                background: p.formKind === 'p03' ? '#E0F2FE' : '#EEF2FF',
+                                color: 'var(--t-accent-strong, #05386B)',
+                              }}
+                            >
+                              {p.formKind === 'p03' ? 'ผ.03' : 'ผ.02'}
+                            </span>
+                            <span
+                              className="cfe-status-dot"
+                              style={{
+                                background: memoReady && formReady ? (outOfSync ? '#F59E0B' : '#10B981') : '#94A3B8',
+                              }}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            className="cfe-card-more"
+                            aria-label="ลบชุดงาน"
+                            onClick={e => {
+                              e.stopPropagation();
+                              setDeleteTarget(row.pack);
+                            }}
+                          >
+                            <Trash2 size={13} strokeWidth={1.75} />
+                          </button>
+                        </div>
+
+                        <div className="cfe-card-title" title={p.title}>{p.title}</div>
+                        <div className="cfe-card-sub">
+                          {reg.shortLabel} ({reg.clause}){p.roundNo ? ` · ครั้งที่ ${p.roundNo}` : ''}
+                        </div>
+
+                        <div className="cfe-card-foot">
+                          <span className="cfe-card-pill" style={{fontWeight: 700}}>
+                            {total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ฿
+                          </span>
+                          <span className="cfe-card-pill">
+                            {p.items.length} {p.formKind === 'p03' ? 'รายการ' : 'โครงการ'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="cfe-list-wrap">
+                  <table className="cfe-list-table">
+                    <thead>
+                      <tr>
+                        <th>ชื่อชุดงาน</th>
+                        <th style={{width: 72}}>แบบฟอร์ม</th>
+                        <th style={{width: 120}}>ลักษณะ</th>
+                        <th style={{width: 118, textAlign: 'right'}}>งบรวม (บาท)</th>
+                        <th style={{width: 96}}>วันที่</th>
+                        <th style={{width: 66, textAlign: 'right'}}>จัดการ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visiblePacks.map(row => {
+                        const p = row.pack.packInput;
+                        const reg = planPackRegulationSummary(p.actionMode);
+                        const total = planPackTotalBudget(p);
+                        const memoReady = row.bindings.some(b => b.doc_role === 'memo' && b.draft);
+                        const formReady = row.bindings.some(b => b.doc_role === 'form' && b.draft);
+                        const outOfSync = row.bindings.some(b => b.source_version < row.pack.version);
+                        const isSelected = selectedRow?.pack.packInput.id === p.id;
+                        return (
+                          <tr
+                            key={p.id}
+                            className={isSelected ? 'is-selected' : ''}
+                            onClick={() => setSelectedPackId(p.id)}
+                            onDoubleClick={() => openPack(row)}
+                          >
+                            <td>
+                              <div className="cfe-list-name-cell">
+                                <span
+                                  className="cfe-status-dot"
+                                  style={{
+                                    background: memoReady && formReady ? (outOfSync ? '#F59E0B' : '#10B981') : '#94A3B8',
+                                  }}
+                                />
+                                <div style={{minWidth: 0}}>
+                                  <div className="cfe-list-title">{p.title}</div>
+                                  <div className="cfe-list-sub">{p.department} · {p.items.length} {p.formKind === 'p03' ? 'รายการ' : 'โครงการ'}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <span className="cfe-card-pill">{p.formKind === 'p03' ? 'ผ.03' : 'ผ.02'}</span>
+                            </td>
+                            <td style={{whiteSpace: 'nowrap'}}>{reg.shortLabel}</td>
+                            <td style={{textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600, whiteSpace: 'nowrap'}}>
+                              {total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                            </td>
+                            <td style={{whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums'}}>{fmtDateThaiShort(p.memoDate)}</td>
+                            <td style={{textAlign: 'right'}} onClick={e => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                className="cfe-icon-btn"
+                                style={{width: 26, height: 26, color: 'var(--t-danger-text, #DC2626)'}}
+                                aria-label="ลบชุดงาน"
+                                onClick={() => setDeleteTarget(row.pack)}
+                              >
+                                <Trash2 size={13} strokeWidth={1.75} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {inspectorOpen && (
+            <aside className="cfe-inspector" aria-label="รายละเอียดชุดงานแผนพัฒนา">
+              {selectedRow ? (
+                <>
+                  <div className="cfe-inspector-head">
+                    <div className="cfe-inspector-title-row">
+                      <span className="cfe-card-pill" style={{fontWeight: 700, flexShrink: 0}}>
+                        {selectedRow.pack.packInput.formKind === 'p03' ? 'ผ.03' : 'ผ.02'}
+                      </span>
+                      <h3 className="cfe-inspector-title">{selectedRow.pack.packInput.title}</h3>
+                    </div>
+                    <div className="cfe-inspector-actions">
+                      <button
+                        type="button"
+                        className="cfe-btn-primary"
+                        style={{flex: 1, justifyContent: 'center'}}
+                        onClick={() => openPack(selectedRow)}
+                      >
+                        <FolderOpen size={13} strokeWidth={1.75} />
+                        <span>เปิดจัดการ</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="cfe-icon-btn"
+                        style={{color: 'var(--t-danger-text, #DC2626)'}}
+                        title="ลบชุดงาน"
+                        onClick={() => setDeleteTarget(selectedRow.pack)}
+                      >
+                        <Trash2 size={13} strokeWidth={1.75} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="cfe-inspector-body">
+                    <div className="cfe-meta-grid">
+                      <div className="cfe-meta-row">
+                        <span>งบรวม</span>
+                        <strong style={{fontVariantNumeric: 'tabular-nums'}}>
+                          {planPackTotalBudget(selectedRow.pack.packInput).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท
+                        </strong>
+                      </div>
+                      <div className="cfe-meta-row">
+                        <span>หน่วยงาน</span>
+                        <strong>{selectedRow.pack.packInput.department || '—'}</strong>
+                      </div>
+                      <div className="cfe-meta-row">
+                        <span>จำนวน</span>
+                        <strong>
+                          {selectedRow.pack.packInput.items.length} {selectedRow.pack.packInput.formKind === 'p03' ? 'รายการ' : 'โครงการ'}
+                        </strong>
+                      </div>
+                      <div className="cfe-meta-row">
+                        <span>วันที่บันทึก</span>
+                        <strong>{fmtDateThaiShort(selectedRow.pack.packInput.memoDate)}</strong>
+                      </div>
+                    </div>
+
+                    <div className="cfe-inspector-section">
+                      <div className="cfe-inspector-sec-head">
+                        <span>เอกสารในชุด ({selectedRow.bindings.filter(b => b.draft).length}/2)</span>
+                      </div>
+                      {selectedRow.bindings.filter(b => b.draft).length === 0 ? (
+                        <p className="cfe-inspector-desc">ยังไม่สร้างเอกสาร 2 ฉบับ — เปิดจัดการเพื่อสร้าง</p>
+                      ) : (
+                        <div className="cfe-inspector-list">
+                          {selectedRow.bindings.map(b =>
+                            b.draft ? (
+                              <button
+                                key={b.id}
+                                type="button"
+                                className="cfe-inspector-doc-row"
+                                onClick={() => onOpenDocument(b.draft!)}
+                              >
+                                <FileText size={13} strokeWidth={1.75} />
+                                <span>{b.doc_role === 'memo' ? 'บันทึกข้อความเสนอ' : selectedRow.pack.packInput.formKind === 'p03' ? 'แบบ ผ.03' : 'แบบ ผ.02'}</span>
+                              </button>
+                            ) : null,
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="cfe-inspector-empty">
+                  <ClipboardList size={28} strokeWidth={1.5} style={{opacity: 0.4}} />
+                  <span>เลือกชุดงานเพื่อดูรายละเอียด</span>
+                </div>
+              )}
+            </aside>
+          )}
+        </div>
+      </div>
     );
   }
 

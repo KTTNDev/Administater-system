@@ -58,6 +58,7 @@ const DocumentTypeSchema = z.enum([
   'blank',
   'tor',
   'plan',
+  'withholding-tax',
 ]);
 
 function buildDomainPayload() {

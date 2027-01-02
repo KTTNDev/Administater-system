@@ -9,6 +9,7 @@ import type {DocumentBlock, GeneratedDocId, SignatureBlock} from '../templates/i
 import type {AgencyConfig, ProcurementCaseInput} from '../types';
 import {CORE_DOC_IDS} from './document-ids';
 import {toThaiDigits} from '../formatting';
+import {detectPayeeType, WithholdingTaxDocSchema} from '../../withholding-tax';
 export {CORE_DOC_IDS} from './document-ids';
 
 const registryKeys = {
@@ -63,7 +64,7 @@ export function resolveDocOpinionConfig(c: Pick<ProcurementCaseInput, 'docOpinio
 export const SYNC_CONTENT_FIELDS = [
   'subject','headerSubtitle','number','date','organization','department','address','phone','recipient','salutation',
   'body','bodyMode','sectionHeadings','contentBlocks','background','facts','legalBasis','consideration','proposal',
-  'closing','footerMotto','signer','position','proposers','opinions','procurementForm',
+  'closing','footerMotto','signer','position','proposers','opinions','procurementForm','withholdingTaxDoc',
 ] as const satisfies readonly (keyof Draft)[];
 
 /** Pure and non-mutating; callers must persist with the current Core document version. */
@@ -124,6 +125,50 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
   const c=computeProcurementCase(input),a=AgencyConfigSchema.parse(agency),numbers=formatDocumentNumbers(c.docs,a);
   const models=buildAllCoreDocumentModels(c,a,{poTableMode:'SUMMARY',showRoutingStrip:false});
   return CORE_DOC_IDS.map(docId=>{
+    if(docId==='14'){
+      const payeeType=detectPayeeType(c.vendor.shopName,c.vendor.taxId);
+      const taxBase=c.vendor.isVatRegistered?c.subtotalExclVat:c.grandTotal;
+      const poDate=c.docs.doc10_purchaseOrder.date||'';
+      const disbDate=c.docs.doc13_disbursement.date||'';
+      const poNo=numbers.doc10_purchaseOrder||c.docs.laasContractNo||'';
+      const whtDoc=WithholdingTaxDocSchema.parse({
+        formCode:'แบบ 4235',
+        payerName:a.officeTitle||`สำนักงาน${a.municipalityName}`,
+        payerTaxId:'0994000578032',
+        payerAddress:a.externalAddressLine||'38 หมู่ที่ 4 ตำบลฉลอง อำเภอเมืองภูเก็ต จังหวัดภูเก็ต 83130',
+        voucherNo:'',
+        voucherDate:disbDate,
+        contractNo:poNo,
+        contractDate:poDate,
+        incomeDescription:`ค่า${c.terms.actionVerb}${c.projectTitleShort}`,
+        payeeType,
+        payeeName:c.vendor.shopName,
+        payeeCitizenId:payeeType==='individual'?(c.vendor.taxId||''):'',
+        payeeTaxId:payeeType==='juristic'?(c.vendor.taxId||''):'',
+        payeeAddress:c.vendor.address||'',
+        payDate:disbDate,
+        incomeAmount:taxBase,
+        penaltyAmount:0,
+        taxRatePercent:1,
+        autoCalculate:true,
+        signerName:'',
+        signerPosition:'',
+      });
+      const draft=documentSchema.parse({
+        type:'withholding-tax',
+        subject:`ใบรับรองการหักภาษี ณ ที่จ่าย (${c.vendor.shopName||'แบบ 4235'})`,
+        body:toThaiDigits(`ใบรับรองการหักภาษี ณ ที่จ่าย (แบบ 4235) · ${c.vendor.shopName||''} · ${poNo}`),
+        date:disbDate||poDate,
+        procurementSource:{caseId:c.id,docId:'14'},
+        organization:a.officeTitle||a.municipalityName,
+        department:a.divisionName,
+        address:a.externalAddressLine,
+        phone:a.phoneShort,
+        numeralStyle:'thai',
+        withholdingTaxDoc:whtDoc,
+      });
+      return {docId:'14' as GeneratedDocId,copies:1,draft};
+    }
     const model=models.find(model=>model.docId===docId)!;
     const bodyPages=model.pages.filter(page=>page.purpose!=='attachment');
     const attachmentPages=model.pages.filter(page=>page.purpose==='attachment');

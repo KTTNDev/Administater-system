@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import {ArrowLeft, Copy, Database, Download, MoreHorizontal, RefreshCw, Save, Undo2} from 'lucide-react';
 import {WorkspaceTopbarPortal} from '@/components/ui/WorkspaceTopbarPortal';
+import {CORE_DOC_IDS} from '@/lib/procurement/core/document-ids';
 
 export function TopCommandBar({
   procurementType,
@@ -87,7 +88,7 @@ export function TopCommandBar({
           </h1>
           <span
             data-testid="workflow-badge"
-            title={`${mode}${typeof linkedCount === 'number' ? ` · ร่างแล้ว ${linkedCount}/15` : ''}`}
+            title={`${mode}${typeof linkedCount === 'number' ? ` · ร่างแล้ว ${linkedCount}/${CORE_DOC_IDS.length}` : ''}`}
             style={{
               flexShrink: 0,
               fontSize: 11,
@@ -96,7 +97,7 @@ export function TopCommandBar({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {typeof linkedCount === 'number' ? `${linkedCount}/15` : mode}
+            {typeof linkedCount === 'number' ? `${linkedCount}/${CORE_DOC_IDS.length}` : mode}
           </span>
         </div>
 
@@ -206,7 +207,7 @@ export function TopCommandBar({
                   style={{display: 'inline-flex', alignItems: 'center', gap: 6, textAlign: 'left', border: 'none', background: 'transparent', padding: '6px 9px', fontSize: 12, borderRadius: 6, cursor: 'pointer'}}
                 >
                   <RefreshCw size={13} strokeWidth={1.75} />
-                  <span>อัปเดตชุดร่าง ({linkedCount ?? 0}/15)</span>
+                  <span>อัปเดตชุดร่าง ({linkedCount ?? 0}/{CORE_DOC_IDS.length})</span>
                 </button>
               )}
               <button
