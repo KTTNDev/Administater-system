@@ -1,13 +1,16 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
 .fieldLabel {
   margin: 0 !important;
-  font-weight: 500;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  color: #475569;
   cursor: pointer;
 }
 

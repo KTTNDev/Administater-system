@@ -19,6 +19,7 @@ import {AnnualAuditTab} from './tabs/AnnualAuditTab';
 import {AssetRegistryTab} from './tabs/AssetRegistryTab';
 import {MaterialFifoTab} from './tabs/MaterialFifoTab';
 import {WorkspaceLoading} from '../workspace-loading';
+import {WorkspaceTopbarPortal} from '../ui/WorkspaceTopbarPortal';
 import {BackgroundActivityPill} from '../ui/BackgroundActivityPill';
 import {SafeDeleteDialog} from '../ui/SafeDeleteDialog';
 import {DeveloperCreditFooter} from './DeveloperCreditFooter';
@@ -148,56 +149,61 @@ export function InventoryWorkspace({organization, department, onBusy, onOpenDocu
   return (
     <div className="inv-shell" data-testid="inventory-fifo-workspace">
       <BackgroundActivityPill visible={busy} label={busyLabel} />
-      <div
-        className="inv-between"
-        style={{marginBottom: 12, flexWrap: 'wrap', gap: 8}}
-      >
-        <div className="inv-tab-bar" role="tablist" aria-label="แท็บงานคลังพัสดุและครุภัณฑ์">
-          <button
-            type="button"
-            className="inv-tab-btn"
-            aria-pressed={activeTab === 'materials'}
-            onClick={() => setActiveTab('materials')}
-          >
-            คลังวัสดุ &amp; เบิกจ่าย
-          </button>
-          <button
-            type="button"
-            className="inv-tab-btn"
-            aria-pressed={activeTab === 'assets'}
-            onClick={() => setActiveTab('assets')}
-          >
-            ครุภัณฑ์ &amp; ยืม-คืน
-          </button>
-          <button
-            type="button"
-            className="inv-tab-btn"
-            aria-pressed={activeTab === 'audit'}
-            onClick={() => setActiveTab('audit')}
-          >
-            รายงาน &amp; ตรวจนับประจำปี
-          </button>
-        </div>
+      <WorkspaceTopbarPortal hideModuleTitle>
+        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', minWidth: 0}}>
+          <div className="inv-tab-bar" role="tablist" aria-label="แท็บงานคลังพัสดุและครุภัณฑ์" style={{flexWrap: 'nowrap'}}>
+            <button
+              type="button"
+              className="inv-tab-btn"
+              aria-pressed={activeTab === 'materials'}
+              onClick={() => setActiveTab('materials')}
+              style={{whiteSpace: 'nowrap'}}
+            >
+              คลังวัสดุ
+            </button>
+            <button
+              type="button"
+              className="inv-tab-btn"
+              aria-pressed={activeTab === 'assets'}
+              onClick={() => setActiveTab('assets')}
+              style={{whiteSpace: 'nowrap'}}
+            >
+              ครุภัณฑ์
+            </button>
+            <button
+              type="button"
+              className="inv-tab-btn"
+              aria-pressed={activeTab === 'audit'}
+              onClick={() => setActiveTab('audit')}
+              style={{whiteSpace: 'nowrap'}}
+            >
+              รายงาน/ตรวจนับ
+            </button>
+          </div>
 
-        <div className="inv-row" style={{gap: 6}}>
-          <button
-            type="button"
-            className="inv-btn inv-btn-sm"
-            onClick={() => setShowStaffSheet(true)}
-          >
-            <Users size={14} strokeWidth={1.75} />
-            รายชื่อเจ้าหน้าที่ ({state.staffDirectory.filter(s => s.isActive !== false).length})
-          </button>
-          <button
-            type="button"
-            className="inv-btn inv-btn-sm"
-            onClick={() => setShowSettingsSheet(true)}
-          >
-            <Settings2 size={14} strokeWidth={1.75} />
-            ตั้งค่าผู้ลงนาม อปท.
-          </button>
+          <div style={{display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0}}>
+            <button
+              type="button"
+              className="topbar-compact-btn"
+              title="รายชื่อเจ้าหน้าที่"
+              onClick={() => setShowStaffSheet(true)}
+            >
+              <Users size={13.5} strokeWidth={1.75} />
+              <span style={{fontVariantNumeric: 'tabular-nums'}}>{state.staffDirectory.filter(s => s.isActive !== false).length}</span>
+            </button>
+            <button
+              type="button"
+              className="topbar-compact-btn"
+              title="ตั้งค่าผู้ลงนาม อปท."
+              aria-label="ตั้งค่าผู้ลงนาม อปท."
+              onClick={() => setShowSettingsSheet(true)}
+              style={{padding: '4px 7px'}}
+            >
+              <Settings2 size={13.5} strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
-      </div>
+      </WorkspaceTopbarPortal>
 
       {notice && (
         <div className="inv-banner inv-banner-ok" role="status">

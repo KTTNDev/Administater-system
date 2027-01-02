@@ -70,9 +70,9 @@ function mergeRuns(runs: WordRun[]): WordRun[] {
 }
 
 function textRuns(runs: WordRun[], highlightBlanks = false) {
-  // Emit merged, clean Thai UTF-8 runs WITHOUT <w:noProof/> so Microsoft Word's
-  // built-in Thai word-breaker and Thai Distributed engine wrap and distribute smoothly.
-  return mergeRuns(runs).flatMap(run => run.softBreak?[new TextRun({break:1})] : run.text.split(/(\t)/).filter(Boolean).flatMap(chunk => chunk==='\t' ? [new TextRun({
+  // Emit merged, clean Thai UTF-8 runs WITHOUT <w:noProof/> or browser-only ZWSP (\u200B)
+  // so Microsoft Word's built-in Thai word-breaker, search, and Thai Distributed work cleanly.
+  return mergeRuns(runs).flatMap(run => run.softBreak?[new TextRun({break:1})] : run.text.replace(/\u200B/g,'').split(/(\t)/).filter(Boolean).flatMap(chunk => chunk==='\t' ? [new TextRun({
     children:[new Tab()],
     font,size:Math.round(run.size*2),sizeComplexScript:Math.round(run.size*2),bold:run.bold,boldComplexScript:run.bold,italics:run.italic||undefined,italicsComplexScript:run.italic||undefined,
     ...(Math.abs(run.tracking||0)>=0.15?{characterSpacing:Math.round((run.tracking||0)*20)}:{}),color:run.color,underline:run.underline?{}:undefined,language:{value:'th-TH',eastAsia:'th-TH',bidirectional:'th-TH'},

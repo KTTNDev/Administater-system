@@ -55,8 +55,9 @@ describe('Advanced Procurement Pack (2D pricing, TOR presets, 50 photos, supplem
 
     const mapped = mapProcurementCaseToDrafts(input, defaultAgency);
     const doc10 = mapped.find(d => d.docId === '10')!;
-    expect(doc10.draft.body).toContain('๒ × ๗');
-    expect(doc10.draft.body).toContain('คัน/วัน');
+    expect(doc10.draft.body).toContain('ระยะเวลา');
+    expect(doc10.draft.body).toContain('๒ คัน');
+    expect(doc10.draft.body).toContain('๗ วัน');
     expect(doc10.draft.body).toContain('๒๓๑,๐๐๐.๐๐');
   });
 

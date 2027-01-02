@@ -19,6 +19,46 @@ const registryKeys = {
 } as const;
 export interface MappedProcurementDraft {docId:GeneratedDocId; copies:number; draft:Draft}
 
+export interface ResolvedDocOpinionConfig {
+  enabled: boolean;
+  showDirector: boolean;
+  showClerk: boolean;
+  showMayor: boolean;
+}
+
+/** Single source of truth for whether a procurement memo shows approval opinion blocks and which roles appear. */
+export function resolveDocOpinionConfig(c: Pick<ProcurementCaseInput, 'docOpinions' | 'doc1Config' | 'doc61Opinions'>, docId: string): ResolvedDocOpinionConfig {
+  const explicit = c.docOpinions?.[docId];
+  if (explicit) {
+    return {
+      enabled: explicit.enabled !== false,
+      showDirector: explicit.showDirector !== false,
+      showClerk: explicit.showClerk !== false,
+      showMayor: explicit.showMayor !== false,
+    };
+  }
+  if (docId === '1') {
+    return {
+      enabled: Boolean(c.doc1Config?.showApprovalOpinions),
+      showDirector: true,
+      showClerk: true,
+      showMayor: true,
+    };
+  }
+  if (docId === '6.1') {
+    return {
+      enabled: c.doc61Opinions?.enabled !== false,
+      showDirector: c.doc61Opinions?.showDirector !== false,
+      showClerk: c.doc61Opinions?.showClerk !== false,
+      showMayor: c.doc61Opinions?.showMayor !== false,
+    };
+  }
+  if (docId === '12') {
+    return {enabled: true, showDirector: true, showClerk: true, showMayor: true};
+  }
+  return {enabled: false, showDirector: true, showClerk: true, showMayor: true};
+}
+
 /** An explicit ownership boundary: presentation, overlays, annexes and files belong to the editor. */
 export const SYNC_CONTENT_FIELDS = [
   'subject','headerSubtitle','number','date','organization','department','address','phone','recipient','salutation',
@@ -114,24 +154,24 @@ export function mapProcurementCaseToDrafts(input:ProcurementCaseInput, agency:Ag
     const autoSigner=['internal','external','order','announcement'].includes(type)||docId==='4.1'||docId==='10'||docId==='11.2'||docId==='11.3';
     const multiSigners=docId==='3'||docId==='4.1'||docId==='10'||docId==='11.1'||docId==='11.2'||docId==='11.3'?signatures:[];
     const personPos=(p:typeof c.signatories.mayor)=>formatPersonPosition(p);
-    const doc1Opinions=docId==='1'&&c.doc1Config?.showApprovalOpinions?[
-      {title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:1},
-      {title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:1},
-      {title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:1},
-    ]:[];
-    const doc61Opinions=docId==='6.1'&&c.doc61Opinions?.enabled!==false?[
-      ...(c.doc61Opinions?.showDirector!==false?[{title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:1}]:[]),
-      ...(c.doc61Opinions?.showClerk!==false?[{title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:1}]:[]),
-      ...(c.doc61Opinions?.showMayor!==false?[{title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:1}]:[]),
-    ]:[];
-    const doc12Opinions=docId==='12'?clusters.flatMap(cluster=>cluster.approvals).map(box=>({
-      title:box.heading,
-      comment:box.comments.filter(line=>!/^\.+$/.test(line.trim())).join('\n'),
-      name:box.signature.name,
-      position:position(box.signature),
-      showDate:false,
-      lines:1,
-    })):docId==='6.1'?doc61Opinions:doc1Opinions;
+    const resolvedOpinionCfg=resolveDocOpinionConfig(c,docId);
+    const standardOpinionBoxes=[
+      ...(resolvedOpinionCfg.showDirector?[{title:'ความเห็นของหัวหน้าเจ้าหน้าที่',comment:'',name:c.signatories.divisionDirector.fullName,position:personPos(c.signatories.divisionDirector),showDate:false,lines:1}]:[]),
+      ...(resolvedOpinionCfg.showClerk?[{title:'ความเห็นของปลัดเทศบาล',comment:'',name:c.signatories.municipalClerk.fullName,position:personPos(c.signatories.municipalClerk),showDate:false,lines:1}]:[]),
+      ...(resolvedOpinionCfg.showMayor?[{title:`ความเห็นของ${formatMayorTitle(a.municipalityName)}`,comment:'',name:c.signatories.mayor.fullName,position:personPos(c.signatories.mayor),showDate:false,lines:1}]:[]),
+    ];
+    const doc12Opinions=type==='internal'&&resolvedOpinionCfg.enabled
+      ? (docId==='12'&&!c.docOpinions?.['12']
+          ? clusters.flatMap(cluster=>cluster.approvals).map(box=>({
+              title:box.heading,
+              comment:box.comments.filter(line=>!/^\.+$/.test(line.trim())).join('\n'),
+              name:box.signature.name,
+              position:position(box.signature),
+              showDate:false,
+              lines:1,
+            }))
+          : standardOpinionBoxes)
+      : [];
     const doc1AppendixPages=docId==='1'&&c.doc1Config?.enableAttachmentTable?[{
       id:'00000000-0000-4000-8000-000000000001',
       title:toThaiDigits(c.doc1Config.attachmentTitle?.trim()||'รายละเอียดแนบท้ายค่าใช้จ่าย'),

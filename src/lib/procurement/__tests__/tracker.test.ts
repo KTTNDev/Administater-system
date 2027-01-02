@@ -20,7 +20,7 @@ describe('procurement case tracker, fiscal year & month grouping',()=>{
     const legacy=sampleCase(1520) as unknown as Record<string,unknown>;
     delete legacy.tracker;
     const parsed=StoredCaseSchema.parse(legacy);
-    expect(parsed.tracker).toEqual({status:'PREPARING_APPROVAL',workMonth:'',exportSignDate:'',sortOrder:null,note:'',workflowReminders:[]});
+    expect(parsed.tracker).toEqual({status:'PREPARING_APPROVAL',workMonth:'',exportSignDate:'',hardDeadline:'',sortOrder:null,note:'',workflowReminders:[]});
   });
 
   it('migrates legacy CaseWorkStatus values transparently into the 5-step workflow',()=>{
@@ -39,7 +39,7 @@ describe('procurement case tracker, fiscal year & month grouping',()=>{
     const src=sampleCase(1520);
     src.tracker={status:'COMPLETED',workMonth:'2026-11',exportSignDate:'2026-11-18',sortOrder:3,note:'เบิกจ่ายเรียบร้อยแล้ว',workflowReminders:[{stage:1,enabled:true,remindDate:'2026-11-01',note:'จองเลข'}]};
     const cloned=cloneCaseSafely(src);
-    expect(cloned.tracker).toEqual({status:'PREPARING_APPROVAL',workMonth:'',exportSignDate:'',sortOrder:null,note:'',workflowReminders:[]});
+    expect(cloned.tracker).toEqual({status:'PREPARING_APPROVAL',workMonth:'',exportSignDate:'',hardDeadline:'',sortOrder:null,note:'',workflowReminders:[]});
   });
 
   it('formats Thai short date and computes export deadline states accurately',()=>{

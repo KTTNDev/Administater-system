@@ -69,25 +69,22 @@ export function ExternalSlotPreview({
 
   return (
     <section id="pw-preview-panel" className="pw-card pw-preview pw-ext-panel" aria-label="หลักฐานเอกสารภายนอก">
-      <div className="pw-preview-head">
-        <div className="pw-preview-title">
-          <span className="pw-binder-num pw-ext-num">{slotId==='OTHER'?'อื่นๆ':slotId}</span>
-          <div>
-            <strong>{slotId==='OTHER'?'เอกสารหลักฐานเพิ่มเติม (อื่นๆ)':`หลักฐานแนบ · เอกสาร ${slotId}`}</strong>
-            <small className="pw-muted">{slotTitle} · {sourceLabel}</small>
-          </div>
-        </div>
-        <div className="pw-row">
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,paddingBottom:7,borderBottom:'1px solid var(--t-border,#E2E8F0)'}}>
+        <div style={{display:'inline-flex',alignItems:'center',gap:6,minWidth:0,flex:'1 1 auto'}}>
           {slotIds.length>1&&(
-            <div className="pw-preview-stepper" role="group" aria-label="เปลี่ยนช่องเอกสาร">
-              <button type="button" disabled={busy||!prevId} title={prevId?`ช่องก่อนหน้า (${prevId==='OTHER'?'อื่นๆ':prevId})`:undefined} onClick={()=>prevId&&onSelectSlot(prevId)}>‹ ก่อนหน้า</button>
-              <button type="button" disabled={busy||!nextId} title={nextId?`ช่องถัดไป (${nextId==='OTHER'?'อื่นๆ':nextId})`:undefined} onClick={()=>nextId&&onSelectSlot(nextId)}>ถัดไป ›</button>
+            <div className="pw-preview-stepper" role="group" aria-label="เปลี่ยนช่องเอกสาร" style={{flexShrink:0}}>
+              <button type="button" disabled={busy||!prevId} title={prevId?`ช่องก่อนหน้า (${prevId==='OTHER'?'อื่นๆ':prevId})`:undefined} onClick={()=>prevId&&onSelectSlot(prevId)}>‹</button>
+              <button type="button" disabled={busy||!nextId} title={nextId?`ช่องถัดไป (${nextId==='OTHER'?'อื่นๆ':nextId})`:undefined} onClick={()=>nextId&&onSelectSlot(nextId)}>›</button>
             </div>
           )}
-          <button type="button" onClick={onJumpBinder}>↑ การเรียงแฟ้ม</button>
+          <span className="pw-binder-num pw-ext-num" style={{flexShrink:0}}>{slotId==='OTHER'?'อื่นๆ':slotId}</span>
+          <strong title={`${slotTitle} · ${sourceLabel}`} style={{fontSize:13,lineHeight:1.25,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{slotId==='OTHER'?'เอกสารเพิ่มเติม (อื่นๆ)':slotTitle}</strong>
+        </div>
+        <div style={{display:'inline-flex',alignItems:'center',gap:4,flexShrink:0}}>
           {includedCount>0&&(
-            <button type="button" disabled={busy} onClick={onDownloadSlotPdf}>โหลด PDF ช่องนี้</button>
+            <button type="button" disabled={busy} onClick={onDownloadSlotPdf} style={{padding:'4px 9px',fontSize:12}}>โหลด PDF</button>
           )}
+          <button type="button" onClick={onJumpBinder} title="เปิดหน้าต่างการเรียงแฟ้ม" style={{padding:'4px 8px',fontSize:12}}>↑ เรียงแฟ้ม</button>
         </div>
       </div>
 

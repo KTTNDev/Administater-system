@@ -147,7 +147,7 @@ export function WorkLockHistoryBar({
     display: 'inline-flex',
     alignItems: 'center',
     gap: 5,
-    padding: compact ? '4px 9px' : '6px 10px',
+    padding: compact ? '4px 8px' : '6px 10px',
     borderRadius: 7,
     fontSize: compact ? 12 : 12.5,
     fontWeight: 600,
@@ -157,10 +157,11 @@ export function WorkLockHistoryBar({
 
   return (
     <>
-      <div style={{display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+      <div style={{display: 'inline-flex', alignItems: 'center', gap: 5, flexWrap: 'wrap'}}>
         <button
           type="button"
           disabled={busy}
+          aria-label={lock ? 'ปลดล็อคงาน' : 'ล็อคงาน'}
           onClick={() => {
             setError('');
             setReasonText('');
@@ -179,12 +180,13 @@ export function WorkLockHistoryBar({
           }}
         >
           {lock ? <Lock size={13} strokeWidth={2} /> : <Unlock size={13} strokeWidth={1.75} />}
-          <span>{lock ? 'ล็อคอยู่' : 'ล็อคงาน'}</span>
+          {(!compact || lock) && <span>{lock ? 'ล็อคอยู่' : 'ล็อคงาน'}</span>}
         </button>
 
         <button
           type="button"
           disabled={busy}
+          aria-label={`ประวัติการแก้ไข${revisions.length > 0 ? ` (${revisions.length})` : ''}`}
           onClick={() => {
             setError('');
             void load();
@@ -200,7 +202,11 @@ export function WorkLockHistoryBar({
           }}
         >
           <History size={13} strokeWidth={1.75} />
-          <span>ประวัติ{revisions.length > 0 ? ` (${revisions.length})` : ''}</span>
+          {!compact ? (
+            <span>ประวัติ{revisions.length > 0 ? ` (${revisions.length})` : ''}</span>
+          ) : revisions.length > 0 ? (
+            <span>{revisions.length}</span>
+          ) : null}
         </button>
       </div>
 

@@ -52,7 +52,8 @@ export function mapProcurementCaseToStockIntake(
     c.docs.doc11_1_inspectionReport.date ??
     c.deliveryDate ??
     c.docs.doc10_purchaseOrder.date ??
-    c.docs.doc1_approvePrinciple.date;
+    c.docs.doc1_approvePrinciple.date ??
+    new Date().toISOString().slice(0, 10);
 
   const fiscalYearBE =
     c.docs.doc10_purchaseOrder.fiscalYearBE ??

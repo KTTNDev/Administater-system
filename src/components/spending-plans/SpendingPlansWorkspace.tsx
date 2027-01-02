@@ -28,6 +28,7 @@ import {
 } from '@/lib/spending-plans/schema';
 import type {SpendingPlanCoreBinding} from '@/lib/spending-plans/storage';
 import {getDocuments} from '@/app/actions';
+import {WorkspaceTopbarPortal} from '@/components/ui/WorkspaceTopbarPortal';
 import type {SavedDraft} from '@/lib/document';
 import {useSaveShortcut} from '@/lib/save-shortcut';
 import {isBackgroundSyncRunning, runBackgroundSync} from '@/lib/sync-status-store';
@@ -743,25 +744,15 @@ export function SpendingPlansWorkspace({
         unitSum &&
         planSum && (
           <>
-            {/* Sticky Action Header */}
-            <div
-              style={{
-                position: 'sticky',
-                top: 0,
-                zIndex: 20,
-                background: 'var(--t-canvas, #E6EBF0)',
-                padding: '8px 0 10px',
-                borderBottom: '1px solid #CBD5E1',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 10,
-              }}
-            >
-              <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+            {/* Sticky Action Header -> Portaled cleanly into Dynamic Topbar */}
+            <WorkspaceTopbarPortal hideModuleTitle>
+              <div style={{display: 'flex', alignItems: 'center', gap: 7, width: '100%', minWidth: 0}}>
                 <button
                   type="button"
+                  className="topbar-compact-btn"
+                  aria-label="กลับรายการทั้งหมด"
+                  title="กลับรายการทั้งหมด"
+                  style={{flexShrink: 0, padding: '4px 7px'}}
                   onClick={() => {
                     if (dirty && !confirm('มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการกลับหน้ารายการหรือไม่?')) {
                       return;
@@ -769,118 +760,74 @@ export function SpendingPlansWorkspace({
                     setActivePlan(null);
                     setActiveBindings([]);
                   }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    padding: '7px 11px',
-                    borderRadius: 8,
-                    border: '1px solid #CBD5E1',
-                    background: 'var(--t-surface, #FFFFFF)',
-                    color: 'var(--t-ink, #0F172A)',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
                 >
                   <ArrowLeft size={14} strokeWidth={1.75} />
-                  รายการทั้งหมด
                 </button>
-                <div>
-                  <div style={{fontSize: 15.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)', fontVariantNumeric: 'tabular-nums'}}>
-                    แผนการใช้จ่ายเงินรวม ไตรมาส {activeInput.quarter}/{activeInput.fiscalYearBE}
-                  </div>
-                  <div style={{fontSize: 12, color: 'var(--t-muted, #475569)'}}>
-                    {qMeta.rangeLabel} · {activeInput.workUnits.length} งาน
-                  </div>
+
+                <div style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: '1 1 0', overflow: 'hidden'}}>
+                  <strong
+                    title={`แผนการใช้จ่ายเงินรวม ไตรมาส ${activeInput.quarter}/${activeInput.fiscalYearBE} (${qMeta.rangeLabel})`}
+                    style={{fontSize: 13, fontWeight: 700, color: 'var(--t-ink, #0F172A)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0}}
+                  >
+                    แผนใช้จ่าย Q{activeInput.quarter}/{activeInput.fiscalYearBE}
+                  </strong>
+                  <span style={{fontSize: 11, color: 'var(--t-muted, #64748B)', whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums'}}>
+                    {activeInput.workUnits.length} งาน
+                  </span>
                 </div>
-              </div>
 
-              <div style={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8}}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleSave()}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '8px 13px',
-                    borderRadius: 8,
-                    border: '1px solid #05386B',
-                    background: dirty ? 'var(--t-primary-bg, #05386B)' : 'var(--t-secondary-bg, #FFFFFF)',
-                    color: dirty ? '#FFFFFF' : '#05386B',
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: busy ? 'wait' : 'pointer',
-                  }}
-                >
-                  {saving ? (
-                    <Loader2 size={14} strokeWidth={1.75} className="spin" />
-                  ) : (
-                    <Save size={14} strokeWidth={1.75} />
-                  )}
-                  บันทึก (Ctrl+S)
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void handleGenerateCoreDocs(activeBindings.length > 0 ? 'sync' : 'create')
-                  }
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '8px 14px',
-                    borderRadius: 8,
-                    border: 'none',
-                    background: '#0D9488',
-                    color: '#FFFFFF',
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: busy ? 'wait' : 'pointer',
-                    fontVariantNumeric: 'tabular-nums',
-                  }}
-                >
-                  {generating ? (
-                    <Loader2 size={14} strokeWidth={1.75} className="spin" />
-                  ) : activeBindings.length > 0 ? (
-                    <RefreshCw size={14} strokeWidth={1.75} />
-                  ) : (
-                    <FileSpreadsheet size={14} strokeWidth={1.75} />
-                  )}
-                  {activeBindings.length > 0
-                    ? `ซิงก์อัปเดตทั้งชุด (${2 + activeInput.workUnits.length} ฉบับ)`
-                    : `สร้างเอกสารครบชุด (${2 + activeInput.workUnits.length} ฉบับ)`}
-                </button>
-
-                {activeBindings.length > 0 && (
+                <div style={{display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0}}>
                   <button
                     type="button"
+                    className={`topbar-compact-btn${dirty ? ' is-primary' : ''}`}
                     disabled={busy}
-                    onClick={() => void handleSyncMirror(activeInput.id)}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '8px 12px',
-                      borderRadius: 8,
-                      border: '1px solid #CBD5E1',
-                      background: 'var(--t-surface, #FFFFFF)',
-                      color: 'var(--t-ink, #0F172A)',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: busy ? 'wait' : 'pointer',
-                    }}
+                    title="บันทึก (Ctrl+S)"
+                    onClick={() => void handleSave()}
                   >
-                    <FolderSync size={14} strokeWidth={1.75} color="#05386B" />
-                    ซิงก์โฟลเดอร์
+                    {saving ? (
+                      <Loader2 size={13.5} strokeWidth={1.75} className="spin" />
+                    ) : (
+                      <Save size={13.5} strokeWidth={1.75} />
+                    )}
+                    <span>บันทึก</span>
                   </button>
-                )}
+
+                  <button
+                    type="button"
+                    className="topbar-compact-btn is-primary"
+                    disabled={busy}
+                    title={activeBindings.length > 0 ? 'ซิงก์อัปเดตเอกสารทั้งชุด' : 'สร้างเอกสารครบชุด'}
+                    onClick={() =>
+                      void handleGenerateCoreDocs(activeBindings.length > 0 ? 'sync' : 'create')
+                    }
+                    style={{fontVariantNumeric: 'tabular-nums'}}
+                  >
+                    {generating ? (
+                      <Loader2 size={13.5} strokeWidth={1.75} className="spin" />
+                    ) : activeBindings.length > 0 ? (
+                      <RefreshCw size={13.5} strokeWidth={1.75} />
+                    ) : (
+                      <FileSpreadsheet size={13.5} strokeWidth={1.75} />
+                    )}
+                    <span>{activeBindings.length > 0 ? `ซิงก์ (${2 + activeInput.workUnits.length})` : `สร้าง (${2 + activeInput.workUnits.length})`}</span>
+                  </button>
+
+                  {activeBindings.length > 0 && (
+                    <button
+                      type="button"
+                      className="topbar-compact-btn"
+                      disabled={busy}
+                      aria-label="ซิงก์โฟลเดอร์"
+                      title="ซิงก์โฟลเดอร์กลาง"
+                      style={{padding: '4px 7px'}}
+                      onClick={() => void handleSyncMirror(activeInput.id)}
+                    >
+                      <FolderSync size={13.5} strokeWidth={1.75} />
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            </WorkspaceTopbarPortal>
 
             {/* Generated Core Documents Strip */}
             {activeBindings.length > 0 && (

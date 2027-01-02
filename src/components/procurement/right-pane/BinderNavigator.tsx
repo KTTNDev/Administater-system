@@ -297,7 +297,7 @@ export function BinderNavigator({
                         : <small className="pw-pill pw-ext-empty">ยังไม่ได้แนบ</small>
                     )}
                     {isGenerated&&slotFiles.length>0&&(
-                      <small className="pw-pill pw-ext-attached">+แนบ {slotFiles.length} ไฟล์</small>
+                      <small className="pw-pill pw-ext-attached">ฉบับเซ็นแล้ว {slotFiles.length}</small>
                     )}
                   </div>
                 </div>
@@ -335,6 +335,28 @@ export function BinderNavigator({
                       <EditIcon/>
                       <span>แก้ไข</span>
                     </button>
+                    {onQuickUpload&&(
+                      <label
+                        className={`pw-binder-btn pw-binder-upload${busy||isSlotUploading?' is-disabled':''}`}
+                        title="อัปโหลดไฟล์สแกนฉบับลงนามแล้วเก็บไว้กับเอกสารข้อนี้"
+                        style={{flex:'0 0 auto',padding:'3px 7px'}}
+                      >
+                        <UploadIcon/>
+                        <span>{isSlotUploading?'…':slotFiles.length>0?'สแกนเพิ่ม':'แนบสแกน'}</span>
+                        <input
+                          type="file"
+                          multiple
+                          accept="application/pdf,image/jpeg,image/png,image/webp"
+                          aria-label={`อัปโหลดไฟล์สแกนฉบับลงนามเอกสาร ${row.docId}`}
+                          disabled={busy||isSlotUploading}
+                          onChange={e=>{
+                            const picked=Array.from(e.currentTarget.files||[]);
+                            e.currentTarget.value='';
+                            if(picked.length)onQuickUpload(row.docId,picked);
+                          }}
+                        />
+                      </label>
+                    )}
                   </>
                 ):(
                   <>
@@ -443,51 +465,47 @@ export function BinderNavigator({
 
   return (
     <>
-      <section id="pw-binder-board" className="pw-card pw-binder">
-        <div className="pw-binder-bar">
-          <div className="pw-binder-summary-main">
-            <strong>การเรียงแฟ้ม · {manifest.length} ตำแหน่ง (+ อื่นๆ)</strong>
-            <span className="pw-binder-summary-stat">
-              ระบบสร้าง <b>{generatedCount}</b> · แนบภายนอก <b>{externalCount}</b>
-              {' · '}
-              {pendingCount===0
-                ? <span className="pw-ctrl-summary-ok">เลขคุมครบ {requiredReady}/{requiredTotal}</span>
-                : <span className="pw-ctrl-summary-wait">เลขคุม {requiredReady}/{requiredTotal} (รอ {pendingCount})</span>}
-              {totalExternalFiles>0&&<> · แนบแล้ว <b>{totalExternalFiles} ไฟล์ ({totalExternalPages} หน้า)</b></>}
-              {selected==='OTHER'?<> · กำลังดู: <b>อื่นๆ</b></>:selectedRow&&<> · กำลังดู: <b>เอกสาร {selectedRow.docId}</b></>}
-            </span>
+      {inlineOpen&&(
+        <section id="pw-binder-board" className="pw-card pw-binder">
+          <div className="pw-binder-bar">
+            <div className="pw-binder-summary-main">
+              <strong>การเรียงแฟ้ม · {manifest.length} ตำแหน่ง (+ อื่นๆ)</strong>
+              <span className="pw-binder-summary-stat">
+                ระบบสร้าง <b>{generatedCount}</b> · แนบภายนอก <b>{externalCount}</b>
+                {' · '}
+                {pendingCount===0
+                  ? <span className="pw-ctrl-summary-ok">เลขคุมครบ {requiredReady}/{requiredTotal}</span>
+                  : <span className="pw-ctrl-summary-wait">เลขคุม {requiredReady}/{requiredTotal} (รอ {pendingCount})</span>}
+                {totalExternalFiles>0&&<> · แนบแล้ว <b>{totalExternalFiles} ไฟล์ ({totalExternalPages} หน้า)</b></>}
+              </span>
+            </div>
+            <div className="pw-binder-bar-actions">
+              <button
+                type="button"
+                className="pw-binder-mode-btn"
+                onClick={()=>{
+                  setInlineOpen(false);
+                  setFloatingOpen(true);
+                }}
+                title="เปลี่ยนเป็นหน้าต่างลอย"
+              >
+                <PictureInPicture2 size={13} strokeWidth={1.75}/>
+                <span>เปิดแบบลอย</span>
+              </button>
+              <button
+                type="button"
+                className="pw-binder-mode-btn"
+                aria-expanded={true}
+                onClick={()=>setInlineOpen(false)}
+              >
+                <ChevronUp size={13} strokeWidth={1.75}/>
+                <span>พับเก็บ</span>
+              </button>
+            </div>
           </div>
-          <div className="pw-binder-bar-actions">
-            <button
-              type="button"
-              className={`pw-binder-mode-btn${floatingOpen?' is-active':''}`}
-              onClick={()=>{
-                const next=!floatingOpen;
-                setFloatingOpen(next);
-                if(next)setInlineOpen(false);
-              }}
-              title="เปิดหน้าต่างลอยสำหรับดูควบคู่ขณะกรอกฟอร์ม (ลากย้ายมุมและซ่อนได้)"
-            >
-              <PictureInPicture2 size={13} strokeWidth={1.75}/>
-              <span>{floatingOpen?'ซ่อนหน้าต่างลอย':'เปิดแบบลอย'}</span>
-            </button>
-            <button
-              type="button"
-              className="pw-binder-mode-btn"
-              aria-expanded={inlineOpen}
-              onClick={()=>{
-                const next=!inlineOpen;
-                setInlineOpen(next);
-                if(next)setFloatingOpen(false);
-              }}
-            >
-              {inlineOpen?<ChevronUp size={13} strokeWidth={1.75}/>:<ChevronDown size={13} strokeWidth={1.75}/>}
-              <span>{inlineOpen?'พับเก็บ':'กางในหน้า'}</span>
-            </button>
-          </div>
-        </div>
-        {inlineOpen&&<div className="pw-binder-inline-body">{binderBody}</div>}
-      </section>
+          <div className="pw-binder-inline-body">{binderBody}</div>
+        </section>
+      )}
 
       {/* Always-reachable draggable pill to show/hide the floating Binder popup while scrolling the form */}
       <button

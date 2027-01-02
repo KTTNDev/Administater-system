@@ -61,7 +61,7 @@ export function validateProcurementCase(c: ComputedProcurementCase, calendar: Ho
         add('DUE_DATE_ON_HOLIDAY', 'INFO', ['10', '11.1'], 'วันครบกำหนดตรงวันหยุด เลื่อนไปวันทำการถัดไป', c.due.effectiveDueDate);
     if (c.lateDays && !c.inspectionResult.hasPenalty)
         add('LATE_DELIVERY_PENALTY_CHECK', 'WARNING', ['10', '11.1'], 'ส่งมอบล่าช้า ' + c.lateDays + ' วัน ค่าปรับวันละ ' + c.dailyPenalty + ' บาท รวม ' + c.totalPenalty + ' บาท');
-    if (c.vendor.isSmeRegistered && c.vendor.smeExpiryDate && c.vendor.smeExpiryDate < c.docs.doc3_reportSpec.date)
+    if (c.vendor.isSmeRegistered && c.vendor.smeExpiryDate && c.docs.doc3_reportSpec.date && c.vendor.smeExpiryDate < c.docs.doc3_reportSpec.date)
         add('VENDOR_SME_EXPIRED', 'WARNING', ['4.2', '11.5'], 'หนังสือรับรอง SME หมดอายุก่อนวันรายงานกำหนดคุณลักษณะ');
     add('EXTERNAL_STAMP_REMINDER', 'INFO', ['4.2', '11.5'], 'ประทับวันที่ใบเสนอราคาผู้ชนะและคู่เทียบ 2 ร้านให้ตรงเอกสาร 3', c.docs.doc3_reportSpec.date);
     add('EXTERNAL_STAMP_REMINDER', 'INFO', ['11.4'], 'วันที่บิลส่งของให้ตรงกับใบตรวจรับ', c.docs.doc11_1_inspectionReport.date);

@@ -66,6 +66,14 @@ export function buildDoc02(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
   const assignees = resolveSpecAssignees(x);
   const roleTitle = getSpecAssigneeRoleTitle(x);
+  const hasDoc1Ref = Boolean(
+    !c.docs.doc1_approvePrinciple.unreserved &&
+      x.numbers.doc1_approvePrinciple &&
+      c.docs.doc1_approvePrinciple.date,
+  );
+  const doc1RefClause = hasDoc1Ref
+    ? `ตามบันทึกข้อความ${a.divisionName} ที่ ${x.numbers.doc1_approvePrinciple} ลงวันที่ ${dateText(c.docs.doc1_approvePrinciple.date)} เรื่อง ขออนุมัติ${x.actionTitle} จำนวน ${x.count} รายการ`
+    : '';
 
   if (c.docs.doc2_assignSpec.docFormat === 'ORDER') {
     const assigneeBlocks = assignees.map((person, i) =>
@@ -83,17 +91,18 @@ export function buildDoc02(x: TemplateContext) {
         : explicitOrderOverride === 'COUNT_ONLY'
           ? false
           : Boolean(c.docs.doc2_assignSpec.includeItemsInOrder) && doc2Scope === 'ALL_ITEMS';
+    const orderOpening = hasDoc1Ref
+      ? `${doc1RefClause} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง${showItemsInOrder ? ' ดังนี้' : ' นั้น'}`
+      : `ด้วย ${a.municipalityName} โดย${a.divisionName} มีความประสงค์จะดำเนินการ${x.actionTitle} จำนวน ${x.count} รายการ วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง${showItemsInOrder ? ' ดังนี้' : ' นั้น'}`;
     const doc = documentModel(x, '2', 'ORDER', `คำสั่ง${a.municipalityName}`, [
-      p(
-        `ด้วย ${a.municipalityName} โดย${a.divisionName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ${c.purposeText} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) โดยวิธีเฉพาะเจาะจง${showItemsInOrder ? ' ดังนี้' : ''}`,
-      ),
+      p(orderOpening),
       ...(showItemsInOrder ? itemsDetailBlocks(x, {includeTotal: false, docId: '2'}) : []),
       p(
-        `อาศัยอำนาจตามความในพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงแต่งตั้ง${roleTitle}สำหรับการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ดังต่อไปนี้`,
+        `อาศัยอำนาจตามความในพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงแต่งตั้ง${roleTitle} ดังต่อไปนี้`,
       ),
       ...assigneeBlocks,
       p(
-        `**อำนาจและหน้าที่** ดำเนินการจัดทำร่างขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะของ${x.title} จำนวน ${x.count} รายการ ที่จะดำเนินการ${t.actionVerb} พร้อมกำหนดราคากลางหรือราคาอ้างอิงให้เป็นไปตามกฎหมาย ระเบียบ และหนังสือสั่งการที่เกี่ยวข้อง แล้วรายงานผลต่อ${c.signatories.mayor.position}เพื่อพิจารณาอนุมัติต่อไป`,
+        `**อำนาจและหน้าที่** ดำเนินการจัดทำร่างขอบเขตของงานหรือรายละเอียดคุณลักษณะเฉพาะของพัสดุที่จะดำเนินการ${t.actionVerb} พร้อมกำหนดราคากลางหรือราคาอ้างอิงให้เป็นไปตามกฎหมาย ระเบียบ และหนังสือสั่งการที่เกี่ยวข้อง แล้วรายงานผลต่อ${c.signatories.mayor.position}เพื่อพิจารณาอนุมัติต่อไป`,
       ),
       p('ทั้งนี้ ตั้งแต่บัดนี้เป็นต้นไป'),
       cluster(
@@ -105,7 +114,7 @@ export function buildDoc02(x: TemplateContext) {
       text(`คำสั่ง${a.municipalityName}`),
       text(`ที่ ${x.numbers.doc2_assignSpec || '........'}`),
       text(`เรื่อง แต่งตั้ง${roleTitle}`),
-      text(`สำหรับการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`),
+      text(`สำหรับการ${x.actionTitle} จำนวน ${x.count} รายการ`),
       text(`ของ${a.divisionName} ${a.municipalityName} โดยวิธีเฉพาะเจาะจง`),
       '................................................................',
     ];
@@ -115,13 +124,16 @@ export function buildDoc02(x: TemplateContext) {
 
   const assigneeText =
     assignees.length === 1
-      ? `${assignees[0].fullName} ตำแหน่ง ${assignees[0].position} เป็นเจ้าหน้าที่ โดยให้มีหน้าที่ดำเนินการกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`
-      : `ผู้มีรายชื่อดังต่อไปนี้ เป็น${roleTitle}สำหรับค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ ได้แก่ ${assignees.map((m, i) => `${toThaiDigits(i + 1)}. ${m.fullName} ตำแหน่ง ${m.position} (${m.roleLabel})`).join(' ')}`;
+      ? `${assignees[0].fullName} ตำแหน่ง ${assignees[0].position} เป็นเจ้าหน้าที่ โดยให้มีหน้าที่ดำเนินการกำหนดคุณลักษณะเฉพาะค่า${x.actionTitle} จำนวน ${x.count} รายการ`
+      : `ผู้มีรายชื่อดังต่อไปนี้ เป็น${roleTitle}สำหรับค่า${x.actionTitle} จำนวน ${x.count} รายการ ได้แก่ ${assignees.map((m, i) => `${toThaiDigits(i + 1)}. ${m.fullName} ตำแหน่ง ${m.position} (${m.roleLabel})`).join(' ')}`;
 
   const {scope: doc2MemoScope} = resolveDocItemDisplay(x, '2');
-  return memo(x, '2', `ขออนุมัติมอบหมายหน้าที่การกำหนดคุณลักษณะเฉพาะค่า${t.actionVerb}${x.title} จำนวน ${x.count} รายการ`, [
-    p(x.budgetNarrative, 'เรื่องเดิม'),
-    p(`เนื่องจาก ${a.divisionName} ${a.municipalityName} มีความประสงค์จะดำเนินการ${t.actionVerb}${x.title} จำนวน ${x.count} รายการ เพื่อใช้ในการปฏิบัติงานราชการของ${a.divisionName} ให้เป็นไปอย่างเรียบร้อยและเกิดความสะดวกแก่เจ้าหน้าที่ผู้ปฏิบัติงาน${doc2MemoScope === 'ALL_ITEMS' ? ' โดยมีรายละเอียดดังนี้' : ''}`, 'ข้อเท็จจริง'),
+  const memoBackground = hasDoc1Ref
+    ? `${doc1RefClause} วงเงินงบประมาณ ${x.total} บาท (${x.amountWords}) นั้น`
+    : x.budgetNarrative;
+  return memo(x, '2', `ขออนุมัติมอบหมายหน้าที่การกำหนดคุณลักษณะเฉพาะค่า${x.actionTitle} จำนวน ${x.count} รายการ`, [
+    p(memoBackground, 'เรื่องเดิม'),
+    p(`เนื่องจาก ${a.divisionName} ${a.municipalityName} มีความประสงค์จะดำเนินการ${x.actionTitle} จำนวน ${x.count} รายการ โดยวิธีเฉพาะเจาะจง${doc2MemoScope === 'ALL_ITEMS' ? ' โดยมีรายละเอียดดังนี้' : ''}`, 'ข้อเท็จจริง'),
     ...itemsDetailBlocks(x, {includeTotal: true, docId: '2'}),
     ...law21(),
     p(`เพื่อความเป็นระเบียบเรียบร้อย และให้การ${t.actionVerb}เป็นไปด้วยความเรียบร้อยถูกต้องตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ และระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. ๒๕๖๐ ข้อ ๒๑ จึงมอบหมายให้ ${assigneeText}`, 'ข้อพิจารณาและข้อเสนอ'),

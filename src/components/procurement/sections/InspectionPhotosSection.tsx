@@ -79,6 +79,31 @@ export function InspectionPhotosSection({record,update,computed,onUploadBusy}:Ed
    currentClauses={d.torExtraConditions??[]}
    onApply={next=>update(n=>{n.caseInput.torExtraConditions=next.length?next:undefined;})}
   />
+  <details open={Boolean(d.torConfig?.backgroundText||d.torConfig?.objectiveText||d.torConfig?.deliveryScheduleText||d.torConfig?.paymentText)} style={{border:'1px solid var(--t-border)',borderRadius:8,padding:'7px 10px',background:'var(--t-bg)'}}>
+   <summary style={{cursor:'pointer',fontSize:12.5,fontWeight:600,color:'var(--t-text)'}}>
+    ปรับแต่งเนื้อหา TOR ข้อ ๑, ๒, ๕, ๘ (เว้นว่าง = ใช้ข้อความมาตรฐานอัตโนมัติ)
+   </summary>
+   <div style={{marginTop:8,display:'flex',flexDirection:'column',gap:7}}>
+    <label className="pw-field">
+     <span>ข้อ ๑. ความเป็นมา (TOR)</span>
+     <textarea rows={3} value={d.torConfig?.backgroundText??''} placeholder="เว้นว่าง = ดึงจากเหตุผลความจำเป็นในแท็บ 1 อัตโนมัติ" onChange={e=>update(n=>{n.caseInput.torConfig={...(n.caseInput.torConfig??{}),backgroundText:e.target.value||undefined};})}/>
+    </label>
+    <label className="pw-field">
+     <span>ข้อ ๒. วัตถุประสงค์ (TOR)</span>
+     <textarea rows={2} value={d.torConfig?.objectiveText??''} placeholder="เช่น เพื่ออำนวยความสะดวกในการเดินทางของคณะผู้เข้าร่วมโครงการได้อย่างสะดวก ปลอดภัย และตรงตามกำหนดการ" onChange={e=>update(n=>{n.caseInput.torConfig={...(n.caseInput.torConfig??{}),objectiveText:e.target.value||undefined};})}/>
+    </label>
+    <div className="pw-grid">
+     <label className="pw-field">
+      <span>ข้อ ๕. ระยะเวลาดำเนินการ / กำหนดส่งมอบ</span>
+      <input type="text" value={d.torConfig?.deliveryScheduleText??''} placeholder="เช่น ระหว่างวันที่ 9 – 16 มกราคม 2570 (7 วัน) ส่งมอบภายใน 16 มกราคม 2570" onChange={e=>update(n=>{n.caseInput.torConfig={...(n.caseInput.torConfig??{}),deliveryScheduleText:e.target.value||undefined};})}/>
+     </label>
+     <label className="pw-field">
+      <span>ข้อ ๘. งวดงานและการจ่ายเงิน</span>
+      <input type="text" value={d.torConfig?.paymentText??''} placeholder="เช่น จำนวน 1 งวด เมื่อส่งมอบงานครบถ้วนและคณะกรรมการตรวจรับเรียบร้อยแล้ว" onChange={e=>update(n=>{n.caseInput.torConfig={...(n.caseInput.torConfig??{}),paymentText:e.target.value||undefined};})}/>
+     </label>
+    </div>
+   </div>
+  </details>
   {(d.torExtraConditions??[]).length>0&&(
    <div style={{display:'flex',flexDirection:'column',gap:6}}>
     {(d.torExtraConditions??[]).map((clause,idx)=>(

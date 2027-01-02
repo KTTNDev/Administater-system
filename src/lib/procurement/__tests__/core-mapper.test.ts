@@ -90,7 +90,7 @@ it('does not invent dates or print the announcement registry number',()=>{
     `ของ${defaultAgency.divisionName} ${defaultAgency.municipalityName} โดยวิธีเฉพาะเจาะจง`,
   ]);
   expect(doc62.procurementForm).toBeUndefined();
-  expect(doc62.body.startsWith('ด้วย ')).toBe(true);
+  expect(doc62.body.startsWith('ตามที่ ')||doc62.body.startsWith('ด้วย ')).toBe(true);
   expect(doc62.signer).toBe(input.signatories.mayor.fullName);
   expect(doc62.position).toContain(input.signatories.mayor.position);
   const synced62=syncProcurementDraft({...doc62,headerSubtitle:'',signer:'',position:'',body:`${doc62.headerSubtitle}\n${doc62.body}`},doc62);

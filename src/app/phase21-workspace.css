@@ -933,23 +933,24 @@ body {
 }
 
 .form-pane label {
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
   line-height: 1.4 !important;
-  color: #334155 !important;
+  color: #475569 !important;
 }
 
 .form-pane input,
 .form-pane select,
 .form-pane textarea {
-  font-size: 13px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
   border-radius: 6px !important;
 }
 
 .form-pane input:not([type="checkbox"]):not([type="radio"]),
 .form-pane select {
-  min-height: 32px !important;
-  height: 32px !important;
+  min-height: 30px !important;
+  height: 30px !important;
   padding: 4px 8px !important;
 }
 
@@ -1940,4 +1941,105 @@ body {
   background: #14181F;
   border-color: #14181F;
   color: #00E664;
+}
+
+/* Dynamic Context-Aware Topbar Portal */
+header.topbar[data-topbar-context="full"] .topbar-static-title {
+  display: none !important;
+}
+
+header.topbar[data-topbar-context] .topbar-left {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+header.topbar[data-topbar-context] .topbar-right-actions {
+  flex-shrink: 0;
+}
+
+header.topbar[data-topbar-context] .topbar-util-collapsible > span,
+header.topbar[data-topbar-context] .topbar-util-collapsible > kbd {
+  display: none !important;
+}
+
+header.topbar[data-topbar-context] .topbar-util-collapsible {
+  padding-inline: 7px !important;
+}
+
+.topbar-context-slot {
+  display: none;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 8px;
+}
+
+header.topbar[data-topbar-context] .topbar-context-slot {
+  display: flex;
+}
+
+/* System-Wide Compact Form & Control Baseline (replaces legacy 42-44px / 15px defaults) */
+.app-shell input[type="checkbox"],
+.app-shell input[type="radio"] {
+  min-height: 0 !important;
+  height: 15px !important;
+  width: 15px !important;
+  padding: 0 !important;
+  flex-shrink: 0;
+}
+
+.app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not(.wd-quick-add-input),
+.app-shell select {
+  min-height: 30px !important;
+  padding: 4px 8px;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+
+.app-shell .fc-search input,
+.app-shell .cfe-search-wrap input {
+  padding-left: 30px !important;
+}
+
+.app-shell textarea {
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 5px 8px;
+}
+
+.app-shell input[type="file"] {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.app-shell .primary,
+.app-shell .secondary {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+}
+
+.app-shell .topbar .task-alert-trigger {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+}
+
+/* Keep Case Folder Topbar title readable (hide redundant 2nd subtitle line inside 48px Topbar) */
+header.topbar .cf-compact-sub {
+  display: none !important;
+}
+
+header.topbar .cf-compact-title-wrap h1 {
+  font-size: 13px !important;
+}
+
+/* Prevent wide tables in Register & Inventory Audit from overflowing narrow viewports */
+.app-shell .register-table-wrap,
+.app-shell .inv-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
 }

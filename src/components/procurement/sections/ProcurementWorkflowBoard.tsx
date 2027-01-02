@@ -305,20 +305,13 @@ export function ProcurementWorkflowBoard({
               {/* Inline Document Numbering Table */}
               <div className="pw-table-scroll pw-wf-table-wrap">
                 <table className="pw-wf-table">
-                  <colgroup>
-                    <col style={{width: 52}} />
-                    <col />
-                    <col style={{width: 144}} />
-                    <col style={{width: 136}} />
-                    <col style={{width: 152}} />
-                  </colgroup>
                   <thead>
                     <tr>
-                      <th>ข้อ</th>
+                      <th style={{width: 44}}>ข้อ</th>
                       <th>เอกสาร</th>
-                      <th>สมุดคุมที่ต้องลงเลข</th>
-                      <th>เลขที่หนังสือ / ทะเบียน</th>
-                      <th>วันที่ลงนาม</th>
+                      <th>สมุดคุม</th>
+                      <th style={{width: 112}}>เลขที่</th>
+                      <th style={{width: 124}}>วันที่</th>
                     </tr>
                   </thead>
                   <tbody>

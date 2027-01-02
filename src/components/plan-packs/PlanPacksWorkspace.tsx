@@ -21,6 +21,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type {SavedDraft} from '@/lib/document';
+import {WorkspaceTopbarPortal} from '@/components/ui/WorkspaceTopbarPortal';
 import {
   formatBudgetCell,
   parseBudgetCell,
@@ -802,27 +803,16 @@ export function PlanPacksWorkspace({
         visible={busy || exportingKey !== null}
         label={exportingKey?.endsWith(':pdf') ? 'กำลังสร้างไฟล์ PDF…' : exportingKey?.endsWith(':word') ? 'กำลังสร้างไฟล์ Word (.docx)…' : 'กำลังบันทึกชุดงานแผนฯ…'}
       />
-      {/* Top Action Bar */}
-      <div
-        style={{
-          ...cardStyle,
-          background: 'var(--t-surface, #FFFFFF)',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          position: 'sticky',
-          top: 8,
-          zIndex: 20,
-          boxShadow: '0 4px 14px rgba(15, 23, 42, 0.06)',
-        }}
-      >
-        <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
+      {/* Top Action Bar -> Portaled cleanly into Dynamic Topbar */}
+      <WorkspaceTopbarPortal hideModuleTitle>
+        <div style={{display: 'flex', alignItems: 'center', gap: 7, width: '100%', minWidth: 0}}>
           <button
             type="button"
-            style={pillBtn(false)}
+            className="topbar-compact-btn"
             disabled={busy}
+            aria-label="กลับรายการชุดแผน"
+            title="กลับรายการชุดแผน"
+            style={{flexShrink: 0, padding: '4px 7px'}}
             onClick={() => {
               if (dirty && !confirm('มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการกลับหน้ารายการหรือไม่?')) return;
               setActivePack(null);
@@ -830,86 +820,99 @@ export function PlanPacksWorkspace({
             }}
           >
             <ArrowLeft size={14} strokeWidth={1.75} />
-            รายการชุดแผน
-          </button>
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              padding: '3px 9px',
-              borderRadius: 999,
-              background: dirty ? '#FEF3C7' : '#ECFDF5',
-              color: dirty ? '#B45309' : '#047857',
-            }}
-          >
-            {dirty ? 'ยังไม่บันทึก' : `บันทึกแล้ว v${activePack.version}`}
-          </span>
-        </div>
-
-        <div style={{display: 'flex', flexWrap: 'wrap', gap: 7}}>
-          <button
-            type="button"
-            style={pillBtn(false)}
-            disabled={busy}
-            onClick={() => void persistPack(false)}
-          >
-            {busy ? <LoaderCircle size={14} className="spin" /> : <Save size={14} strokeWidth={1.75} />}
-            บันทึกชุดงาน (Ctrl+S)
           </button>
 
-          <button
-            type="button"
-            style={pillBtn(true)}
-            disabled={busy}
-            onClick={() => void handleGenerateOrSync(hasBothDrafts ? 'sync' : 'create')}
-          >
-            {busy ? (
-              <LoaderCircle size={14} className="spin" />
-            ) : hasBothDrafts ? (
-              <RefreshCw size={14} strokeWidth={1.75} />
+          <div style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: '1 1 0', overflow: 'hidden'}}>
+            <strong
+              title={p.title}
+              style={{fontSize: 13, fontWeight: 700, color: 'var(--t-ink, #0F172A)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0}}
+            >
+              {p.title || 'ชุดงานแผนพัฒนาท้องถิ่น'}
+            </strong>
+            <span
+              style={{
+                flexShrink: 0,
+                fontSize: 11,
+                fontWeight: 600,
+                padding: '1px 7px',
+                borderRadius: 999,
+                background: dirty ? '#FEF3C7' : '#ECFDF5',
+                color: dirty ? '#B45309' : '#047857',
+                whiteSpace: 'nowrap',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {dirty ? 'ยังไม่บันทึก' : `v${activePack.version}`}
+            </span>
+          </div>
+
+          <div style={{display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0}}>
+            <button
+              type="button"
+              className="topbar-compact-btn"
+              disabled={busy}
+              title="บันทึกชุดงาน (Ctrl+S)"
+              onClick={() => void persistPack(false)}
+            >
+              {busy ? <LoaderCircle size={13.5} className="spin" /> : <Save size={13.5} strokeWidth={1.75} />}
+              <span>บันทึก</span>
+            </button>
+
+            <button
+              type="button"
+              className="topbar-compact-btn is-primary"
+              disabled={busy}
+              title={hasBothDrafts ? 'อัปเดตเอกสาร 2 ฉบับ' : 'สร้างเอกสารครบ 2 ฉบับ'}
+              onClick={() => void handleGenerateOrSync(hasBothDrafts ? 'sync' : 'create')}
+            >
+              {busy ? (
+                <LoaderCircle size={13.5} className="spin" />
+              ) : hasBothDrafts ? (
+                <RefreshCw size={13.5} strokeWidth={1.75} />
+              ) : (
+                <FileText size={13.5} strokeWidth={1.75} />
+              )}
+              <span>{hasBothDrafts ? (needsSync ? 'ซิงก์ 2 ฉบับ' : 'อัปเดต 2 ฉบับ') : 'สร้าง 2 ฉบับ'}</span>
+            </button>
+
+            {p.linkedCaseFolderId && onOpenCaseFolder ? (
+              <button
+                type="button"
+                className="topbar-compact-btn"
+                disabled={busy}
+                title="เปิดแฟ้มงานสารบรรณ"
+                onClick={() => onOpenCaseFolder(p.linkedCaseFolderId!)}
+              >
+                <FolderOpen size={13.5} strokeWidth={1.75} />
+                <span>แฟ้มงาน</span>
+              </button>
             ) : (
-              <FileText size={14} strokeWidth={1.75} />
+              <button
+                type="button"
+                className="topbar-compact-btn"
+                disabled={busy}
+                title="ส่งเข้าแฟ้มงานสารบรรณ"
+                onClick={() => void handleLinkCaseFolder()}
+              >
+                <FolderPlus size={13.5} strokeWidth={1.75} />
+                <span>เข้าแฟ้ม</span>
+              </button>
             )}
-            {hasBothDrafts
-              ? needsSync
-                ? 'ซิงก์อัปเดตทั้ง 2 ฉบับ'
-                : 'อัปเดตเอกสาร 2 ฉบับ'
-              : 'สร้างเอกสารครบ 2 ฉบับ'}
-          </button>
 
-          {p.linkedCaseFolderId && onOpenCaseFolder ? (
             <button
               type="button"
-              style={pillBtn(false)}
-              disabled={busy}
-              onClick={() => onOpenCaseFolder(p.linkedCaseFolderId!)}
+              className="topbar-compact-btn"
+              disabled={busy || !hasBothDrafts}
+              aria-label="ซิงก์ลงโฟลเดอร์กลาง"
+              title="ซิงก์ลงโฟลเดอร์กลาง"
+              style={{padding: '4px 7px'}}
+              onClick={() => void runBackgroundSync('plan-packs')}
             >
-              <FolderOpen size={14} strokeWidth={1.75} />
-              เปิดแฟ้มงาน
+              <FolderSync size={13.5} strokeWidth={1.75} />
             </button>
-          ) : (
-            <button
-              type="button"
-              style={pillBtn(false)}
-              disabled={busy}
-              onClick={() => void handleLinkCaseFolder()}
-            >
-              <FolderPlus size={14} strokeWidth={1.75} />
-              ส่งเข้าแฟ้มงานสารบรรณ
-            </button>
-          )}
-
-          <button
-            type="button"
-            style={pillBtn(false)}
-            disabled={busy || !hasBothDrafts}
-            onClick={() => void runBackgroundSync('plan-packs')}
-          >
-            <FolderSync size={14} strokeWidth={1.75} />
-            ซิงก์ลงโฟลเดอร์กลาง
-          </button>
+          </div>
         </div>
-      </div>
+      </WorkspaceTopbarPortal>
 
       {error && (
         <div role="alert" style={{padding: '10px 12px', borderRadius: 10, background: 'var(--t-danger-bg, #FEF2F2)', border: '1px solid #FECACA', color: 'var(--t-danger-text, #B91C1C)', fontSize: 13}}>

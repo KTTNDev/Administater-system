@@ -97,7 +97,9 @@ export function context(c: ComputedProcurementCase, agency: AgencyConfig, option
   return {
     c, agency, options, numbers,
     terms: {...c.terms, shortVerb: c.terms.actionVerb, penaltyBaseLabel: c.procurementType === 'BUY' ? 'พัสดุ' : c.procurementType === 'RENT' ? 'ค่าเช่า' : 'งานจ้าง'},
-    title: text(c.projectTitle), count: toThaiDigits(c.itemCount), total: moneyText(c.grandTotal),
+    title: text(c.projectTitle),
+    actionTitle: text(c.projectTitle.startsWith(c.terms.actionVerb) ? c.projectTitle : `${c.terms.actionVerb}${c.projectTitle}`),
+    count: toThaiDigits(c.itemCount), total: moneyText(c.grandTotal),
     amountWords: c.amountInWords,
     inspectorTitle: c.inspectorMode === 'SINGLE' ? 'ผู้ตรวจรับพัสดุ' : 'คณะกรรมการตรวจรับพัสดุ',
     poNumber: text(numbers.doc10_purchaseOrder || `${agency.codes.poPrefix} ........`),
@@ -211,50 +213,59 @@ export function groupSubItemsWithMeta(
 export function groupSubItemsForTable(subItems?: string[]): string[] {
   return groupSubItemsWithMeta(subItems).map(r => r.text);
 }
-export function formatItemQtyCell(item: {quantity: number; durationQty?: number}): string {
-  return item.durationQty && item.durationQty > 0
-    ? `${toThaiDigits(item.quantity)} × ${toThaiDigits(item.durationQty)}`
-    : toThaiDigits(item.quantity);
+export function hasDurationItems(items: ReadonlyArray<{durationQty?: number}>): boolean {
+  return items.some(item => Boolean(item.durationQty && item.durationQty > 0));
 }
-export function formatItemUnitCell(item: {unit: string; durationQty?: number; durationUnit?: string}): string {
+export function formatItemQtyWithUnit(item: {quantity: number; unit: string}): string {
+  return `${toThaiDigits(item.quantity)} ${item.unit}`.trim();
+}
+export function formatItemDurationCell(item: {durationQty?: number; durationUnit?: string}): string {
   return item.durationQty && item.durationQty > 0
-    ? `${item.unit}/${item.durationUnit?.trim() || 'วัน'}`
-    : item.unit;
+    ? `${toThaiDigits(item.durationQty)} ${item.durationUnit?.trim() || 'วัน'}`
+    : '-';
 }
 export function formatItemQtyPhrase(item: {quantity: number; unit: string; durationQty?: number; durationUnit?: string}): string {
   return item.durationQty && item.durationQty > 0
-    ? `จำนวน ${toThaiDigits(item.quantity)} ${item.unit} × ${toThaiDigits(item.durationQty)} ${item.durationUnit?.trim() || 'วัน'}`
+    ? `จำนวน ${toThaiDigits(item.quantity)} ${item.unit} ระยะเวลา ${toThaiDigits(item.durationQty)} ${item.durationUnit?.trim() || 'วัน'}`
     : `จำนวน ${toThaiDigits(item.quantity)} ${item.unit}`;
 }
-export const itemsTable = (x: TemplateContext) => ({
-  ...table(
-    ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย'],
-    x.c.items.flatMap((item, i) => [
-      [toThaiDigits(i + 1), item.description, formatItemQtyCell(item), formatItemUnitCell(item)],
-      ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map(sub => [
-        '',
-        sub.text,
-        sub.quantity ? toThaiDigits(sub.quantity) : '',
-        sub.unit ?? '',
+export const itemsTable = (x: TemplateContext) => {
+  const twoDim = hasDurationItems(x.c.items);
+  return {
+    ...table(
+      twoDim ? ['ลำดับ', 'รายละเอียด', 'จำนวน', 'ระยะเวลา'] : ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย'],
+      x.c.items.flatMap((item, i) => [
+        twoDim
+          ? [toThaiDigits(i + 1), item.description, formatItemQtyWithUnit(item), formatItemDurationCell(item)]
+          : [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit],
+        ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map(sub => [
+          '',
+          sub.text,
+          sub.quantity ? (twoDim ? `${toThaiDigits(sub.quantity)}${sub.unit ? ` ${sub.unit}` : ''}` : toThaiDigits(sub.quantity)) : '',
+          twoDim ? '' : (sub.unit ?? ''),
+        ]),
       ]),
-    ]),
-  ),
-  columnWidths: [8, 62, 15, 15],
-});
+    ),
+    columnWidths: [8, 62, 15, 15],
+  };
+};
 export const itemsInspectionChecklistTable = (x: TemplateContext) => {
   const defaultChecked = x.c.inspectionResult.isCorrect && x.c.inspectionResult.isComplete;
   const checks = x.c.inspectionResult.itemChecks ?? {};
   const statusMark = (key: string) => ((checks[key] ?? defaultChecked) ? '☑ ครบถ้วน' : '☐ ไม่ครบ');
+  const twoDim = hasDurationItems(x.c.items);
   return {
     ...table(
-      ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย', 'ผลการตรวจรับ'],
+      twoDim ? ['ลำดับ', 'รายละเอียด', 'จำนวน', 'ระยะเวลา', 'ผลการตรวจรับ'] : ['ลำดับ', 'รายละเอียด', 'จำนวน', 'หน่วย', 'ผลการตรวจรับ'],
       x.c.items.flatMap((item, i) => [
-        [toThaiDigits(i + 1), item.description, formatItemQtyCell(item), formatItemUnitCell(item), statusMark(`item-${i}`)],
+        twoDim
+          ? [toThaiDigits(i + 1), item.description, formatItemQtyWithUnit(item), formatItemDurationCell(item), statusMark(`item-${i}`)]
+          : [toThaiDigits(i + 1), item.description, toThaiDigits(item.quantity), item.unit, statusMark(`item-${i}`)],
         ...groupSubItemsWithMeta(item.subItems, item.subItemDetails).map((sub, j) => [
           '',
           sub.text,
-          sub.quantity ? toThaiDigits(sub.quantity) : '',
-          sub.unit ?? '',
+          sub.quantity ? (twoDim ? `${toThaiDigits(sub.quantity)}${sub.unit ? ` ${sub.unit}` : ''}` : toThaiDigits(sub.quantity)) : '',
+          twoDim ? '' : (sub.unit ?? ''),
           statusMark(`item-${i}-sub-${j}`),
         ]),
       ]),
@@ -264,14 +275,17 @@ export const itemsInspectionChecklistTable = (x: TemplateContext) => {
   };
 };
 export function itemsPricedTable(x: TemplateContext): TableBlock {
+  const twoDim = hasDurationItems(x.c.items);
   const t = table(
-    ['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคา/หน่วย', 'เป็นเงิน (บาท)'],
+    twoDim
+      ? ['ลำดับ', 'รายการ', 'จำนวน', 'ระยะเวลา', 'ราคา/หน่วย', 'เป็นเงิน (บาท)']
+      : ['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคา/หน่วย', 'เป็นเงิน (บาท)'],
     x.c.items.flatMap((item, i) => [
       [
         toThaiDigits(i + 1),
         item.description,
-        formatItemQtyCell(item),
-        formatItemUnitCell(item),
+        twoDim ? formatItemQtyWithUnit(item) : toThaiDigits(item.quantity),
+        twoDim ? formatItemDurationCell(item) : item.unit,
         item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice),
         moneyText(x.c.lineTotals[i] ?? (item.pricingMode === 'LUMP_SUM' ? (item.lumpSumTotal ?? 0) : item.quantity * (item.durationQty && item.durationQty > 0 ? item.durationQty : 1) * item.unitPrice)),
       ],

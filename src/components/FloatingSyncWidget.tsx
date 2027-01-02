@@ -30,7 +30,7 @@ import {
 
 const DEFAULT_DOCS_FOLDER = 'G:\\My Drive\\เทศบาลตำบลฉลอง\\เอกสารสารบรรณ';
 
-export function FloatingSyncWidget() {
+export function FloatingSyncWidget({placement = 'topbar'}: {placement?: 'topbar' | 'floating'}) {
   const pathname = usePathname();
   const sync = useGlobalSyncStatus();
   const [open, setOpen] = useState(false);
@@ -39,11 +39,28 @@ export function FloatingSyncWidget() {
   const [localError, setLocalError] = useState('');
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const isTopbar = placement === 'topbar';
   const syncDrag = useDraggableFloatingPos(wrapRef, {
     storageKey: 'sarabun-float-pos:sync-widget',
     fallbackWidth: 160,
     fallbackHeight: 40,
   });
+
+  useEffect(() => {
+    if (!open || !isTopbar) return;
+    const onDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, isTopbar]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -96,25 +113,75 @@ export function FloatingSyncWidget() {
     <div
       ref={wrapRef}
       className="no-print"
-      style={{
-        position: 'fixed',
-        right: isMobileViewport ? 12 : 16,
-        bottom: isMobileViewport ? 88 : 16,
-        zIndex: 900,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-end',
-        gap: 8,
-        ...syncDrag.style,
-      }}
+      style={
+        isTopbar
+          ? {
+              position: 'relative',
+              display: 'inline-flex',
+              alignItems: 'center',
+            }
+          : {
+              position: 'fixed',
+              right: isMobileViewport ? 12 : 16,
+              bottom: isMobileViewport ? 88 : 16,
+              zIndex: 900,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              gap: 8,
+              ...syncDrag.style,
+            }
+      }
     >
+      {isTopbar && (
+        <button
+          type="button"
+          className="topbar-compact-btn"
+          aria-label="ซิงก์โฟลเดอร์กลาง"
+          aria-expanded={open}
+          title={
+            sync.syncing
+              ? `กำลังซิงก์ ${sync.stepIndex}/${sync.totalSteps} · ${sync.stepLabel}`
+              : 'ซิงก์โฟลเดอร์กลาง'
+          }
+          onClick={() => setOpen(prev => !prev)}
+          style={
+            sync.syncing
+              ? {
+                  borderColor: '#1D4ED8',
+                  background: '#EFF6FF',
+                  color: '#1D4ED8',
+                  fontVariantNumeric: 'tabular-nums',
+                }
+              : undefined
+          }
+        >
+          {sync.syncing ? (
+            <Loader2 size={14} strokeWidth={1.75} className="spin" />
+          ) : (
+            <FolderSync size={14} strokeWidth={1.75} />
+          )}
+          {sync.syncing ? (
+            <span>{sync.stepIndex}/{sync.totalSteps}</span>
+          ) : null}
+        </button>
+      )}
+
       {open && (
         <div
           role="dialog"
           aria-label="ซิงก์ข้อมูลออกโฟลเดอร์กลาง"
           style={{
+            ...(isTopbar
+              ? {
+                  position: 'absolute',
+                  top: 'calc(100% + 8px)',
+                  right: 0,
+                  zIndex: 1200,
+                }
+              : {}),
             width: 332,
-            maxWidth: 'calc(100vw - 32px)',
+            maxWidth: 'calc(100vw - 24px)',
             borderRadius: 14,
             background: 'var(--t-surface, #F2F4F7)',
             border: '1px solid var(--t-border-strong, #CBD5E1)',
@@ -127,49 +194,51 @@ export function FloatingSyncWidget() {
         >
           <div
             onPointerDown={e => {
-              if ((e.target as HTMLElement).closest('button')) return;
+              if (isTopbar || (e.target as HTMLElement).closest('button')) return;
               syncDrag.dragHandlers.onPointerDown(e);
             }}
-            onPointerMove={syncDrag.dragHandlers.onPointerMove}
-            onPointerUp={syncDrag.dragHandlers.onPointerUp}
-            onPointerCancel={syncDrag.dragHandlers.onPointerCancel}
-            title="ลากเพื่อย้ายตำแหน่งหน้าต่างซิงก์"
+            onPointerMove={isTopbar ? undefined : syncDrag.dragHandlers.onPointerMove}
+            onPointerUp={isTopbar ? undefined : syncDrag.dragHandlers.onPointerUp}
+            onPointerCancel={isTopbar ? undefined : syncDrag.dragHandlers.onPointerCancel}
+            title={isTopbar ? undefined : 'ลากเพื่อย้ายตำแหน่งหน้าต่างซิงก์'}
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: 8,
-              cursor: syncDrag.dragging ? 'grabbing' : 'grab',
+              cursor: isTopbar ? 'default' : syncDrag.dragging ? 'grabbing' : 'grab',
               userSelect: 'none',
             }}
           >
             <div style={{display: 'flex', alignItems: 'center', gap: 7}}>
               <FolderSync size={16} strokeWidth={1.75} color="var(--t-accent-strong, #05386B)" />
               <span style={{fontSize: 13.5, fontWeight: 700, color: 'var(--t-ink, #0F172A)'}}>
-                ซิงก์ออกโฟลเดอร์กลาง (ทำงานเบื้องหลัง)
+                ซิงก์โฟลเดอร์กลาง
               </span>
             </div>
             <div style={{display: 'inline-flex', alignItems: 'center', gap: 2}}>
-              <button
-                type="button"
-                aria-label="ย่อปุ่มซิงก์"
-                title="ย่อเป็นไอคอนเล็ก"
-                onClick={() => {
-                  setOpen(false);
-                  setMinimized(true);
-                }}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'var(--t-muted, #64748B)',
-                  cursor: 'pointer',
-                  padding: 4,
-                  borderRadius: 6,
-                  display: 'inline-flex',
-                }}
-              >
-                <Minimize2 size={14} strokeWidth={1.75} />
-              </button>
+              {!isTopbar && (
+                <button
+                  type="button"
+                  aria-label="ย่อปุ่มซิงก์"
+                  title="ย่อเป็นไอคอนเล็ก"
+                  onClick={() => {
+                    setOpen(false);
+                    setMinimized(true);
+                  }}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--t-muted, #64748B)',
+                    cursor: 'pointer',
+                    padding: 4,
+                    borderRadius: 6,
+                    display: 'inline-flex',
+                  }}
+                >
+                  <Minimize2 size={14} strokeWidth={1.75} />
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="ปิดหน้าต่างซิงก์"
@@ -377,44 +446,49 @@ export function FloatingSyncWidget() {
         </div>
       )}
 
-      <button
-        type="button"
-        {...syncDrag.dragHandlers}
-        onClick={() => {
-          setMinimized(false);
-          setOpen(prev => !prev);
-        }}
-        aria-expanded={open}
-        title="ซิงก์แฟ้มงานและจัดซื้อจัดจ้างลงโฟลเดอร์กลาง (ลากเพื่อย้ายตำแหน่งได้)"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 7,
-          padding: minimized && !sync.syncing ? '9px' : '8px 13px',
-          borderRadius: 999,
-          border: `1px solid ${sync.syncing ? '#1D4ED8' : 'var(--t-primary-border, #05386B)'}`,
-          background: sync.syncing ? '#1D4ED8' : 'var(--t-primary-bg, #05386B)',
-          color: 'var(--t-primary-text, #FFFFFF)',
-          fontSize: 12.5,
-          fontWeight: 700,
-          boxShadow: '0 8px 22px rgba(5, 56, 107, 0.25)',
-          cursor: syncDrag.dragging ? 'grabbing' : 'grab',
-          userSelect: 'none',
-        }}
-      >
-        {sync.syncing ? (
-          <Loader2 size={15} strokeWidth={1.75} className="spin" />
-        ) : (
-          <FolderSync size={15} strokeWidth={1.75} />
-        )}
-        {(!minimized || sync.syncing) && (
-          <span style={{fontVariantNumeric: 'tabular-nums'}}>
-            {sync.syncing
-              ? `กำลังซิงก์ ${sync.stepIndex}/${sync.totalSteps} · ${sync.stepLabel}`
-              : 'ซิงก์โฟลเดอร์'}
-          </span>
-        )}
-      </button>
+      {!isTopbar && (
+        <button
+          type="button"
+          {...syncDrag.dragHandlers}
+          onClick={() => {
+            setMinimized(false);
+            setOpen(prev => !prev);
+          }}
+          onDoubleClick={() => {
+            syncDrag.resetPos();
+          }}
+          aria-expanded={open}
+          title="ซิงก์แฟ้มงานและจัดซื้อจัดจ้างลงโฟลเดอร์กลาง (ลากเพื่อย้ายตำแหน่ง · ดับเบิลคลิกเพื่อรีเซ็ตกลับมุมขวาล่าง)"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            padding: minimized && !sync.syncing ? '9px' : '8px 13px',
+            borderRadius: 999,
+            border: `1px solid ${sync.syncing ? '#1D4ED8' : 'var(--t-primary-border, #05386B)'}`,
+            background: sync.syncing ? '#1D4ED8' : 'var(--t-primary-bg, #05386B)',
+            color: 'var(--t-primary-text, #FFFFFF)',
+            fontSize: 12.5,
+            fontWeight: 700,
+            boxShadow: '0 8px 22px rgba(5, 56, 107, 0.25)',
+            cursor: syncDrag.dragging ? 'grabbing' : 'grab',
+            userSelect: 'none',
+          }}
+        >
+          {sync.syncing ? (
+            <Loader2 size={15} strokeWidth={1.75} className="spin" />
+          ) : (
+            <FolderSync size={15} strokeWidth={1.75} />
+          )}
+          {(!minimized || sync.syncing) && (
+            <span style={{fontVariantNumeric: 'tabular-nums'}}>
+              {sync.syncing
+                ? `กำลังซิงก์ ${sync.stepIndex}/${sync.totalSteps} · ${sync.stepLabel}`
+                : 'ซิงก์โฟลเดอร์'}
+            </span>
+          )}
+        </button>
+      )}
     </div>
   );
 }

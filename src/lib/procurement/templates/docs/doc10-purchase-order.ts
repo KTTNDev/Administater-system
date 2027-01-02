@@ -1,5 +1,5 @@
 import {toThaiDigits} from '../../formatting';
-import {documentModel, paragraph as p, table, groupSubItemsForTable, formatItemQtyCell, formatItemUnitCell, vatFooter, hasSpecAttachment, specAttachmentTitle, cluster, signatory, dateText, moneyText, text, type TemplateContext} from '../helpers';
+import {documentModel, paragraph as p, table, groupSubItemsForTable, hasDurationItems, formatItemQtyWithUnit, formatItemDurationCell, vatFooter, hasSpecAttachment, specAttachmentTitle, cluster, signatory, dateText, moneyText, text, type TemplateContext} from '../helpers';
 export function buildDoc10(x: TemplateContext) {
   const {c, agency: a, terms: t} = x;
   const first = c.items[0];
@@ -11,6 +11,7 @@ export function buildDoc10(x: TemplateContext) {
     sharedUnit !== '' &&
     c.items.every(item => !item.durationQty && item.quantity === first.quantity && item.unit.trim() === sharedUnit);
   const totalSatang = Math.round(c.grandTotal * 100);
+  const twoDim = hasDurationItems(c.items);
   const summaryRow: string[] = allSameQtyUnit
     ? [
         '๑',
@@ -24,20 +25,32 @@ export function buildDoc10(x: TemplateContext) {
       ? [
           '๑',
           first.description,
-          formatItemQtyCell(first),
-          formatItemUnitCell(first),
+          formatItemQtyWithUnit(first),
+          formatItemDurationCell(first),
           first.pricingMode === 'LUMP_SUM' ? '-' : moneyText(first.unitPrice),
           x.total,
         ]
-      : ['๑', `${x.title} จำนวน ${x.count} รายการ`, '๑', 'โครงการ', x.total, x.total];
+      : ['๑', `${x.title} จำนวน ${x.count} รายการ`, '๑', twoDim ? '-' : 'โครงการ', x.total, x.total];
 
   const rows = x.options.poTableMode === 'ITEMIZED'
     ? c.items.flatMap((item, i) => [
-        [String(i + 1), item.description, formatItemQtyCell(item), formatItemUnitCell(item), item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice), moneyText(c.lineTotals[i])],
+        [
+          String(i + 1),
+          item.description,
+          twoDim ? formatItemQtyWithUnit(item) : String(item.quantity),
+          twoDim ? formatItemDurationCell(item) : item.unit,
+          item.pricingMode === 'LUMP_SUM' ? '-' : moneyText(item.unitPrice),
+          moneyText(c.lineTotals[i]),
+        ],
         ...groupSubItemsForTable(item.subItems).map(sub => ['', sub, '', '', '', '']),
       ])
     : [summaryRow];
-  const items = table(['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคาต่อหน่วย (บาท)', 'จำนวนเงิน (บาท)'], rows);
+  const items = table(
+    twoDim
+      ? ['ลำดับ', 'รายการ', 'จำนวน', 'ระยะเวลา', 'ราคาต่อหน่วย (บาท)', 'จำนวนเงิน (บาท)']
+      : ['ลำดับ', 'รายการ', 'จำนวน', 'หน่วย', 'ราคาต่อหน่วย (บาท)', 'จำนวนเงิน (บาท)'],
+    rows,
+  );
   items.footerRows = [[{text: `(${x.amountWords})`, colspan: 6}], ...vatFooter(x, 6)];
   items.columnWidths = [7, 39, 10, 10, 17, 17];
   const doc = documentModel(x, '10', 'PURCHASE_ORDER', t.orderDocTitle, [

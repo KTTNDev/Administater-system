@@ -19,7 +19,7 @@ const cleanDigits = (maxLen?: number) => (v: unknown) => {
     .replace(/[\s-]+/g, '');
   return maxLen ? normalized.slice(0, maxLen) : normalized;
 };
-const draftEntry = z.object({runningNo:z.preprocess(cleanDigits(),z.string().regex(/^\d*$/)).optional(),date:z.string().optional()});
+const draftEntry = z.object({runningNo:z.preprocess(cleanDigits(),z.string().regex(/^\d*$/)).optional(),date:z.string().optional(),unreserved:z.boolean().optional()});
 const blankOrDate = z.string().refine(s=>!s||/^\d{4}-\d{2}-\d{2}$/.test(s));
 export const DraftCaseSchema = ProcurementCaseInputSchema.extend({
   purposeText:z.string(),projectTitleShort:z.string().optional(),
@@ -33,10 +33,11 @@ export const DraftCaseSchema = ProcurementCaseInputSchema.extend({
     ...Object.fromEntries(MEMO_TRACK.map(k=>[k,draftEntry])) as Record<typeof MEMO_TRACK[number],typeof draftEntry>,
     doc2_assignSpec:draftEntry.extend({docFormat:z.enum(['MEMO','ORDER']).optional(),yearBE:z.number().optional(),includeItemsInOrder:z.boolean().optional()}),
     doc6_2_inspectorOrder:draftEntry.extend({yearBE:z.number().optional()}),
-    doc8_winnerAnnouncement:z.object({registryLogNo:z.preprocess(cleanDigits(),z.string().regex(/^\d*$/)).optional(),date:blankOrDate.optional()}),
+    doc8_winnerAnnouncement:z.object({registryLogNo:z.preprocess(cleanDigits(),z.string().regex(/^\d*$/)).optional(),date:blankOrDate.optional(),unreserved:z.boolean().optional()}),
     doc9_contractNotice:draftEntry,doc10_purchaseOrder:draftEntry.extend({fiscalYearBE:z.number().optional()}),
     laasPurchaseReportNo:z.string().optional(),laasContractNo:z.string().optional(),laasDate:blankOrDate.optional(),egpProjectNo:z.string().optional(),inspectionControlNo:z.string().optional(),
   }),
+  torConfig:z.object({backgroundText:z.string().max(4000).optional(),objectiveText:z.string().max(2000).optional(),deliveryScheduleText:z.string().max(1000).optional(),paymentText:z.string().max(1000).optional()}).optional(),
   negotiationRecord:z.object({enabled:z.boolean(),quotationDate:blankOrDate.optional(),negotiationDate:blankOrDate.optional(),outcome:z.enum(['CONFIRM_PRICE','REDUCE_PRICE','BLANK']).optional(),reducedPrice:z.number().finite().nonnegative().optional()}).optional(),
   poAttachment:z.object({enabled:z.boolean(),title:z.string().max(300).optional(),specificDetails:z.string().max(4000).optional(),clauses:z.array(z.string().max(1000)).max(30).optional()}).optional(),
   inspectionResult:z.object({isCorrect:z.boolean(),isComplete:z.boolean(),hasPenalty:z.boolean(),deliveryDate:blankOrDate.optional(),includeChecklistCover:z.boolean().optional(),includeDeliveryNoteDraft:z.boolean().optional(),itemChecks:z.record(z.string(),z.boolean()).optional()}),
@@ -176,14 +177,26 @@ export function cleanForExport(input:DraftCase):unknown {
 export function evaluateDraft(input:DraftCase){
   const parsed=ProcurementCaseInputSchema.safeParse(cleanForExport(input));
   const issues:ValidationIssue[]=parsed.success?[]:parsed.error.issues.map(i=>({code:'MISSING_OR_INVALID',severity:'ERROR',docIds:[],field:i.path.join('.'),messageTh:`${fieldLabel(i.path.join('.'))}: ยังไม่ครบหรือรูปแบบไม่ถูกต้อง กรุณาตรวจข้อมูล`}));
+  if(!parsed.success&&!input.docs.doc1_approvePrinciple.date&&!input.docs.doc1_approvePrinciple.unreserved){
+    issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:['1'],field:'docs.doc1_approvePrinciple.date',messageTh:'เอกสาร 1 ยังไม่ระบุวันที่'});
+  }
   let computed:ReturnType<typeof computeProcurementCase>|null=null;
   if(parsed.success)try{computed=computeProcurementCase(parsed.data);issues.push(...validateProcurementCase(computed));}catch(e){issues.push({code:'CALCULATION',severity:'ERROR',docIds:['10'],field:'docs.doc10_purchaseOrder.date',messageTh:e instanceof Error?e.message:'คำนวณไม่ได้'});}
   if(computed){
     const generated=new Set(buildBinderManifest(computed).filter(r=>r.source==='GENERATED').map(r=>String(r.docId)));
     for(const [docId,key] of TIMELINE)if(generated.has(docId)||['6.2','10'].includes(docId)){
       const row=input.docs[key],number='registryLogNo' in row?row.registryLogNo:('runningNo' in row?row.runningNo:undefined);
+      const isUnreserved=Boolean(row.unreserved);
       const checks:Array<[string,string|undefined]> = key==='doc8_winnerAnnouncement' ? [['date',row.date]] : [['date',row.date],['runningNo',number]];
-      for(const [field,value] of checks)if(!value)issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:[docId],field:`docs.${key}.${field}`,messageTh:`เอกสาร ${docId} ยังไม่ระบุ${field==='date'?'วันที่':'เลขที่ / เลขทะเบียน'}`});
+      for(const [field,value] of checks){
+        if(!value){
+          if(isUnreserved){
+            if(field==='runningNo'||key==='doc8_winnerAnnouncement')issues.push({code:'UNRESERVED_NUMBER',severity:'INFO',docIds:[docId],field:`docs.${key}.${field}`,messageTh:`เอกสาร ${docId} ยังไม่ได้จองเลข (เว้นจุดไข่ปลาไว้เติมภายหลัง)`});
+          }else{
+            issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:[docId],field:`docs.${key}.${field}`,messageTh:`เอกสาร ${docId} ยังไม่ระบุ${field==='date'?'วันที่':'เลขที่ / เลขทะเบียน'}`});
+          }
+        }
+      }
     }
     if(input.docs.doc2_assignSpec.docFormat==='ORDER'&&!input.docs.doc2_assignSpec.yearBE)issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:['2'],field:'docs.doc2_assignSpec.yearBE',messageTh:'กรอกปี พ.ศ. ของคำสั่งแต่งตั้งเจ้าหน้าที่กำหนดคุณลักษณะ'});
     if(!input.docs.doc6_2_inspectorOrder.yearBE)issues.push({code:'MISSING_REFERENCE',severity:'ERROR',docIds:['6.2'],field:'docs.doc6_2_inspectorOrder.yearBE',messageTh:'กรอกปี พ.ศ. ของคำสั่งแต่งตั้งผู้ตรวจรับ'});
@@ -209,8 +222,8 @@ export function registryEntries(input:DraftCase):RegistryEntry[]{
 export function suggestNumbers(input:DraftCase,registry:RegistryEntry[]){
   const result=structuredClone(input),used=[...registry,...registryEntries(input)];
   for(const [,key,,,defaultTrack] of TIMELINE){
-    const track=getTimelineTrack(result,key,defaultTrack),row=result.docs[key],f=key==='doc8_winnerAnnouncement'?'registryLogNo':'runningNo',record=row as Record<string,string|number|undefined>;
-    if(record[f])continue;
+    const track=getTimelineTrack(result,key,defaultTrack),row=result.docs[key],f=key==='doc8_winnerAnnouncement'?'registryLogNo':'runningNo',record=row as Record<string,string|number|boolean|undefined>;
+    if(record.unreserved||record[f])continue;
     const year=key==='doc10_purchaseOrder'?(result.docs.doc10_purchaseOrder.fiscalYearBE??result.budgetLine.fiscalYearBE):key==='doc6_2_inspectorOrder'?(result.docs.doc6_2_inspectorOrder.yearBE??(row.date?Number(row.date.slice(0,4))+543:undefined)):key==='doc2_assignSpec'&&result.docs.doc2_assignSpec.docFormat==='ORDER'?(result.docs.doc2_assignSpec.yearBE??(row.date?Number(row.date.slice(0,4))+543:undefined)):row.date?Number(row.date.slice(0,4))+543:undefined;
     if(!year)continue;const runningNo=suggestNextNumber(used,track,year);record[f]=runningNo;used.push({track,yearBE:year,runningNo});
   }return result;

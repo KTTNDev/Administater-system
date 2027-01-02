@@ -100,3 +100,25 @@ export async function bindProcurementCoreDrafts(caseId:string,caseVersion:number
   const warnings=new Map(saved.map(draft=>[draft.id,draft.localFileWarning]));
   return listCoreDraftBindings(caseId).map(link=>({...link,localFileWarning:warnings.get(link.draft_id)}));
 }
+
+/** Updates only presentation pageFit without falsely marking an untouched draft as editedInCore. */
+export function saveProcurementDraftPageFit(caseId:string,docId:GeneratedDocId,pageFit:Draft['pageFit']){
+  const links=listCoreDraftBindings(caseId);
+  const target=links.find(l=>l.doc_id===docId);
+  if(!target?.draft)throw new Error(`ไม่พบร่างเอกสาร ${docId}`);
+  const wasEdited=target.editedInCore;
+  const {id,version,createdAt,updatedAt,...rest}=target.draft;
+  void createdAt;void updatedAt;
+  const [saved]=writeDraftBatch([{
+    id,
+    version,
+    input:{...rest,pageFit},
+    reservationOwner:{caseId,docId},
+    allowDuplicateNumber:true,
+  }],savedList=>{
+    if(!wasEdited){
+      connection().prepare('UPDATE procurement_core_drafts SET synced_draft_version=? WHERE id=?').run(savedList[0].version,target.id);
+    }
+  });
+  return saved;
+}

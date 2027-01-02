@@ -19,6 +19,7 @@ import {
   Info,
   Layers,
   Link2,
+  MoreHorizontal,
   Paperclip,
   Pencil,
   RefreshCw,
@@ -38,6 +39,7 @@ import {useSaveShortcut} from '@/lib/save-shortcut';
 import {appConfirm} from '@/components/ui/AppDialogProvider';
 import {ResizableSplitPane} from '@/components/ui/ResizableSplitPane';
 import {WorkLockHistoryBar} from '@/components/ui/WorkLockHistoryBar';
+import {WorkspaceTopbarPortal} from '@/components/ui/WorkspaceTopbarPortal';
 import type {WorkLock} from '@/lib/work-lock-history';
 import {statusLabels, type SavedDraft} from '@/lib/document';
 import {template, type DocumentType} from '@/lib/templates';
@@ -822,8 +824,9 @@ export function CaseFolderWorkspace({
 
   return (
     <div className="cf-shell cf-workspace-shell" data-case-folder-id={folder.id}>
-      <header className="cf-compact-header">
-        <div className="cf-compact-header-left">
+      <WorkspaceTopbarPortal hideModuleTitle>
+        <div style={{display: 'flex', alignItems: 'center', gap: 7, width: '100%', minWidth: 0}}>
+          <div className="cf-compact-header-left" style={{flex: '1 1 0', minWidth: 0}}>
           <button
             type="button"
             className="cf-btn cf-btn-xs"
@@ -845,9 +848,11 @@ export function CaseFolderWorkspace({
               }
               onBack();
             }}
+            aria-label="กลับรายการแฟ้มงาน"
+            title="กลับรายการแฟ้มงาน"
+            style={{padding: '0 7px', flexShrink: 0}}
           >
-            <ArrowLeft size={14} />
-            กลับ
+            <ArrowLeft size={14} strokeWidth={1.75} />
           </button>
           <div className="cf-compact-title-wrap">
             {editingTitle ? (
@@ -908,7 +913,11 @@ export function CaseFolderWorkspace({
                 </button>
               </div>
             )}
-            <span className="cf-compact-sub">
+            <span
+              className="cf-compact-sub"
+              title={`ปีงบ ${folder.fiscalYearBE} · ${folder.category} · ${dirty ? 'ยังไม่บันทึก' : 'บันทึกแล้ว'}`}
+              style={{whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}
+            >
               {parentFolder && onOpenFolder ? (
                 <>
                   <button
@@ -952,92 +961,37 @@ export function CaseFolderWorkspace({
         </div>
 
         <div className="cf-compact-actions">
-          {/* Collapsible Hint / Validation Notice Pill */}
-          <button
-            type="button"
-            className={`cf-hint-toggle ${validationIssues.length > 0 ? 'has-warn' : 'is-ok'}`}
-            aria-expanded={showHintsPanel}
-            onClick={() => setShowHintsPanel(v => !v)}
-            title="คลิกดูหรือย่อผลการตรวจสอบและคำแนะนำ"
-          >
-            {validationIssues.length > 0 ? (
-              <>
-                <AlertTriangle size={13} />
-                <span>แจ้งเตือน ({validationIssues.length})</span>
-              </>
-            ) : (
-              <>
-                <Info size={13} />
-                <span>คำแนะนำ / ตรวจแล้ว</span>
-              </>
-            )}
-            {showHintsPanel ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-          </button>
-
-          {/* Collapsible Shared Case Variables Pill */}
-          <button
-            type="button"
-            className={`cf-btn cf-btn-xs ${showVarsBar ? 'cf-btn-active' : ''}`}
-            aria-expanded={showVarsBar}
-            onClick={() => setShowVarsBar(v => !v)}
-            title="ตัวแปรกลางประจำแฟ้ม"
-          >
-            <SlidersHorizontal size={13} />
-            <span>ตัวแปรแฟ้ม ({Object.keys(folder.variables || {}).length})</span>
-          </button>
+          {validationIssues.length > 0 && (
+            <button
+              type="button"
+              className="cf-hint-toggle has-warn"
+              aria-expanded={showHintsPanel}
+              onClick={() => setShowHintsPanel(v => !v)}
+              title="ดูผลการตรวจสอบ"
+            >
+              <AlertTriangle size={13} strokeWidth={1.75} />
+              <span>{validationIssues.length}</span>
+            </button>
+          )}
 
           <select
             aria-label="สถานะแฟ้มงาน"
             value={folder.status}
             onChange={e => setFolder(f => ({...f, status: e.target.value as CaseFolderStatus}))}
             className="cf-compact-select"
+            style={{maxWidth: 96}}
           >
-            <option value="ACTIVE">กำลังดำเนินการ</option>
+            <option value="ACTIVE">ดำเนินการ</option>
             <option value="COMPLETED">เสร็จสิ้น</option>
             <option value="ARCHIVED">เก็บเข้าคลัง</option>
           </select>
-
-          {!folder.parentFolderId && onCreateSubFolder && (
-            <button
-              type="button"
-              className="cf-btn cf-btn-xs"
-              disabled={isBusy}
-              onClick={() => onCreateSubFolder(folder.id)}
-              title="เพิ่มแฟ้มย่อยภายใต้โครงการนี้"
-            >
-              <FolderPlus size={13} />
-              แฟ้มย่อย
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="cf-btn cf-btn-xs"
-            disabled={isBusy}
-            onClick={() => void handleBlueprintClick()}
-            title="บันทึกเป็นแม่แบบ"
-          >
-            <Layers size={13} />
-            แม่แบบ
-          </button>
-
-          <button
-            type="button"
-            className="cf-btn cf-btn-xs"
-            disabled={isBusy}
-            onClick={() => void handleSafeCloneClick()}
-            title="คัดลอกแฟ้มสำหรับปีงบใหม่"
-          >
-            <Copy size={13} />
-            คัดลอก
-          </button>
 
           <button
             type="button"
             className="cf-btn cf-btn-xs"
             disabled={isBusy}
             onClick={() => setConsistencyOpen(true)}
-            title="ตรวจความสอดคล้องทั้งแฟ้มทันที (ตัวแปร เลขอ้างอิง ปี พ.ศ. วันที่ ยอดเงิน)"
+            title="ตรวจความสอดคล้องทั้งแฟ้ม (ตัวแปร เลขอ้างอิง ปี พ.ศ. วันที่ ยอดเงิน)"
             style={{
               borderColor:
                 consistencyReport.errorCount > 0
@@ -1053,23 +1007,11 @@ export function CaseFolderWorkspace({
                     : '#15803d',
               fontWeight: 700,
               fontVariantNumeric: 'tabular-nums',
+              padding: '0 7px',
             }}
           >
             <ShieldCheck size={13} strokeWidth={1.75} />
-            ตรวจความสอดคล้อง
-            {consistencyReport.issues.length > 0 ? ` (${consistencyReport.issues.length})` : ''}
-          </button>
-
-          <button
-            type="button"
-            className="cf-btn cf-btn-xs"
-            disabled={isBusy}
-            onClick={() => setAiAuditOpen(true)}
-            title="ให้ AI อ่านทุกฉบับในแฟ้มเพื่อตรวจคำผิดและความสอดคล้องข้ามฉบับ"
-            style={{borderColor: '#05386B', color: '#05386B', fontWeight: 700}}
-          >
-            <Sparkles size={13} />
-            AI ตรวจทั้งแฟ้ม
+            {consistencyReport.issues.length > 0 ? <span>{consistencyReport.issues.length}</span> : null}
           </button>
 
           <button
@@ -1077,9 +1019,10 @@ export function CaseFolderWorkspace({
             className="cf-btn cf-btn-accent cf-btn-xs"
             disabled={isBusy}
             onClick={() => setExportOpen(true)}
+            title="ส่งออก PDF / Word"
           >
-            <Download size={13} />
-            ส่งออก PDF/Word
+            <Download size={13} strokeWidth={1.75} />
+            ส่งออก
           </button>
 
           <WorkLockHistoryBar
@@ -1100,15 +1043,123 @@ export function CaseFolderWorkspace({
                 ? 'แฟ้มงานนี้ถูกล็อคอยู่ กดปลดล็อคก่อนบันทึก'
                 : syncStatus.syncing
                   ? 'กำลังซิงก์โฟลเดอร์อยู่ รอซิงก์เสร็จก่อนบันทึก'
-                  : undefined
+                  : 'บันทึกแฟ้มงาน (Ctrl+S)'
             }
             onClick={() => void handleSave()}
           >
-            <Save size={13} />
-            {syncStatus.syncing ? 'รอซิงก์เสร็จ…' : busy ? 'กำลังบันทึก…' : 'บันทึก'}
+            <Save size={13} strokeWidth={1.75} />
+            {syncStatus.syncing ? 'รอซิงก์…' : busy ? 'กำลังบันทึก…' : 'บันทึก'}
           </button>
+
+          <details style={{position: 'relative'}}>
+            <summary
+              className="cf-btn cf-btn-xs"
+              aria-label="เครื่องมือเพิ่มเติมของแฟ้ม"
+              title="เครื่องมือเพิ่มเติม"
+              style={{listStyle: 'none', padding: '0 7px'}}
+            >
+              <MoreHorizontal size={14} strokeWidth={1.75} />
+            </summary>
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 6px)',
+                right: 0,
+                zIndex: 60,
+                minWidth: 204,
+                background: 'var(--t-surface, #FFFFFF)',
+                border: '1px solid var(--t-border-strong, #CBD5E1)',
+                borderRadius: 10,
+                boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
+                padding: 5,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
+              <button
+                type="button"
+                className="cf-btn cf-btn-xs"
+                style={{justifyContent: 'flex-start', border: 'none', background: showVarsBar ? 'var(--t-accent-soft-bg, #ECFDF5)' : 'transparent'}}
+                onClick={e => {
+                  e.currentTarget.closest('details')?.removeAttribute('open');
+                  setShowVarsBar(v => !v);
+                }}
+              >
+                <SlidersHorizontal size={13} strokeWidth={1.75} />
+                <span>ตัวแปรแฟ้ม ({Object.keys(folder.variables || {}).length})</span>
+              </button>
+              <button
+                type="button"
+                className="cf-btn cf-btn-xs"
+                style={{justifyContent: 'flex-start', border: 'none', background: showHintsPanel ? 'var(--t-accent-soft-bg, #ECFDF5)' : 'transparent'}}
+                onClick={e => {
+                  e.currentTarget.closest('details')?.removeAttribute('open');
+                  setShowHintsPanel(v => !v);
+                }}
+              >
+                <Info size={13} strokeWidth={1.75} />
+                <span>{validationIssues.length > 0 ? `แจ้งเตือน (${validationIssues.length})` : 'คำแนะนำ / สถานะตรวจ'}</span>
+              </button>
+              <button
+                type="button"
+                className="cf-btn cf-btn-xs"
+                disabled={isBusy}
+                style={{justifyContent: 'flex-start', border: 'none', background: 'transparent', color: '#05386B'}}
+                onClick={e => {
+                  e.currentTarget.closest('details')?.removeAttribute('open');
+                  setAiAuditOpen(true);
+                }}
+              >
+                <Sparkles size={13} strokeWidth={1.75} />
+                <span>AI ตรวจทั้งแฟ้ม</span>
+              </button>
+              {!folder.parentFolderId && onCreateSubFolder && (
+                <button
+                  type="button"
+                  className="cf-btn cf-btn-xs"
+                  disabled={isBusy}
+                  style={{justifyContent: 'flex-start', border: 'none', background: 'transparent'}}
+                  onClick={e => {
+                    e.currentTarget.closest('details')?.removeAttribute('open');
+                    onCreateSubFolder(folder.id);
+                  }}
+                >
+                  <FolderPlus size={13} strokeWidth={1.75} />
+                  <span>เพิ่มแฟ้มย่อย</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="cf-btn cf-btn-xs"
+                disabled={isBusy}
+                style={{justifyContent: 'flex-start', border: 'none', background: 'transparent'}}
+                onClick={e => {
+                  e.currentTarget.closest('details')?.removeAttribute('open');
+                  void handleBlueprintClick();
+                }}
+              >
+                <Layers size={13} strokeWidth={1.75} />
+                <span>บันทึกเป็นแม่แบบ</span>
+              </button>
+              <button
+                type="button"
+                className="cf-btn cf-btn-xs"
+                disabled={isBusy}
+                style={{justifyContent: 'flex-start', border: 'none', background: 'transparent'}}
+                onClick={e => {
+                  e.currentTarget.closest('details')?.removeAttribute('open');
+                  void handleSafeCloneClick();
+                }}
+              >
+                <Copy size={13} strokeWidth={1.75} />
+                <span>คัดลอกแฟ้ม</span>
+              </button>
+            </div>
+          </details>
         </div>
-      </header>
+        </div>
+      </WorkspaceTopbarPortal>
 
       {notice && (
         <div className="cf-notice cf-compact-banner" role="status">

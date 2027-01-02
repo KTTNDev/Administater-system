@@ -858,12 +858,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   padding: 7px 12px;
   background: var(--t-canvas, #F2F4F7);
   border: 1px solid var(--t-border-strong, #CBD5E1);
   border-radius: 9px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .cf-compact-header-left {
@@ -871,7 +871,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  flex: 1 1 0;
+  flex: 1 1 220px;
   overflow: hidden;
 }
 
@@ -903,14 +903,16 @@
 .cf-compact-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
-  flex: 0 0 auto;
-  flex-shrink: 0;
+  flex: 0 1 auto;
 }
 
 .cf-compact-select {
-  height: 28px;
-  padding: 0 7px;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 7px !important;
+  line-height: 1.2;
   border: 1px solid var(--t-border-strong, #CBD5E1);
   border-radius: 6px;
   background: var(--t-surface, #FFFFFF);

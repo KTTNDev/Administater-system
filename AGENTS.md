@@ -17,6 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   2. Persist and link generated drafts via Core bindings (e.g., `procurement_core_drafts`, `case_core_drafts`) so users can open any document directly in the Core Editor (`?view=editor`) and return seamlessly to the source module.
   3. Preserve user edits made in Core (content, floating text boxes, signatures, attachments) unless the user explicitly triggers a content sync.
   4. Render A4 Previews (`documentHtml`), PDFs (`renderPdf`), and Word `.docx` files (`renderWord`) from the Core `Draft` so Preview, PDF, and Word always match 1:1.
+- **Concise Prior-Document Referencing (Thai Sarabun Principle):** Whenever a follow-up official document (such as an Order / คำสั่ง, Follow-up Memo, or Report) follows an earlier numbered document in the same workflow, **reference the prior document by its number, date, and subject** (e.g., `ตามบันทึกข้อความ... ที่ ... ลงวันที่ ... เรื่อง ...`) instead of repeating long background/purpose prose (`purposeText`, budget narrative) that was already stated in the earlier document. Keep orders and follow-up documents crisp and high-density.
 
 ## Anti-AI-Slop & Eye-Comfort UI Architecture (Mandatory)
 
