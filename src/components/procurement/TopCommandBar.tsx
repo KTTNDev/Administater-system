@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {ArrowLeft, Copy, Database, Download, MoreHorizontal, RefreshCw, Save, Undo2} from 'lucide-react';
+import {ArrowLeft, CalendarPlus, Copy, Database, Download, MoreHorizontal, RefreshCw, Save, Undo2} from 'lucide-react';
 import {WorkspaceTopbarPortal} from '@/components/ui/WorkspaceTopbarPortal';
 import {CORE_DOC_IDS} from '@/lib/procurement/core/document-ids';
 
@@ -16,6 +16,7 @@ export function TopCommandBar({
   extraControls,
   onSyncDrafts,
   onClone,
+  onCloneNextMonth,
   onPdf,
   onWord,
   onArchiveLocal,
@@ -37,6 +38,7 @@ export function TopCommandBar({
   extraControls?: ReactNode;
   onSyncDrafts?: () => void;
   onClone: () => void;
+  onCloneNextMonth?: () => void;
   onPdf: () => void;
   onWord: (single: boolean) => void;
   onArchiveLocal?: () => void;
@@ -233,6 +235,20 @@ export function TopCommandBar({
                 <Copy size={13} strokeWidth={1.75} />
                 <span>คัดลอกงาน</span>
               </button>
+              {onCloneNextMonth && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={e => {
+                    e.currentTarget.closest('details')?.removeAttribute('open');
+                    onCloneNextMonth();
+                  }}
+                  style={{display: 'inline-flex', alignItems: 'center', gap: 6, textAlign: 'left', border: 'none', background: 'transparent', padding: '6px 9px', fontSize: 12, borderRadius: 6, cursor: 'pointer'}}
+                >
+                  <CalendarPlus size={13} strokeWidth={1.75} />
+                  <span>สร้างงวดเบิกเดือนถัดไป</span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={!canUndo || busy || locked}

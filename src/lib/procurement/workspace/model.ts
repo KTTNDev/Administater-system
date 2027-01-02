@@ -212,6 +212,44 @@ export function fieldLabel(path:string){
 export function cloneCaseSafely(source:StoredCase):StoredCase {
   const result=structuredClone(source),blank=newCase();result.caseInput.id=crypto.randomUUID();result.caseInput.docs=blank.caseInput.docs;result.caseInput.attachments={photoPaths:[]};result.caseInput.inspectionResult={isCorrect:true,isComplete:true,hasPenalty:false};result.caseInput.budgetSpentBefore=0;result.version=0;result.updatedAt='';result.dueAcknowledged=false;result.tracker=defaultCaseTracker();result.externalFiles=[];return result;
 }
+/** Creates the next monthly installment claim from an existing service/hire contract while preserving the original PO/contract reference and clearing inspection/disbursement running numbers. */
+export function cloneNextMonthlyInstallment(source:StoredCase):StoredCase {
+  const result=structuredClone(source);
+  const thaiMonths=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const curMonth=result.tracker?.workMonth||result.caseInput.docs.doc11_1_inspectionReport.date?.slice(0,7)||result.caseInput.docs.doc10_purchaseOrder.date?.slice(0,7)||new Date().toISOString().slice(0,7);
+  const [yNum,mNum]=curMonth.split('-').map(Number);
+  const nextDateObj=new Date(Date.UTC(yNum||new Date().getFullYear(),(mNum||1),1));
+  const nextYear=nextDateObj.getUTCFullYear();
+  const nextMonthIdx=nextDateObj.getUTCMonth(); // 0-11
+  const nextMonthKey=`${nextYear}-${String(nextMonthIdx+1).padStart(2,'0')}`;
+  const lastDayOfMonth=new Date(Date.UTC(nextYear,nextMonthIdx+1,0));
+  const lastDayIso=lastDayOfMonth.toISOString().slice(0,10);
+  const inspectIso=nextWorkingDay(lastDayIso);
+  const nextMonthLabel=`${thaiMonths[nextMonthIdx]} ${nextYear+543}`;
+
+  const rawTitle=(result.caseInput.projectTitleShort||'').trim();
+  const instMatch=rawTitle.match(/\(งวดที่\s*(\d+)[^)]*\)\s*$/);
+  const nextInstNo=instMatch?Number(instMatch[1])+1:2;
+  const baseTitle=instMatch?rawTitle.replace(/\s*\(งวดที่\s*\d+[^)]*\)\s*$/,'').trim():rawTitle;
+  result.caseInput.projectTitleShort=`${baseTitle} (งวดที่ ${nextInstNo} ประจำเดือน ${nextMonthLabel})`.trim();
+
+  result.caseInput.id=crypto.randomUUID();
+  result.caseInput.docs.doc11_1_inspectionReport={runningNo:'',date:inspectIso,unreserved:true};
+  result.caseInput.docs.doc12_finalSummary={runningNo:'',date:inspectIso,unreserved:true};
+  result.caseInput.docs.doc13_disbursement={runningNo:'',date:inspectIso,unreserved:true};
+  result.caseInput.attachments={photoPaths:[]};
+  result.caseInput.inspectionResult={isCorrect:true,isComplete:true,hasPenalty:false,deliveryDate:lastDayIso};
+  result.version=0;
+  result.updatedAt='';
+  result.dueAcknowledged=false;
+  result.externalFiles=[];
+  result.tracker={
+    ...defaultCaseTracker(),
+    workMonth:nextMonthKey,
+    note:`เบิกจ่ายงวดที่ ${nextInstNo} ประจำเดือน ${nextMonthLabel}`,
+  };
+  return result;
+}
 export function getTimelineTrack(input:DraftCase,key:TimelineKey,defaultTrack:NumberTrack):NumberTrack{
   if(key==='doc2_assignSpec'&&input.docs.doc2_assignSpec.docFormat==='ORDER')return 'MUNICIPAL_ORDER';
   return defaultTrack;

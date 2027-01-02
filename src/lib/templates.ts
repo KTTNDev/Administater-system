@@ -19,14 +19,21 @@ export const templates = [
 ] as const;
 export type DocumentType = typeof templates[number]["id"];
 export const template = (id: DocumentType) => templates.find(t => t.id === id)!;
-export const groups = [...new Set(templates.map(t => t.group))];
+export const groups = [
+  ...new Set([...templates.map(t => t.group), "เอกสารธุรการ บุคลากร และเบิกจ่าย"]),
+];
 
 export type ExtraDocumentPresetId =
   | "quotation"
   | "negotiation"
   | "po-appendix"
   | "delivery-note"
-  | "vehicle-consent";
+  | "vehicle-consent"
+  | "travel-approval"
+  | "travel-reimburse"
+  | "house-rent"
+  | "meeting-expense"
+  | "monthly-service-claim";
 
 export const extraDocumentPresets: ReadonlyArray<{
   id: ExtraDocumentPresetId;
@@ -69,6 +76,41 @@ export const extraDocumentPresets: ReadonlyArray<{
     group: "เอกสารจัดซื้อจัดจ้างและการเงิน",
     description: "หนังสือยินยอมจากเจ้าของกรรมสิทธิ์รถ กรณีใช้รถร่วมบริการในงานจ้างเหมาพาหนะ",
     baseType: "other",
+  },
+  {
+    id: "travel-approval",
+    name: "ขออนุญาตเดินทางไปราชการ / ฝึกอบรม",
+    group: "เอกสารธุรการ บุคลากร และเบิกจ่าย",
+    description: "บันทึกข้อความขออนุมัติเดินทางไปราชการหรือฝึกอบรม พร้อมตารางประมาณการค่าเบี้ยเลี้ยง ที่พัก พาหนะ และค่าลงทะเบียน",
+    baseType: "internal",
+  },
+  {
+    id: "travel-reimburse",
+    name: "ขออนุมัติเบิกค่าเดินทางไปราชการ (แบบ 8708)",
+    group: "เอกสารธุรการ บุคลากร และเบิกจ่าย",
+    description: "บันทึกข้อความสรุปขอเบิกค่าใช้จ่ายในการเดินทางไปราชการ อ้างคำสั่งเดินทาง พร้อมตารางเบี้ยเลี้ยง ที่พัก และพาหนะ",
+    baseType: "internal",
+  },
+  {
+    id: "house-rent",
+    name: "ขออนุมัติเบิกจ่ายค่าเช่าบ้านรายเดือน (แบบ 6006)",
+    group: "เอกสารธุรการ บุคลากร และเบิกจ่าย",
+    description: "บันทึกข้อความขอเบิกค่าเช่าบ้านพนักงานเทศบาลรายเดือน พร้อมตารางคุมยอดงบประมาณและอ้างอิงแบบ 6005",
+    baseType: "internal",
+  },
+  {
+    id: "meeting-expense",
+    name: "ขออนุมัติเบิกค่าใช้จ่ายในการประชุมราชการ",
+    group: "เอกสารธุรการ บุคลากร และเบิกจ่าย",
+    description: "บันทึกข้อความรายงานผลและขอเบิกค่าอาหารว่าง/เครื่องดื่มในการประชุมราชการ (แนบภาพถ่ายประชุมได้ 2–6 รูป/แผ่น)",
+    baseType: "internal",
+  },
+  {
+    id: "monthly-service-claim",
+    name: "ขอเบิกค่าจ้างเหมาบริการรายเดือน (บุคคลธรรมดา)",
+    group: "เอกสารธุรการ บุคลากร และเบิกจ่าย",
+    description: "บันทึกข้อความส่งมอบ/ตรวจรับและขอเบิกจ่ายค่าจ้างเหมาบริการบุคคลธรรมดา (คนพิการ/คนงาน) ประจำงวดเดือน",
+    baseType: "internal",
   },
 ];
 export const organizations = [
